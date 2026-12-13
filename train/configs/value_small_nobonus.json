@@ -1,0 +1,23 @@
+{
+ "name": "value_small_nobonus",
+ "envs": 1024,
+ "steps": 100000,
+ "gamma": 0.99,
+ "lr": 0.0003,
+ "batch": 1024,
+ "updates_per_step": 1,
+ "buffer": 2000000,
+ "warmup": 20000,
+ "target_sync": 250,
+ "misplay": [
+  0.0,
+  0.05,
+  0.1
+ ],
+ "col_off": 0.02,
+ "misread": 0.001,
+ "channels": 32,
+ "hidden": 128,
+ "piece_reward": 0.0,
+ "save_every": 10000
+}

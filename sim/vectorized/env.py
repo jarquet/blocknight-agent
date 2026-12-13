@@ -120,6 +120,23 @@ def reset(rules: list[E.Rules], device: torch.device | str = "cpu") -> Batch:
     return spawn(b, torch.ones(n, dtype=torch.bool, device=device))
 
 
+def reset_rows(b: Batch, mask: torch.Tensor, seeds: torch.Tensor) -> Batch:
+    """Start new games, with the same rules and an empty board, in the rows where mask is set.
+    `seeds` (N,) gives the new seeds (used only where mask). No host round trip."""
+    m = mask
+    z = lambda t, v: torch.where(m.view(-1, *([1] * (t.dim() - 1))), torch.full_like(t, v), t)  # noqa: E731
+    b = replace(
+        b, board=z(b.board, 0), piece=z(b.piece, 0), rot=z(b.rot, 0), x=z(b.x, 0), y=z(b.y, 0),
+        last_rot=z(b.last_rot, False), last_kick=z(b.last_kick, -1), hold=z(b.hold, 0),
+        hold_used=z(b.hold_used, False), next_index=z(b.next_index, 0), combo=z(b.combo, -1),
+        streak=z(b.streak, 0), max_streak=z(b.max_streak, 0), b2b=z(b.b2b, False), score=z(b.score, 0),
+        lines=z(b.lines, 0), pieces=z(b.pieces, 0), quads=z(b.quads, 0), tspins=z(b.tspins, 0),
+        perfect_clears=z(b.perfect_clears, 0), zen_clears=z(b.zen_clears, 0), outcome=z(b.outcome, 0),
+        seed=torch.where(m, seeds, b.seed), opening_len=z(b.opening_len, 0),
+    )
+    return spawn(b, m)
+
+
 # ---------------------------------------------------------------------------- geometry
 
 def _cells(piece, rot, x, y):

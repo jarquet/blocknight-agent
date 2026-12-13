@@ -1,0 +1,2 @@
+{"name": "smoke", "envs": 64, "steps": 300, "warmup": 2000, "buffer": 50000, "log_every": 100, "save_every": 300,
+ "target_sync": 100, "col_off": 0.02, "misread": 0.001}

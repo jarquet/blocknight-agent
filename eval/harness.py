@@ -116,21 +116,50 @@ def linear_policy(weights: torch.Tensor) -> Policy:
     return act
 
 
+def value_policy(checkpoint: str | Path, device: str | torch.device = "cpu") -> Policy:
+    """Greedy one-ply policy on a trained afterstate value net: argmax of lines + gamma * V."""
+    from train.value_rl.model import ValueNet, encode  # noqa: PLC0415
+
+    ckpt = torch.load(checkpoint, map_location=device, weights_only=False)
+    cfg = ckpt["config"]
+    net = ValueNet(cfg["channels"], cfg["hidden"]).to(device).eval()
+    net.load_state_dict(ckpt["model"])
+    gamma = cfg["gamma"]
+
+    @torch.no_grad()
+    def act(before: V.Batch, s: V.Slots, aft: V.Afterstates, ids: torch.Tensor) -> torch.Tensor:
+        board, ctx = encode(aft.after)
+        dev = board.device
+        with torch.autocast(dev.type, dtype=torch.bfloat16, enabled=dev.type == "cuda"):
+            v = net(board, ctx).float()
+        reward = (aft.after.lines - before.lines[aft.game]).float()
+        done = (aft.after.zen_clears > before.zen_clears[aft.game]) | (aft.after.outcome >= 10)
+        q = reward + gamma * (~done).float() * v
+        dense = torch.full(s.valid.shape, float("-inf"), device=dev)
+        dense[aft.game, aft.slot] = q
+        return dense.argmax(1)
+
+    return act
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--weights", required=True)
+    ap.add_argument("--weights", help="linear weights JSON")
+    ap.add_argument("--checkpoint", help="value-net checkpoint (.pt)")
     ap.add_argument("--games", type=int, default=100)
     ap.add_argument("--cap", type=int, default=10_000)
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--misplay", type=float, default=0.0)
     ap.add_argument("--out")
     args = ap.parse_args()
-    weights = torch.tensor(json.loads(Path(args.weights).read_text())["weights"])
+    if args.checkpoint:
+        policy = value_policy(args.checkpoint, args.device)
+    else:
+        policy = linear_policy(torch.tensor(json.loads(Path(args.weights).read_text())["weights"]))
     t0 = time.perf_counter()
-    result = play(linear_policy(weights), eval_seeds(args.games), args.cap, args.device, progress=True,
-                  misplay=args.misplay)
+    result = play(policy, eval_seeds(args.games), args.cap, args.device, progress=True, misplay=args.misplay)
     summary = summarize(result, args.cap) | {"seconds": round(time.perf_counter() - t0, 1),
-                                             "weights": args.weights, "cap": args.cap, "misplay": args.misplay}
+                                             "weights": args.weights or args.checkpoint, "cap": args.cap, "misplay": args.misplay}
     print(json.dumps(summary, indent=1))
     if args.out:
         Path(args.out).write_text(json.dumps(summary | {"per_game": result}, indent=1) + "\n")

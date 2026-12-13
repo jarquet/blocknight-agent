@@ -105,3 +105,20 @@ def test_spin_vectors():
         out = V.lock_and_spawn(pre)
         assert int(out.score) == v["after"]["score"] and int(out.tspins) == v["after"]["tspins"]
         assert show(tuple(out.board.flatten().tolist())) == v["after"]["board"]
+
+
+def test_reset_rows_matches_reset():
+    from eval.harness import zen_rules  # noqa: PLC0415
+
+    seeds = [11, -5, 1 << 40, 7]
+    b = V.reset(zen_rules(seeds))
+    for _ in range(5):  # play a few pieces so the rows differ from a fresh game
+        s = V.slots(b)
+        b = V.step(b, s.valid.to(torch.int8).argmax(1), s)
+    new = torch.tensor([99, -5, 123456789, 7])
+    mask = torch.tensor([True, False, True, False])
+    got = V.reset_rows(b, mask, new)
+    fresh = V.reset(zen_rules([99, -5, 123456789, 7]))
+    for name, t in got.__dict__.items():
+        assert torch.equal(t[mask], getattr(fresh, name)[mask]), name
+        assert torch.equal(t[~mask], getattr(b, name)[~mask]), name
