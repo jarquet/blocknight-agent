@@ -1,0 +1,1425 @@
+[
+ {
+  "name": "mini-0-0",
+  "rules": {
+   "mode": "ZEN",
+   "speed": 1,
+   "hold": true,
+   "seed": 12345,
+   "opening": "TIOL",
+   "board": [
+    ".1........",
+    "1...111111",
+    "11.1111111"
+   ]
+  },
+  "start": {
+   "active": {
+    "piece": "T",
+    "rot": 0,
+    "x": 3,
+    "y": 18
+   },
+   "hold": null,
+   "hold_used": false,
+   "next_index": 1,
+   "score": 0,
+   "lines": 0,
+   "combo": -1,
+   "b2b": false,
+   "zen_clears": 0,
+   "tspins": 0,
+   "perfect_clears": 0,
+   "outcome": 0,
+   "board": [
+    ".1........",
+    "1...111111",
+    "11.1111111"
+   ]
+  },
+  "path": "LLLDDDDDDDDDDDDDDDDc",
+  "final": {
+   "piece": "T",
+   "rot": 1,
+   "x": -1,
+   "y": 2
+  },
+  "last_kick": 1,
+  "spin": "MINI",
+  "lines_cleared": 0,
+  "after": {
+   "active": {
+    "piece": "I",
+    "rot": 0,
+    "x": 3,
+    "y": 18
+   },
+   "hold": null,
+   "hold_used": false,
+   "next_index": 2,
+   "score": 100,
+   "lines": 0,
+   "combo": -1,
+   "b2b": false,
+   "zen_clears": 0,
+   "tspins": 0,
+   "perfect_clears": 0,
+   "outcome": 0,
+   "board": [
+    "3.........",
+    "33........",
+    "31........",
+    "1...111111",
+    "11.1111111"
+   ]
+  }
+ },
+ {
+  "name": "full-2-1",
+  "rules": {
+   "mode": "ZEN",
+   "speed": 1,
+   "hold": true,
+   "seed": 12345,
+   "opening": "TIOL",
+   "board": [
+    ".1........",
+    "1...111111",
+    "11.1111111"
+   ]
+  },
+  "start": {
+   "active": {
+    "piece": "T",
+    "rot": 0,
+    "x": 3,
+    "y": 18
+   },
+   "hold": null,
+   "hold_used": false,
+   "next_index": 1,
+   "score": 0,
+   "lines": 0,
+   "combo": -1,
+   "b2b": false,
+   "zen_clears": 0,
+   "tspins": 0,
+   "perfect_clears": 0,
+   "outcome": 0,
+   "board": [
+    ".1........",
+    "1...111111",
+    "11.1111111"
+   ]
+  },
+  "path": "DDDDDDDDDDDDDDDDDcLDc",
+  "final": {
+   "piece": "T",
+   "rot": 2,
+   "x": 1,
+   "y": 0
+  },
+  "last_kick": 0,
+  "spin": "FULL",
+  "lines_cleared": 2,
+  "after": {
+   "active": {
+    "piece": "I",
+    "rot": 0,
+    "x": 3,
+    "y": 18
+   },
+   "hold": null,
+   "hold_used": false,
+   "next_index": 2,
+   "score": 1200,
+   "lines": 2,
+   "combo": 0,
+   "b2b": true,
+   "zen_clears": 0,
+   "tspins": 1,
+   "perfect_clears": 0,
+   "outcome": 0,
+   "board": [
+    ".1........"
+   ]
+  }
+ },
+ {
+  "name": "mini-1-2",
+  "rules": {
+   "mode": "ZEN",
+   "speed": 1,
+   "hold": true,
+   "seed": 12345,
+   "opening": "TIOL",
+   "board": [
+    ".1........",
+    "1...111111",
+    "11.1111111"
+   ]
+  },
+  "start": {
+   "active": {
+    "piece": "T",
+    "rot": 0,
+    "x": 3,
+    "y": 18
+   },
+   "hold": null,
+   "hold_used": false,
+   "next_index": 1,
+   "score": 0,
+   "lines": 0,
+   "combo": -1,
+   "b2b": false,
+   "zen_clears": 0,
+   "tspins": 0,
+   "perfect_clears": 0,
+   "outcome": 0,
+   "board": [
+    ".1........",
+    "1...111111",
+    "11.1111111"
+   ]
+  },
+  "path": "DDDDDDDDDDDDDDDDDcLDw",
+  "final": {
+   "piece": "T",
+   "rot": 0,
+   "x": 1,
+   "y": 0
+  },
+  "last_kick": 0,
+  "spin": "MINI",
+  "lines_cleared": 1,
+  "after": {
+   "active": {
+    "piece": "I",
+    "rot": 0,
+    "x": 3,
+    "y": 18
+   },
+   "hold": null,
+   "hold_used": false,
+   "next_index": 2,
+   "score": 200,
+   "lines": 1,
+   "combo": 0,
+   "b2b": true,
+   "zen_clears": 0,
+   "tspins": 0,
+   "perfect_clears": 0,
+   "outcome": 0,
+   "board": [
+    ".13.......",
+    "11.1111111"
+   ]
+  }
+ },
+ {
+  "name": "full-1-3",
+  "rules": {
+   "mode": "ZEN",
+   "speed": 1,
+   "hold": true,
+   "seed": 12345,
+   "opening": "TIOL",
+   "board": [
+    ".1........",
+    "1...111111",
+    "11.1111111"
+   ]
+  },
+  "start": {
+   "active": {
+    "piece": "T",
+    "rot": 0,
+    "x": 3,
+    "y": 18
+   },
+   "hold": null,
+   "hold_used": false,
+   "next_index": 1,
+   "score": 0,
+   "lines": 0,
+   "combo": -1,
+   "b2b": false,
+   "zen_clears": 0,
+   "tspins": 0,
+   "perfect_clears": 0,
+   "outcome": 0,
+   "board": [
+    ".1........",
+    "1...111111",
+    "11.1111111"
+   ]
+  },
+  "path": "DDDDDDDDDDDDDDDDDcLDcc",
+  "final": {
+   "piece": "T",
+   "rot": 3,
+   "x": 1,
+   "y": 0
+  },
+  "last_kick": 0,
+  "spin": "FULL",
+  "lines_cleared": 1,
+  "after": {
+   "active": {
+    "piece": "I",
+    "rot": 0,
+    "x": 3,
+    "y": 18
+   },
+   "hold": null,
+   "hold_used": false,
+   "next_index": 2,
+   "score": 800,
+   "lines": 1,
+   "combo": 0,
+   "b2b": true,
+   "zen_clears": 0,
+   "tspins": 1,
+   "perfect_clears": 0,
+   "outcome": 0,
+   "board": [
+    ".13.......",
+    "133.111111"
+   ]
+  }
+ },
+ {
+  "name": "mini-0-4",
+  "rules": {
+   "mode": "ZEN",
+   "speed": 1,
+   "hold": true,
+   "seed": 12345,
+   "opening": "TIOL",
+   "board": [
+    "..........",
+    ".1........",
+    "..........",
+    "1.11111111",
+    "1..1111111",
+    "1.11111111"
+   ]
+  },
+  "start": {
+   "active": {
+    "piece": "T",
+    "rot": 0,
+    "x": 3,
+    "y": 18
+   },
+   "hold": null,
+   "hold_used": false,
+   "next_index": 1,
+   "score": 0,
+   "lines": 0,
+   "combo": -1,
+   "b2b": false,
+   "zen_clears": 0,
+   "tspins": 0,
+   "perfect_clears": 0,
+   "outcome": 0,
+   "board": [
+    ".1........",
+    "..........",
+    "1.11111111",
+    "1..1111111",
+    "1.11111111"
+   ]
+  },
+  "path": "LLLDDDDDDDDDDDDDDc",
+  "final": {
+   "piece": "T",
+   "rot": 1,
+   "x": -1,
+   "y": 4
+  },
+  "last_kick": 1,
+  "spin": "MINI",
+  "lines_cleared": 0,
+  "after": {
+   "active": {
+    "piece": "I",
+    "rot": 0,
+    "x": 3,
+    "y": 18
+   },
+   "hold": null,
+   "hold_used": false,
+   "next_index": 2,
+   "score": 100,
+   "lines": 0,
+   "combo": -1,
+   "b2b": false,
+   "zen_clears": 0,
+   "tspins": 0,
+   "perfect_clears": 0,
+   "outcome": 0,
+   "board": [
+    "3.........",
+    "33........",
+    "31........",
+    "..........",
+    "1.11111111",
+    "1..1111111",
+    "1.11111111"
+   ]
+  }
+ },
+ {
+  "name": "full-3-5",
+  "rules": {
+   "mode": "ZEN",
+   "speed": 1,
+   "hold": true,
+   "seed": 12345,
+   "opening": "TIOL",
+   "board": [
+    "..........",
+    ".1........",
+    "..........",
+    "1.11111111",
+    "1..1111111",
+    "1.11111111"
+   ]
+  },
+  "start": {
+   "active": {
+    "piece": "T",
+    "rot": 0,
+    "x": 3,
+    "y": 18
+   },
+   "hold": null,
+   "hold_used": false,
+   "next_index": 1,
+   "score": 0,
+   "lines": 0,
+   "combo": -1,
+   "b2b": false,
+   "zen_clears": 0,
+   "tspins": 0,
+   "perfect_clears": 0,
+   "outcome": 0,
+   "board": [
+    ".1........",
+    "..........",
+    "1.11111111",
+    "1..1111111",
+    "1.11111111"
+   ]
+  },
+  "path": "LDDDDDDDDDDDDDDDDLc",
+  "final": {
+   "piece": "T",
+   "rot": 1,
+   "x": 0,
+   "y": 0
+  },
+  "last_kick": 4,
+  "spin": "FULL",
+  "lines_cleared": 3,
+  "after": {
+   "active": {
+    "piece": "I",
+    "rot": 0,
+    "x": 3,
+    "y": 18
+   },
+   "hold": null,
+   "hold_used": false,
+   "next_index": 2,
+   "score": 1600,
+   "lines": 3,
+   "combo": 0,
+   "b2b": true,
+   "zen_clears": 0,
+   "tspins": 1,
+   "perfect_clears": 0,
+   "outcome": 0,
+   "board": [
+    ".1........",
+    ".........."
+   ]
+  }
+ },
+ {
+  "name": "mini-0-6",
+  "rules": {
+   "mode": "ZEN",
+   "speed": 1,
+   "hold": true,
+   "seed": 12345,
+   "opening": "TIOL",
+   "board": [
+    ".5........",
+    "33.33333.3",
+    "11.1.111.1",
+    "111.1.111."
+   ]
+  },
+  "start": {
+   "active": {
+    "piece": "T",
+    "rot": 0,
+    "x": 3,
+    "y": 18
+   },
+   "hold": null,
+   "hold_used": false,
+   "next_index": 1,
+   "score": 0,
+   "lines": 0,
+   "combo": -1,
+   "b2b": false,
+   "zen_clears": 0,
+   "tspins": 0,
+   "perfect_clears": 0,
+   "outcome": 0,
+   "board": [
+    ".5........",
+    "33.33333.3",
+    "11.1.111.1",
+    "111.1.111."
+   ]
+  },
+  "path": "LLLDDDDDDDDDDDDDDDc",
+  "final": {
+   "piece": "T",
+   "rot": 1,
+   "x": -1,
+   "y": 3
+  },
+  "last_kick": 1,
+  "spin": "MINI",
+  "lines_cleared": 0,
+  "after": {
+   "active": {
+    "piece": "I",
+    "rot": 0,
+    "x": 3,
+    "y": 18
+   },
+   "hold": null,
+   "hold_used": false,
+   "next_index": 2,
+   "score": 100,
+   "lines": 0,
+   "combo": -1,
+   "b2b": false,
+   "zen_clears": 0,
+   "tspins": 0,
+   "perfect_clears": 0,
+   "outcome": 0,
+   "board": [
+    "3.........",
+    "33........",
+    "35........",
+    "33.33333.3",
+    "11.1.111.1",
+    "111.1.111."
+   ]
+  }
+ },
+ {
+  "name": "mini-0-7",
+  "rules": {
+   "mode": "ZEN",
+   "speed": 1,
+   "hold": true,
+   "seed": 12345,
+   "opening": "TIOL",
+   "board": [
+    "........1.",
+    "111.111..1",
+    "4444444.4.",
+    "444..44444",
+    "777.777777",
+    "1111.11..1",
+    "3333.33.3."
+   ]
+  },
+  "start": {
+   "active": {
+    "piece": "T",
+    "rot": 0,
+    "x": 3,
+    "y": 18
+   },
+   "hold": null,
+   "hold_used": false,
+   "next_index": 1,
+   "score": 0,
+   "lines": 0,
+   "combo": -1,
+   "b2b": false,
+   "zen_clears": 0,
+   "tspins": 0,
+   "perfect_clears": 0,
+   "outcome": 0,
+   "board": [
+    "........1.",
+    "111.111..1",
+    "4444444.4.",
+    "444..44444",
+    "777.777777",
+    "1111.11..1",
+    "3333.33.3."
+   ]
+  },
+  "path": "RRRRDDDDDDDDDDDDw",
+  "final": {
+   "piece": "T",
+   "rot": 3,
+   "x": 8,
+   "y": 6
+  },
+  "last_kick": 1,
+  "spin": "MINI",
+  "lines_cleared": 0,
+  "after": {
+   "active": {
+    "piece": "I",
+    "rot": 0,
+    "x": 3,
+    "y": 18
+   },
+   "hold": null,
+   "hold_used": false,
+   "next_index": 2,
+   "score": 100,
+   "lines": 0,
+   "combo": -1,
+   "b2b": false,
+   "zen_clears": 0,
+   "tspins": 0,
+   "perfect_clears": 0,
+   "outcome": 0,
+   "board": [
+    ".........3",
+    "........33",
+    "........13",
+    "111.111..1",
+    "4444444.4.",
+    "444..44444",
+    "777.777777",
+    "1111.11..1",
+    "3333.33.3."
+   ]
+  }
+ },
+ {
+  "name": "mini-1-8",
+  "rules": {
+   "mode": "ZEN",
+   "speed": 1,
+   "hold": true,
+   "seed": 12345,
+   "opening": "TIOL",
+   "board": [
+    ".......7..",
+    ".111111111",
+    "55555555.5",
+    ".11111111.",
+    "111111111.",
+    "4444.44444",
+    "3.333.3.33"
+   ]
+  },
+  "start": {
+   "active": {
+    "piece": "T",
+    "rot": 0,
+    "x": 3,
+    "y": 18
+   },
+   "hold": null,
+   "hold_used": false,
+   "next_index": 1,
+   "score": 0,
+   "lines": 0,
+   "combo": -1,
+   "b2b": false,
+   "zen_clears": 0,
+   "tspins": 0,
+   "perfect_clears": 0,
+   "outcome": 0,
+   "board": [
+    ".......7..",
+    ".111111111",
+    "55555555.5",
+    ".11111111.",
+    "111111111.",
+    "4444.44444",
+    "3.333.3.33"
+   ]
+  },
+  "path": "LLLDDDDDDDDDDDDDc",
+  "final": {
+   "piece": "T",
+   "rot": 1,
+   "x": -1,
+   "y": 5
+  },
+  "last_kick": 1,
+  "spin": "MINI",
+  "lines_cleared": 1,
+  "after": {
+   "active": {
+    "piece": "I",
+    "rot": 0,
+    "x": 3,
+    "y": 18
+   },
+   "hold": null,
+   "hold_used": false,
+   "next_index": 2,
+   "score": 200,
+   "lines": 1,
+   "combo": 0,
+   "b2b": true,
+   "zen_clears": 0,
+   "tspins": 0,
+   "perfect_clears": 0,
+   "outcome": 0,
+   "board": [
+    "3.........",
+    "33.....7..",
+    "55555555.5",
+    ".11111111.",
+    "111111111.",
+    "4444.44444",
+    "3.333.3.33"
+   ]
+  }
+ },
+ {
+  "name": "mini-1-9",
+  "rules": {
+   "mode": "ZEN",
+   "speed": 1,
+   "hold": true,
+   "seed": 12345,
+   "opening": "TIOL",
+   "board": [
+    "..1.......",
+    "777777777.",
+    "44.4444.44",
+    ".3.333333.",
+    "777777.7.7",
+    ".2222222..",
+    "7.7.77777."
+   ]
+  },
+  "start": {
+   "active": {
+    "piece": "T",
+    "rot": 0,
+    "x": 3,
+    "y": 18
+   },
+   "hold": null,
+   "hold_used": false,
+   "next_index": 1,
+   "score": 0,
+   "lines": 0,
+   "combo": -1,
+   "b2b": false,
+   "zen_clears": 0,
+   "tspins": 0,
+   "perfect_clears": 0,
+   "outcome": 0,
+   "board": [
+    "..1.......",
+    "777777777.",
+    "44.4444.44",
+    ".3.333333.",
+    "777777.7.7",
+    ".2222222..",
+    "7.7.77777."
+   ]
+  },
+  "path": "RRRRDDDDDDDDDDDDDw",
+  "final": {
+   "piece": "T",
+   "rot": 3,
+   "x": 8,
+   "y": 5
+  },
+  "last_kick": 1,
+  "spin": "MINI",
+  "lines_cleared": 1,
+  "after": {
+   "active": {
+    "piece": "I",
+    "rot": 0,
+    "x": 3,
+    "y": 18
+   },
+   "hold": null,
+   "hold_used": false,
+   "next_index": 2,
+   "score": 200,
+   "lines": 1,
+   "combo": 0,
+   "b2b": true,
+   "zen_clears": 0,
+   "tspins": 0,
+   "perfect_clears": 0,
+   "outcome": 0,
+   "board": [
+    ".........3",
+    "..1.....33",
+    "44.4444.44",
+    ".3.333333.",
+    "777777.7.7",
+    ".2222222..",
+    "7.7.77777."
+   ]
+  }
+ },
+ {
+  "name": "mini-1-10",
+  "rules": {
+   "mode": "ZEN",
+   "speed": 1,
+   "hold": true,
+   "seed": 12345,
+   "opening": "TIOL",
+   "board": [
+    "....1.65..",
+    ".111111111",
+    "555555.555",
+    ".1.111.111",
+    "4.444.4444",
+    "22..222222"
+   ]
+  },
+  "start": {
+   "active": {
+    "piece": "T",
+    "rot": 0,
+    "x": 3,
+    "y": 18
+   },
+   "hold": null,
+   "hold_used": false,
+   "next_index": 1,
+   "score": 0,
+   "lines": 0,
+   "combo": -1,
+   "b2b": false,
+   "zen_clears": 0,
+   "tspins": 0,
+   "perfect_clears": 0,
+   "outcome": 0,
+   "board": [
+    "....1.65..",
+    ".111111111",
+    "555555.555",
+    ".1.111.111",
+    "4.444.4444",
+    "22..222222"
+   ]
+  },
+  "path": "LLLDDDDDDDDDDDDDDc",
+  "final": {
+   "piece": "T",
+   "rot": 1,
+   "x": -1,
+   "y": 4
+  },
+  "last_kick": 1,
+  "spin": "MINI",
+  "lines_cleared": 1,
+  "after": {
+   "active": {
+    "piece": "I",
+    "rot": 0,
+    "x": 3,
+    "y": 18
+   },
+   "hold": null,
+   "hold_used": false,
+   "next_index": 2,
+   "score": 200,
+   "lines": 1,
+   "combo": 0,
+   "b2b": true,
+   "zen_clears": 0,
+   "tspins": 0,
+   "perfect_clears": 0,
+   "outcome": 0,
+   "board": [
+    "3.........",
+    "33..1.65..",
+    "555555.555",
+    ".1.111.111",
+    "4.444.4444",
+    "22..222222"
+   ]
+  }
+ },
+ {
+  "name": "full-1-11",
+  "rules": {
+   "mode": "ZEN",
+   "speed": 1,
+   "hold": true,
+   "seed": 12345,
+   "opening": "TIOL",
+   "board": [
+    "2........6",
+    "7777777...",
+    "222.2222.2",
+    "44.44.4444",
+    "333.3333..",
+    "55.55555.5",
+    "555555.555"
+   ]
+  },
+  "start": {
+   "active": {
+    "piece": "T",
+    "rot": 0,
+    "x": 3,
+    "y": 18
+   },
+   "hold": null,
+   "hold_used": false,
+   "next_index": 1,
+   "score": 0,
+   "lines": 0,
+   "combo": -1,
+   "b2b": false,
+   "zen_clears": 0,
+   "tspins": 0,
+   "perfect_clears": 0,
+   "outcome": 0,
+   "board": [
+    "2........6",
+    "7777777...",
+    "222.2222.2",
+    "44.44.4444",
+    "333.3333..",
+    "55.55555.5",
+    "555555.555"
+   ]
+  },
+  "path": "RRDDDDDDDDDDDDDwRDw",
+  "final": {
+   "piece": "T",
+   "rot": 2,
+   "x": 7,
+   "y": 4
+  },
+  "last_kick": 0,
+  "spin": "FULL",
+  "lines_cleared": 1,
+  "after": {
+   "active": {
+    "piece": "I",
+    "rot": 0,
+    "x": 3,
+    "y": 18
+   },
+   "hold": null,
+   "hold_used": false,
+   "next_index": 2,
+   "score": 800,
+   "lines": 1,
+   "combo": 0,
+   "b2b": true,
+   "zen_clears": 0,
+   "tspins": 1,
+   "perfect_clears": 0,
+   "outcome": 0,
+   "board": [
+    "2........6",
+    "222.222232",
+    "44.44.4444",
+    "333.3333..",
+    "55.55555.5",
+    "555555.555"
+   ]
+  }
+ },
+ {
+  "name": "full-1-12",
+  "rules": {
+   "mode": "ZEN",
+   "speed": 1,
+   "hold": true,
+   "seed": 12345,
+   "opening": "TIOL",
+   "board": [
+    "4...6..2..",
+    "7777...777",
+    "77777.777."
+   ]
+  },
+  "start": {
+   "active": {
+    "piece": "T",
+    "rot": 0,
+    "x": 3,
+    "y": 18
+   },
+   "hold": null,
+   "hold_used": false,
+   "next_index": 1,
+   "score": 0,
+   "lines": 0,
+   "combo": -1,
+   "b2b": false,
+   "zen_clears": 0,
+   "tspins": 0,
+   "perfect_clears": 0,
+   "outcome": 0,
+   "board": [
+    "4...6..2..",
+    "7777...777",
+    "77777.777."
+   ]
+  },
+  "path": "DDDDDDDDDDDDDDDDwRDw",
+  "final": {
+   "piece": "T",
+   "rot": 2,
+   "x": 4,
+   "y": 0
+  },
+  "last_kick": 2,
+  "spin": "FULL",
+  "lines_cleared": 1,
+  "after": {
+   "active": {
+    "piece": "I",
+    "rot": 0,
+    "x": 3,
+    "y": 18
+   },
+   "hold": null,
+   "hold_used": false,
+   "next_index": 2,
+   "score": 800,
+   "lines": 1,
+   "combo": 0,
+   "b2b": true,
+   "zen_clears": 0,
+   "tspins": 1,
+   "perfect_clears": 0,
+   "outcome": 0,
+   "board": [
+    "4...6..2..",
+    "777773777."
+   ]
+  }
+ },
+ {
+  "name": "full-1-13",
+  "rules": {
+   "mode": "ZEN",
+   "speed": 1,
+   "hold": true,
+   "seed": 12345,
+   "opening": "TIOL",
+   "board": [
+    ".2..1..5..",
+    "7777777...",
+    "777777.7.7",
+    "666.6.6666",
+    "2.22.222.2",
+    "444.4.4444",
+    "55555.555."
+   ]
+  },
+  "start": {
+   "active": {
+    "piece": "T",
+    "rot": 0,
+    "x": 3,
+    "y": 18
+   },
+   "hold": null,
+   "hold_used": false,
+   "next_index": 1,
+   "score": 0,
+   "lines": 0,
+   "combo": -1,
+   "b2b": false,
+   "zen_clears": 0,
+   "tspins": 0,
+   "perfect_clears": 0,
+   "outcome": 0,
+   "board": [
+    ".2..1..5..",
+    "7777777...",
+    "777777.7.7",
+    "666.6.6666",
+    "2.22.222.2",
+    "444.4.4444",
+    "55555.555."
+   ]
+  },
+  "path": "RRRDDDDDDDDDDDDwRDw",
+  "final": {
+   "piece": "T",
+   "rot": 2,
+   "x": 7,
+   "y": 4
+  },
+  "last_kick": 2,
+  "spin": "FULL",
+  "lines_cleared": 1,
+  "after": {
+   "active": {
+    "piece": "I",
+    "rot": 0,
+    "x": 3,
+    "y": 18
+   },
+   "hold": null,
+   "hold_used": false,
+   "next_index": 2,
+   "score": 800,
+   "lines": 1,
+   "combo": 0,
+   "b2b": true,
+   "zen_clears": 0,
+   "tspins": 1,
+   "perfect_clears": 0,
+   "outcome": 0,
+   "board": [
+    ".2..1..5..",
+    "777777.737",
+    "666.6.6666",
+    "2.22.222.2",
+    "444.4.4444",
+    "55555.555."
+   ]
+  }
+ },
+ {
+  "name": "full-0-14",
+  "rules": {
+   "mode": "ZEN",
+   "speed": 1,
+   "hold": true,
+   "seed": 12345,
+   "opening": "TIOL",
+   "board": [
+    "....6....2",
+    "4444444...",
+    "5.555555.5",
+    "555.555555",
+    "666666..6.",
+    "77777.7.77"
+   ]
+  },
+  "start": {
+   "active": {
+    "piece": "T",
+    "rot": 0,
+    "x": 3,
+    "y": 18
+   },
+   "hold": null,
+   "hold_used": false,
+   "next_index": 1,
+   "score": 0,
+   "lines": 0,
+   "combo": -1,
+   "b2b": false,
+   "zen_clears": 0,
+   "tspins": 0,
+   "perfect_clears": 0,
+   "outcome": 0,
+   "board": [
+    "....6....2",
+    "4444444...",
+    "5.555555.5",
+    "555.555555",
+    "666666..6.",
+    "77777.7.77"
+   ]
+  },
+  "path": "RRDDDDDDDDDDDDDDwRDcc",
+  "final": {
+   "piece": "T",
+   "rot": 1,
+   "x": 7,
+   "y": 3
+  },
+  "last_kick": 0,
+  "spin": "FULL",
+  "lines_cleared": 0,
+  "after": {
+   "active": {
+    "piece": "I",
+    "rot": 0,
+    "x": 3,
+    "y": 18
+   },
+   "hold": null,
+   "hold_used": false,
+   "next_index": 2,
+   "score": 400,
+   "lines": 0,
+   "combo": -1,
+   "b2b": false,
+   "zen_clears": 0,
+   "tspins": 0,
+   "perfect_clears": 0,
+   "outcome": 0,
+   "board": [
+    "....6...32",
+    "4444444.33",
+    "5.55555535",
+    "555.555555",
+    "666666..6.",
+    "77777.7.77"
+   ]
+  }
+ },
+ {
+  "name": "full-0-15",
+  "rules": {
+   "mode": "ZEN",
+   "speed": 1,
+   "hold": true,
+   "seed": 12345,
+   "opening": "TIOL",
+   "board": [
+    "...6..3..6",
+    "111...1111",
+    "1111.1111.",
+    "1.11111111"
+   ]
+  },
+  "start": {
+   "active": {
+    "piece": "T",
+    "rot": 0,
+    "x": 3,
+    "y": 18
+   },
+   "hold": null,
+   "hold_used": false,
+   "next_index": 1,
+   "score": 0,
+   "lines": 0,
+   "combo": -1,
+   "b2b": false,
+   "zen_clears": 0,
+   "tspins": 0,
+   "perfect_clears": 0,
+   "outcome": 0,
+   "board": [
+    "...6..3..6",
+    "111...1111",
+    "1111.1111.",
+    "1.11111111"
+   ]
+  },
+  "path": "RwDDDDDDDDDDDDDDDDcw",
+  "final": {
+   "piece": "T",
+   "rot": 3,
+   "x": 3,
+   "y": 1
+  },
+  "last_kick": 0,
+  "spin": "FULL",
+  "lines_cleared": 0,
+  "after": {
+   "active": {
+    "piece": "I",
+    "rot": 0,
+    "x": 3,
+    "y": 18
+   },
+   "hold": null,
+   "hold_used": false,
+   "next_index": 2,
+   "score": 400,
+   "lines": 0,
+   "combo": -1,
+   "b2b": false,
+   "zen_clears": 0,
+   "tspins": 0,
+   "perfect_clears": 0,
+   "outcome": 0,
+   "board": [
+    "...63.3..6",
+    "11133.1111",
+    "111131111.",
+    "1.11111111"
+   ]
+  }
+ },
+ {
+  "name": "full-2-16",
+  "rules": {
+   "mode": "ZEN",
+   "speed": 1,
+   "hold": true,
+   "seed": 12345,
+   "opening": "TIOL",
+   "board": [
+    "...4..1.5.",
+    "444...4444",
+    "1111.11111",
+    "555.555555",
+    "55..55555.",
+    "44..444444"
+   ]
+  },
+  "start": {
+   "active": {
+    "piece": "T",
+    "rot": 0,
+    "x": 3,
+    "y": 18
+   },
+   "hold": null,
+   "hold_used": false,
+   "next_index": 1,
+   "score": 0,
+   "lines": 0,
+   "combo": -1,
+   "b2b": false,
+   "zen_clears": 0,
+   "tspins": 0,
+   "perfect_clears": 0,
+   "outcome": 0,
+   "board": [
+    "...4..1.5.",
+    "444...4444",
+    "1111.11111",
+    "555.555555",
+    "55..55555.",
+    "44..444444"
+   ]
+  },
+  "path": "RwDDDDDDDDDDDDDDw",
+  "final": {
+   "piece": "T",
+   "rot": 2,
+   "x": 3,
+   "y": 3
+  },
+  "last_kick": 2,
+  "spin": "FULL",
+  "lines_cleared": 2,
+  "after": {
+   "active": {
+    "piece": "I",
+    "rot": 0,
+    "x": 3,
+    "y": 18
+   },
+   "hold": null,
+   "hold_used": false,
+   "next_index": 2,
+   "score": 1200,
+   "lines": 2,
+   "combo": 0,
+   "b2b": true,
+   "zen_clears": 0,
+   "tspins": 1,
+   "perfect_clears": 0,
+   "outcome": 0,
+   "board": [
+    "...4..1.5.",
+    "555.555555",
+    "55..55555.",
+    "44..444444"
+   ]
+  }
+ },
+ {
+  "name": "full-0-17",
+  "rules": {
+   "mode": "ZEN",
+   "speed": 1,
+   "hold": true,
+   "seed": 12345,
+   "opening": "TIOL",
+   "board": [
+    "....342...",
+    "666666...6",
+    "1.11.11.11",
+    "555.555555",
+    "333.333333"
+   ]
+  },
+  "start": {
+   "active": {
+    "piece": "T",
+    "rot": 0,
+    "x": 3,
+    "y": 18
+   },
+   "hold": null,
+   "hold_used": false,
+   "next_index": 1,
+   "score": 0,
+   "lines": 0,
+   "combo": -1,
+   "b2b": false,
+   "zen_clears": 0,
+   "tspins": 0,
+   "perfect_clears": 0,
+   "outcome": 0,
+   "board": [
+    "....342...",
+    "666666...6",
+    "1.11.11.11",
+    "555.555555",
+    "333.333333"
+   ]
+  },
+  "path": "RRRcDDDDDDDDDDDDDDDDcc",
+  "final": {
+   "piece": "T",
+   "rot": 3,
+   "x": 6,
+   "y": 2
+  },
+  "last_kick": 0,
+  "spin": "FULL",
+  "lines_cleared": 0,
+  "after": {
+   "active": {
+    "piece": "I",
+    "rot": 0,
+    "x": 3,
+    "y": 18
+   },
+   "hold": null,
+   "hold_used": false,
+   "next_index": 2,
+   "score": 400,
+   "lines": 0,
+   "combo": -1,
+   "b2b": false,
+   "zen_clears": 0,
+   "tspins": 0,
+   "perfect_clears": 0,
+   "outcome": 0,
+   "board": [
+    "....3423..",
+    "66666633.6",
+    "1.11.11311",
+    "555.555555",
+    "333.333333"
+   ]
+  }
+ }
+]
