@@ -18,6 +18,23 @@ Measured while the 10,000-game agreement run shared the GPU, so these numbers ar
 
 CPU only (same laptop, 22 threads), batch 1,024: 111k afterstates/s.
 
-## DGX Spark
+## DGX Spark (GB10), torch 2.15.0+cu132 in a user venv (no Docker), 2026-12-13
 
-Pending: this needs access to the Sparks. The target is ≥1M afterstates/s.
+Both Sparks run driver 580.196.07 (CUDA 13.0). The torch wheel comes from the PyTorch `cu130` index
+and runs on this driver.
+
+Spark A:
+
+| Games in parallel | Afterstates/s | Pieces/s | Peak GPU memory |
+|---:|---:|---:|---:|
+| 1,024 | 1.12M | 28.1k | 0.4 GB |
+| 4,096 | 1.51M | 38.0k | 1.6 GB |
+| 16,384 | 1.52M | 38.3k | 6.5 GB |
+| 32,768 | 1.51M | 37.9k | 12.9 GB |
+
+Spark B, batch 4,096: 1.53M afterstates/s.
+
+**The target of ≥1M afterstates/s on one Spark is met.** Throughput flattens out after a batch of
+4,096. Eager PyTorch is bound by kernel launches at that point, so `torch.compile` or CUDA graphs are
+the next lever if training needs more. On Spark A the full test suite (30 tests, including the slow
+oracle replays) and a 1,000-game agreement run on the GB10 GPU both pass.

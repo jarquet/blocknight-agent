@@ -59,15 +59,19 @@ JAX's advantage, whole-program `jit` fusion, matters less here: the sim is integ
 work, and the current eager version already reaches 0.47M afterstates/s on a 4 GB laptop GPU.
 `torch.compile` and CUDA graphs are available if the Spark falls short of 1M/s.
 
-Dev machines get CUDA torch wheels from uv (`[tool.uv.sources]`). On the Sparks, use the NGC
-container's torch (`uv sync --no-group torch`).
+Dev machines get CUDA torch wheels from uv (`[tool.uv.sources]`). On the Sparks, the training
+account deliberately has no Docker access, because the docker group is root-equivalent. So instead of
+the NGC container we use a venv with the PyTorch `cu130` aarch64 wheel
+(`pip install torch --index-url https://download.pytorch.org/whl/cu130`). It runs on the GB10
+(sm_121) under driver 580 / CUDA 13.0. The container is still an option if that ever changes.
 
 ## Results
 
 - Agreement: 10,000 seeded games, 522,742 pieces, and 19.3M placements, with batched and reference
   in lockstep and every slot and state field equal (`python -m sim.vectorized.agreement`,
   log in `docs/results/agreement-10k.log`). A smaller version runs in `tests/test_vectorized.py`.
-- Throughput: see `docs/results/phase1-throughput.md`.
+- Throughput: 1.5M afterstates/s on one DGX Spark (target ≥1M), and 0.47M on the dev RTX 3050.
+  See `docs/results/phase1-throughput.md`.
 
 ## Consequences
 
