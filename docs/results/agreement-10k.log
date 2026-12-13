@@ -1,0 +1,5 @@
+{'games': 10000, 'steps': 522742, 'placements': 19318654, 'lines': 136001, 'quads': 201, 'tspins': 0, 'perfect_clears': 178, 'zen_clears': 7362, 'won': 0, 'lost': 1982, 'seconds': 971.9}
+
+real	16m18.435s
+user	0m0.031s
+sys	0m0.000s

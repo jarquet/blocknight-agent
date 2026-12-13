@@ -1,13 +1,18 @@
 [project]
 name = "tetris-agent"
 version = "0.1.0"
-description = "Offline Tetris agent: simulator, training, and export for a Galaxy S20 deployment."
+description = "Offline Tetris agent: simulator, training, and export for a Galaxy S22 deployment."
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = ["numpy>=2"]
 
 [dependency-groups]
 dev = ["pytest>=8"]
+# On the Sparks, torch comes from the NGC container instead: `uv sync --no-group torch` (ADR 0002).
+torch = ["torch>=2.6"]
+
+[tool.uv]
+default-groups = ["dev", "torch"]
 
 [build-system]
 requires = ["hatchling"]
@@ -19,3 +24,12 @@ packages = ["sim"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = ["slow: full oracle replays (minutes); skip with -m \"not slow\""]
+
+[tool.uv.sources]
+# Dev laptops: CUDA 12.6 wheels on Windows/x86 Linux. The Sparks use the NGC PyTorch container.
+torch = [{ index = "pytorch-cu126", marker = "sys_platform == 'win32' or (sys_platform == 'linux' and platform_machine == 'x86_64')" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true
