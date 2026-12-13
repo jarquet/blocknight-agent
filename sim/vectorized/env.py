@@ -142,15 +142,15 @@ def try_rotate(board, piece, rot, x, y, direction: int):
     d = 0 if direction == 1 else 1
     to = (rot + direction) & 3
     kicks = on("KICKS", board.device)[piece, rot & 3, d]  # (N, 5, 2)
-    ok = torch.zeros_like(piece, dtype=torch.bool)
-    nx, ny, kick = x.clone(), y.clone(), torch.full_like(x, -1)
-    for k in range(5):
-        cx, cy = x + kicks[..., k, 0], y + kicks[..., k, 1]
-        fits = can_place(board, piece, to, cx, cy) & ~ok & (piece != O_PIECE)
-        nx, ny = torch.where(fits, cx, nx), torch.where(fits, cy, ny)
-        kick = torch.where(fits, k, kick)
-        ok = ok | fits
-    return torch.where(ok, to, rot), nx, ny, kick, ok
+    cx, cy = x.unsqueeze(-1) + kicks[..., 0], y.unsqueeze(-1) + kicks[..., 1]  # (N, 5)
+    k5 = lambda t: t.unsqueeze(-1).expand_as(cx)  # noqa: E731
+    fits = can_place(board, k5(piece), k5(to), cx, cy) & k5(piece != O_PIECE)
+    ok = fits.any(-1)
+    kick = fits.to(torch.int8).argmax(-1)  # first fitting kick
+    nx = cx.gather(-1, kick.unsqueeze(-1)).squeeze(-1)
+    ny = cy.gather(-1, kick.unsqueeze(-1)).squeeze(-1)
+    return (torch.where(ok, to, rot), torch.where(ok, nx, x), torch.where(ok, ny, y),
+            torch.where(ok, kick.to(x.dtype), -1), ok)
 
 
 def _remove_rows(board: torch.Tensor, remove: torch.Tensor) -> torch.Tensor:
@@ -343,52 +343,74 @@ def _drop_rows(board, piece, rot, x, y):
     return (cy - under - 1).min(-1).values
 
 
+def cat(a: Batch, b: Batch) -> Batch:
+    return Batch(**{f.name: torch.cat([getattr(a, f.name), getattr(b, f.name)]) for f in fields(a)})
+
+
 def slots(b: Batch) -> Slots:
-    """Hard-drop placements: [hold] -> rotations at spawn -> shifts -> hard drop, as fixed slots."""
+    """Hard-drop placements: [hold] -> rotations at spawn -> shifts -> hard drop, as fixed slots.
+
+    The no-hold and hold alternatives run as one stacked batch of 2N rows (row h*N + n)."""
     device = b.device
+    n = b.n
     held, hold_ok = hold_now(b)
-    bases = (b, held)
-    oks = ((b.piece != 0) & (b.outcome == 0), hold_ok & (held.outcome == 0) & (held.piece != 0))
+    both = cat(b, held)
+    ok = torch.cat([(b.piece != 0) & (b.outcome == 0), hold_ok & (held.outcome == 0) & (held.piece != 0)])
     xs = torch.arange(XS.start, XS.stop, device=device)
-    out = {k: [] for k in ("valid", "hold", "piece", "rot", "x", "y", "last_rot", "last_kick", "sig")}
     anchor, shape_id = on("ANCHOR", device), on("SHAPE_ID", device)
-    for h, (base, ok) in enumerate(zip(bases, oks)):
-        sigs_so_far = []
-        for seq in ROTATION_SEQUENCES:
-            rot, x, y, kick, lr, ok_r = base.rot, base.x, base.y, base.last_kick, base.last_rot, ok
-            for token in seq:
-                rot, x, y, k, fits = try_rotate(base.board, base.piece, rot, x, y, 1 if token == "c" else -1)
-                ok_r = ok_r & fits
-                kick, lr = k, torch.ones_like(lr)
-            p = base.piece.unsqueeze(1).expand(-1, NX)
-            r2, y2 = rot.unsqueeze(1).expand(-1, NX), y.unsqueeze(1).expand(-1, NX)
-            x2 = xs.unsqueeze(0).expand(b.n, -1)
-            blocked = ~can_place(base.board, p, r2, x2, y2)
-            i0 = (x - XS.start).clamp(0, NX - 1).unsqueeze(1)
-            cb = blocked.to(torch.int64).cumsum(1)
-            cb_excl = cb - blocked.to(torch.int64)
-            idx = torch.arange(NX, device=device).unsqueeze(0)
-            right = cb - cb_excl.gather(1, i0)
-            left = cb.gather(1, i0) - cb_excl
-            reach = torch.where(idx >= i0, right, left) == 0
-            valid = reach & ok_r.unsqueeze(1)
-            drop = _drop_rows(base.board, p, r2, x2, y2).clamp(min=0)
-            fy = y2 - drop
-            moved = (x2 != x.unsqueeze(1)) | (drop > 0)
-            last_rot = lr.unsqueeze(1) & ~moved
-            last_kick = torch.where(moved, -1, kick.unsqueeze(1))
-            a = anchor[p, r2 & 3]
-            sig = shape_id[p, r2 & 3] * 1000 + (fy + a[..., 1]) * W + (x2 + a[..., 0])
-            dup = torch.zeros_like(valid)
-            for prev_sig, prev_valid in sigs_so_far:
-                dup |= ((sig.unsqueeze(2) == prev_sig.unsqueeze(1)) & prev_valid.unsqueeze(1)).any(2)
-            valid = valid & ~dup
-            sigs_so_far.append((sig, valid))
-            for k, v in (("valid", valid), ("hold", torch.full_like(x2, h)), ("piece", p), ("rot", r2),
-                         ("x", x2), ("y", fy), ("last_rot", last_rot), ("last_kick", last_kick)):
-                out[k].append(v)
-    cat = {k: torch.cat(v, 1) for k, v in out.items() if k != "sig"}
-    return Slots(**cat, bases=bases)
+    piece, board = both.piece, both.board
+    # Rotation states reached by each sequence: "", "c", "cc" (= "c" then "c"), "w".
+    r1 = try_rotate(board, piece, both.rot, both.x, both.y, 1)
+    r2 = try_rotate(board, piece, r1[0], r1[1], r1[2], 1)
+    rw = try_rotate(board, piece, both.rot, both.x, both.y, -1)
+    one = torch.ones_like(ok)
+    states = [
+        (both.rot, both.x, both.y, both.last_kick, both.last_rot, ok),
+        (r1[0], r1[1], r1[2], r1[3], one, ok & r1[4]),
+        (r2[0], r2[1], r2[2], r2[3], one, ok & r1[4] & r2[4]),
+        (rw[0], rw[1], rw[2], rw[3], one, ok & rw[4]),
+    ]
+    rot = torch.stack([st[0] for st in states], 1)  # (2N, 4)
+    x0 = torch.stack([st[1] for st in states], 1)
+    y0 = torch.stack([st[2] for st in states], 1)
+    kick = torch.stack([st[3] for st in states], 1)
+    lr = torch.stack([st[4] for st in states], 1)
+    okr = torch.stack([st[5] for st in states], 1)
+
+    shape = (2 * n, 4, NX)
+    p = piece.view(-1, 1, 1).expand(shape)
+    r3, y3 = rot.unsqueeze(2).expand(shape), y0.unsqueeze(2).expand(shape)
+    x3 = xs.view(1, 1, -1).expand(shape)
+    flat = lambda t: t.reshape(2 * n, -1)  # noqa: E731
+    blocked = (~can_place(board, flat(p), flat(r3), flat(x3), flat(y3))).view(shape).to(torch.int64)
+    i0 = (x0 - XS.start).clamp(0, NX - 1).unsqueeze(2)
+    cb = blocked.cumsum(2)
+    cb_excl = cb - blocked
+    idx = torch.arange(NX, device=device).view(1, 1, -1)
+    right = cb - cb_excl.gather(2, i0)
+    left = cb.gather(2, i0) - cb_excl
+    valid = (torch.where(idx >= i0, right, left) == 0) & okr.unsqueeze(2)
+    drop = _drop_rows(board, flat(p), flat(r3), flat(x3), flat(y3)).view(shape).clamp(min=0)
+    fy = y3 - drop
+    moved = (x3 != x0.unsqueeze(2)) | (drop > 0)
+    last_rot = lr.unsqueeze(2) & ~moved
+    last_kick = torch.where(moved, -1, kick.unsqueeze(2))
+    a = anchor[p, r3 & 3]
+    sig = shape_id[p, r3 & 3] * 1000 + (fy + a[..., 1]) * W + (x3 + a[..., 0])
+    # A placement duplicates one from an earlier rotation sequence when it covers the same cells.
+    dup = torch.zeros_like(valid)
+    for q in range(1, 4):
+        same = (sig[:, q].unsqueeze(2) == sig[:, :q].reshape(2 * n, 1, -1)) & valid[:, :q].reshape(2 * n, 1, -1)
+        dup[:, q] = same.any(2)
+    valid = valid & ~dup
+
+    def arrange(t: torch.Tensor) -> torch.Tensor:  # (2N, 4, NX) -> (N, A) in slot order
+        return t.reshape(2, n, 4 * NX).permute(1, 0, 2).reshape(n, A)
+
+    hold = torch.cat([torch.zeros(n, dtype=torch.int64, device=device),
+                      torch.ones(n, dtype=torch.int64, device=device)]).view(-1, 1, 1).expand(shape)
+    return Slots(valid=arrange(valid), hold=arrange(hold), piece=arrange(p), rot=arrange(r3), x=arrange(x3),
+                 y=arrange(fy), last_rot=arrange(last_rot), last_kick=arrange(last_kick), bases=(b, held))
 
 
 def _pre_lock(s: Slots, index: torch.Tensor) -> Batch:
@@ -418,3 +440,24 @@ def afterstates(b: Batch, s: Slots | None = None) -> tuple[Slots, Batch]:
     s = s if s is not None else slots(b)
     index = torch.arange(A, device=b.device).unsqueeze(0).expand(b.n, -1)
     return s, lock_and_spawn(_pre_lock(s, index))
+
+
+@dataclass(frozen=True)
+class Afterstates:
+    """Only the valid slots, flattened: row k is game `game[k]`, slot `slot[k]`."""
+    game: torch.Tensor   # (K,)
+    slot: torch.Tensor   # (K,)
+    pre: Batch           # (K) the piece at its final pose, before locking
+    after: Batch         # (K) locked, lines cleared, next piece spawned
+
+
+def valid_afterstates(b: Batch, s: Slots | None = None) -> tuple[Slots, Afterstates]:
+    """Like `afterstates`, but only for valid slots (about 40 of 88), so roughly twice as cheap."""
+    s = s if s is not None else slots(b)
+    game, slot = s.valid.nonzero(as_tuple=True)
+    hold = s.hold[game, slot].bool()
+    base = where(hold, s.bases[1].take(game), s.bases[0].take(game))
+    pick = lambda t: t[game, slot]  # noqa: E731
+    pre = replace(base, piece=pick(s.piece), rot=pick(s.rot), x=pick(s.x), y=pick(s.y),
+                  last_rot=pick(s.last_rot), last_kick=pick(s.last_kick))
+    return s, Afterstates(game, slot, pre, lock_and_spawn(pre))

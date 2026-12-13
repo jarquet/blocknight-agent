@@ -42,7 +42,30 @@ def _next_bounded(state: torch.Tensor, bound: int) -> tuple[torch.Tensor, torch.
 
 
 def bag_permutation(seed: torch.Tensor, bag: torch.Tensor) -> torch.Tensor:
-    """(N,) seeds and bag indices -> (N, 7) piece codes (1..7)."""
+    """(N,) seeds and bag indices -> (N, 7) piece codes (1..7).
+
+    Fast path: draw without rejection, then check once (one host sync) whether any draw would have
+    been rejected (probability ~2^-60 each); if so, redo exactly."""
+    _, mixed = _next(seed + bag * _GAMMA)
+    state = mixed
+    pieces = torch.arange(1, 8, device=seed.device, dtype=torch.int64).expand(seed.shape[0], 7).clone()
+    rows = torch.arange(seed.shape[0], device=seed.device)
+    rejected = torch.zeros_like(seed, dtype=torch.bool)
+    for i in range(6, 0, -1):
+        bound = i + 1
+        state, z = _next(state)
+        r = _ushr(z, 1)
+        rejected |= r >= (LONG_MAX // bound) * bound
+        j = r % bound
+        pi = pieces[:, i].clone()
+        pieces[:, i] = pieces[rows, j]
+        pieces[rows, j] = pi
+    if bool(rejected.any()):
+        return _bag_permutation_exact(seed, bag)
+    return pieces
+
+
+def _bag_permutation_exact(seed: torch.Tensor, bag: torch.Tensor) -> torch.Tensor:
     _, mixed = _next(seed + bag * _GAMMA)
     state = mixed
     pieces = torch.arange(1, 8, device=seed.device, dtype=torch.int64).expand(seed.shape[0], 7).clone()
