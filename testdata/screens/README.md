@@ -16,5 +16,6 @@ Captured on the target phone: a Galaxy S22 (SM-S901U), Android 14, 1080×2340, r
 | `zen_stack_mid_game.png` | Zen playing, stack of 9 pieces | I held in the hold box; a falling I with its ghost below. Note that O is gold (accent), not yellow, and Z is pink |
 | `zen_danger_before_clear.png` | Stack reaching the top row (piece 14) | **Danger tint = a red board frame**, not a fill |
 | `zen_after_clear.png` | The next frame (piece 15) | **Zen clear:** the bottom 10 rows are gone and everything above shifted down 10. The HUD "lines" counter does not change, and there is no animation |
+| `run_over_result_sheet.png` | **Game over** ("Run over" result sheet), from a Marathon loss | The same sheet that a Zen hold-swap block-out shows. Note that **"Free play" (exit) sits where the Drop key was** (y ≈ 2030–2170), so a late Drop tap leaves the game |
 
 The `.jpg` files are lossy and were taken with the phone's screenshot button. The `.png` files are lossless and were taken with `adb exec-out screencap -p`. Use PNGs for future parser goldens.

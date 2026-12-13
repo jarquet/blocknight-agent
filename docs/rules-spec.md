@@ -198,11 +198,12 @@ Computed from `app/game/GameLayout.kt` and `app/ui/game/GameHost.kt`, and checke
   - 3-2-1 countdown (3 s) on new and resumed games (`GameSession.kt:48-66, 127`).
   - **Pause sheet:** Resume / **Restart** / Save and exit (`GameHost.kt:288-313, 555-568`). Back, the pause button, or leaving the app opens it (`GameHost.kt:188`). Restart asks for confirmation first.
   - A restored match opens **paused** (`GameHost.kt:104, 134-135`).
-  - **Result sheet ("Run over"), the only game-over screen:** title, then score / lines / pieces, then **"Try again"** (primary; restarts the mode) and **"Free play"** (exit) (`FreeGame.kt:151-166`; `GameHost.kt:590-618`; strings `free_over`, `result_retry`). In Zen this appears **only** after the hold-swap block-out (§5, §11). A normal top-out never shows it. **This is the restart button** the state machine needs; it has no golden screenshot yet.
+  - **Result sheet ("Run over"), the only game-over screen:** title, then score / lines / pieces, then **"Try again"** (primary; restarts the mode) and **"Free play"** (exit) (`FreeGame.kt:151-166`; `GameHost.kt:590-618`; strings `free_over`, `result_retry`). In Zen this appears **only** after the hold-swap block-out (§5, §11). A normal top-out never shows it. **This is the restart button** the state machine needs (`testdata/screens/run_over_result_sheet.png`). On the S22, "Try again" is at ≈ y 1830–1995 and "Free play" at ≈ y 2030–2170. That is **exactly where the Drop key is**, so a Drop tap queued just after a game ends exits to the menu. The controller must confirm the PLAYING state before every tap.
+  - **Accessibility text is available:** `uiautomator dump` exposes every on-screen string ("Run over", "Paused", "Resume", "Try again", the pad labels "⤓ Drop" etc., and HUD values like the piece and line counts) with bounds. The AccessibilityService can read the window's node tree to detect screen states and find buttons without pixel parsing. Pixels are only needed for the board and the preview.
 
 ## 14. Items to confirm on the device ([HUMAN])
 
 - [x] Pixel geometry of the board, side column, and pad on the S22 (§13, approximate; exact calibration happens in Phase 5).
 - [x] Appearance of a Zen clear, the countdown, and the pause sheet (goldens in `testdata/screens/`).
-- [ ] Appearance of the "Run over" result sheet (no golden yet; see §13).
+- [x] Appearance of the "Run over" result sheet (`run_over_result_sheet.png`).
 - [ ] That one 50–100 ms `dispatchGesture` tap on a pad key gives exactly one command (Phase 5).
