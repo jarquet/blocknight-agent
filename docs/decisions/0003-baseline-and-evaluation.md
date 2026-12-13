@@ -46,7 +46,9 @@ including the hold alternatives, so it uses the current piece and hold but not t
 ### The bar for Phase 3
 
 The learned agent must beat the baseline on the standard evaluation with and without misplays. Clean
-play is capped for both, so in practice the comparison is the noisy evaluations (5% and 10%).
+play reaches the cap for both, so in practice the comparison is the noisy evaluations. The current
+bar is CEM run 2's 770 mean lines at 10% misplays, with 100/100 games reaching the cap at 5% and
+with clean play.
 
 ## Consequences
 

@@ -1,0 +1,400 @@
+{
+ "names": [
+  "landing_height",
+  "eroded_cells",
+  "row_transitions",
+  "col_transitions",
+  "holes",
+  "wells",
+  "hole_depth",
+  "rows_with_holes",
+  "aggregate_height",
+  "bumpiness",
+  "max_height",
+  "lines",
+  "topped_out"
+ ],
+ "weights": [
+  -17.1326847076416,
+  -7.327638149261475,
+  -16.411060333251953,
+  -52.72914505004883,
+  -8.836177825927734,
+  -8.038680076599121,
+  -2.150092363357544,
+  -66.75933837890625,
+  0.6034882664680481,
+  -8.655830383300781,
+  13.092451095581055,
+  -0.23304767906665802,
+  -1000000.0
+ ],
+ "std": [
+  2.540581464767456,
+  4.627068519592285,
+  0.9705041646957397,
+  3.0482428073883057,
+  2.0699453353881836,
+  1.0956050157546997,
+  0.22517792880535126,
+  12.362793922424316,
+  0.3075093626976013,
+  0.6074853539466858,
+  1.2016026973724365,
+  0.32073405385017395,
+  0.0
+ ],
+ "best_single": {
+  "fitness": 906.0,
+  "weights": [
+   -14.433029174804688,
+   -8.005149841308594,
+   -17.419845581054688,
+   -38.884281158447266,
+   -10.490127563476562,
+   -5.552840709686279,
+   -1.5490334033966064,
+   -65.12442016601562,
+   1.221006155014038,
+   -7.630646228790283,
+   16.74892234802246,
+   -0.22942227125167847,
+   -1000000.0
+  ],
+  "generation": 33
+ },
+ "args": {
+  "generations": 40,
+  "population": 100,
+  "elite": 0.1,
+  "games": 16,
+  "cap": 3000,
+  "noise": 4.0,
+  "misplay": 0.1,
+  "device": "cuda",
+  "seed": 2,
+  "out": "runs/cem3.json"
+ },
+ "log": [
+  {
+   "generation": 0,
+   "best": 54.875,
+   "elite_mean": 32.443748474121094,
+   "population_mean": 3.616874933242798,
+   "capped": 0,
+   "seconds": 6.4
+  },
+  {
+   "generation": 1,
+   "best": 252.375,
+   "elite_mean": 137.375,
+   "population_mean": 35.49625015258789,
+   "capped": 0,
+   "seconds": 17.9
+  },
+  {
+   "generation": 2,
+   "best": 313.5625,
+   "elite_mean": 233.46875,
+   "population_mean": 87.68437194824219,
+   "capped": 0,
+   "seconds": 28.7
+  },
+  {
+   "generation": 3,
+   "best": 331.75,
+   "elite_mean": 276.9437561035156,
+   "population_mean": 142.5956268310547,
+   "capped": 1,
+   "seconds": 41.5
+  },
+  {
+   "generation": 4,
+   "best": 423.0625,
+   "elite_mean": 350.2562561035156,
+   "population_mean": 204.3856201171875,
+   "capped": 9,
+   "seconds": 47.4
+  },
+  {
+   "generation": 5,
+   "best": 442.0625,
+   "elite_mean": 354.63751220703125,
+   "population_mean": 228.17250061035156,
+   "capped": 9,
+   "seconds": 49.8
+  },
+  {
+   "generation": 6,
+   "best": 599.6875,
+   "elite_mean": 435.6499938964844,
+   "population_mean": 254.5712432861328,
+   "capped": 19,
+   "seconds": 52.2
+  },
+  {
+   "generation": 7,
+   "best": 733.4375,
+   "elite_mean": 512.9124755859375,
+   "population_mean": 310.78936767578125,
+   "capped": 34,
+   "seconds": 57.5
+  },
+  {
+   "generation": 8,
+   "best": 593.9375,
+   "elite_mean": 543.1437377929688,
+   "population_mean": 337.0037536621094,
+   "capped": 60,
+   "seconds": 59.8
+  },
+  {
+   "generation": 9,
+   "best": 678.8125,
+   "elite_mean": 593.7562255859375,
+   "population_mean": 375.9574890136719,
+   "capped": 91,
+   "seconds": 63.5
+  },
+  {
+   "generation": 10,
+   "best": 769.0625,
+   "elite_mean": 621.0125122070312,
+   "population_mean": 375.78875732421875,
+   "capped": 99,
+   "seconds": 63.6
+  },
+  {
+   "generation": 11,
+   "best": 720.875,
+   "elite_mean": 632.1937255859375,
+   "population_mean": 434.978759765625,
+   "capped": 129,
+   "seconds": 69.9
+  },
+  {
+   "generation": 12,
+   "best": 891.25,
+   "elite_mean": 673.28125,
+   "population_mean": 435.1318664550781,
+   "capped": 122,
+   "seconds": 70.0
+  },
+  {
+   "generation": 13,
+   "best": 713.1875,
+   "elite_mean": 657.2249755859375,
+   "population_mean": 429.318115234375,
+   "capped": 122,
+   "seconds": 69.2
+  },
+  {
+   "generation": 14,
+   "best": 740.75,
+   "elite_mean": 648.9500122070312,
+   "population_mean": 446.7193603515625,
+   "capped": 132,
+   "seconds": 71.0
+  },
+  {
+   "generation": 15,
+   "best": 853.625,
+   "elite_mean": 646.2437744140625,
+   "population_mean": 452.0481262207031,
+   "capped": 145,
+   "seconds": 71.7
+  },
+  {
+   "generation": 16,
+   "best": 712.375,
+   "elite_mean": 657.5999755859375,
+   "population_mean": 491.34375,
+   "capped": 168,
+   "seconds": 75.6
+  },
+  {
+   "generation": 17,
+   "best": 760.75,
+   "elite_mean": 674.2125244140625,
+   "population_mean": 497.0893859863281,
+   "capped": 179,
+   "seconds": 76.2
+  },
+  {
+   "generation": 18,
+   "best": 754.3125,
+   "elite_mean": 669.8624877929688,
+   "population_mean": 499.5043640136719,
+   "capped": 173,
+   "seconds": 76.4
+  },
+  {
+   "generation": 19,
+   "best": 756.1875,
+   "elite_mean": 691.8562622070312,
+   "population_mean": 463.4912414550781,
+   "capped": 161,
+   "seconds": 72.5
+  },
+  {
+   "generation": 20,
+   "best": 746.5625,
+   "elite_mean": 658.53125,
+   "population_mean": 469.3587646484375,
+   "capped": 175,
+   "seconds": 73.3
+  },
+  {
+   "generation": 21,
+   "best": 747.0,
+   "elite_mean": 671.8687744140625,
+   "population_mean": 476.1581115722656,
+   "capped": 155,
+   "seconds": 74.3
+  },
+  {
+   "generation": 22,
+   "best": 797.6875,
+   "elite_mean": 695.4812622070312,
+   "population_mean": 481.91375732421875,
+   "capped": 188,
+   "seconds": 75.0
+  },
+  {
+   "generation": 23,
+   "best": 886.6875,
+   "elite_mean": 691.3687744140625,
+   "population_mean": 503.0118713378906,
+   "capped": 189,
+   "seconds": 76.8
+  },
+  {
+   "generation": 24,
+   "best": 720.75,
+   "elite_mean": 676.5499877929688,
+   "population_mean": 512.37939453125,
+   "capped": 201,
+   "seconds": 77.8
+  },
+  {
+   "generation": 25,
+   "best": 768.375,
+   "elite_mean": 705.1812744140625,
+   "population_mean": 520.6387329101562,
+   "capped": 227,
+   "seconds": 78.5
+  },
+  {
+   "generation": 26,
+   "best": 825.75,
+   "elite_mean": 742.5750122070312,
+   "population_mean": 537.6981201171875,
+   "capped": 227,
+   "seconds": 80.6
+  },
+  {
+   "generation": 27,
+   "best": 842.375,
+   "elite_mean": 740.2750244140625,
+   "population_mean": 562.1356201171875,
+   "capped": 283,
+   "seconds": 83.0
+  },
+  {
+   "generation": 28,
+   "best": 795.5625,
+   "elite_mean": 720.7562255859375,
+   "population_mean": 548.5818481445312,
+   "capped": 245,
+   "seconds": 81.5
+  },
+  {
+   "generation": 29,
+   "best": 744.0625,
+   "elite_mean": 713.2312622070312,
+   "population_mean": 553.2931518554688,
+   "capped": 249,
+   "seconds": 82.2
+  },
+  {
+   "generation": 30,
+   "best": 804.6875,
+   "elite_mean": 714.375,
+   "population_mean": 541.42626953125,
+   "capped": 221,
+   "seconds": 80.9
+  },
+  {
+   "generation": 31,
+   "best": 815.9375,
+   "elite_mean": 767.3937377929688,
+   "population_mean": 548.5831298828125,
+   "capped": 238,
+   "seconds": 81.6
+  },
+  {
+   "generation": 32,
+   "best": 745.1875,
+   "elite_mean": 699.8875122070312,
+   "population_mean": 539.6900024414062,
+   "capped": 241,
+   "seconds": 80.7
+  },
+  {
+   "generation": 33,
+   "best": 906.0,
+   "elite_mean": 764.4562377929688,
+   "population_mean": 555.630615234375,
+   "capped": 264,
+   "seconds": 82.3
+  },
+  {
+   "generation": 34,
+   "best": 830.0,
+   "elite_mean": 741.4749755859375,
+   "population_mean": 576.7056274414062,
+   "capped": 265,
+   "seconds": 84.7
+  },
+  {
+   "generation": 35,
+   "best": 815.0,
+   "elite_mean": 753.1312255859375,
+   "population_mean": 594.4837646484375,
+   "capped": 312,
+   "seconds": 86.5
+  },
+  {
+   "generation": 36,
+   "best": 759.8125,
+   "elite_mean": 732.84375,
+   "population_mean": 597.8031005859375,
+   "capped": 307,
+   "seconds": 86.7
+  },
+  {
+   "generation": 37,
+   "best": 870.5,
+   "elite_mean": 787.9375,
+   "population_mean": 589.3062744140625,
+   "capped": 295,
+   "seconds": 86.0
+  },
+  {
+   "generation": 38,
+   "best": 808.5625,
+   "elite_mean": 768.1812744140625,
+   "population_mean": 610.2068481445312,
+   "capped": 345,
+   "seconds": 88.2
+  },
+  {
+   "generation": 39,
+   "best": 841.8125,
+   "elite_mean": 761.25,
+   "population_mean": 591.3275146484375,
+   "capped": 319,
+   "seconds": 86.2
+  }
+ ]
+}
