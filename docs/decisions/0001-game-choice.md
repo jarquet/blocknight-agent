@@ -23,7 +23,7 @@ The brief (Phase 0) asks us to pick an unmodified F-Droid Tetris clone that the 
 | 2 | Hard drop | ✅ Button (on-screen controls) and up-swipe | ✅ "Drop" button in button-pad mode, and fast down-swipe |
 | 3 | Next-piece preview | 1 next + hold | **3 next** + hold in free modes (`ui/game/FreeGame.kt:41`) |
 | 4 | Flat, unanimated cell rendering | Good. "Classic" style is a solid fill with a slight top highlight. 350 ms line-clear animation, 200 ms drop trail. | Good. Solid "window" blocks with a vertical gradient and a dark **mullion at the exact cell centre** (sample off-centre). Line-clear delay is 15 ticks (250 ms). |
-| 5 | Simple restart after game over | One "Game Over! / Play Again" dialog | **No restart needed in Zen.** After an app kill, a restored match opens paused and needs one tap to resume (`ui/game/GameHost.kt:104,134-135`). |
+| 5 | Simple restart after game over | One "Game Over! / Play Again" dialog | **Almost never needed in Zen.** The one exception is a hold swap into a blocked spawn, which ends the run with a "Run over" sheet; its "Try again" button restarts Zen (`ui/game/FreeGame.kt:151-166`). After an app kill, a restored match opens paused and needs one tap to resume (`ui/game/GameHost.kt:104,134-135`). |
 | 6 | Readable game-logic source | Good: one 1,180-line `GameLogic` class driven by Dart `Timer`s. Rotation is a non-standard hybrid (matrix-rotated bounding boxes + trim offsets + SRS kick tables). | **Excellent**: a deterministic, tick-based (60 Hz) pure-Kotlin engine with no clock or `Random`; standard SRS; SplitMix64 7-bag; its own BFS placement finder and JVM unit tests. |
 
 ## Decision
@@ -42,7 +42,7 @@ Fallback: **BlockDrop 1.0.82** with "Speed per Level" = 0, if Block Night fails 
 ## Rationale
 
 - **Sim parity is the project's biggest risk, and Block Night nearly removes it.** Its engine is already a deterministic simulator: a game is `(seed, rules, [(tick, command)])`. We can port it line by line, and we can also build its MIT `core` module on the JVM as an **oracle** that generates ground-truth vectors for our Python sim.
-- **Zen removes the riskiest unattended path.** Zen never shows a game-over screen, so the controller has no restart flow to get wrong. A top-out shows up as a `ZenCleared` event: the bottom 10 rows vanish. We count those as "deaths" for metrics.
+- **Zen removes the riskiest unattended path.** A normal Zen top-out never shows a game-over screen, so the restart flow is reduced to one rare case (a hold swap into a blocked spawn), which the agent can avoid by not holding near the top. A top-out shows up as a `ZenCleared` event: the bottom 10 rows vanish. We count those as "deaths" for metrics.
 - **Three previews** allow deeper lookahead than the brief's one-ply baseline, if we want it later.
 - **No network permission** fits the offline goal.
 - Standard SRS and a standard 7-bag mean the learned policy transfers to "normal" Tetris knowledge. BlockDrop's custom rotation offsets would need extra parity work.

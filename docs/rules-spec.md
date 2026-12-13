@@ -19,7 +19,7 @@ The engine is deterministic and runs in 60 Hz ticks. A game is fully defined by 
 - Cell values: `0` empty, `1..7` minos by piece code (I=1, O=2, T=3, S=4, Z=5, J=6, L=7), and `8..10` special cells (garbage, concrete, target) that only appear in the campaign (`Board.kt:69-78`, `core/model/Piece.kt:4-5`). **Zen boards only ever contain 0–7.**
 - Collision: a cell is blocked if it is outside `0 ≤ x < 10, 0 ≤ y < 40`, or occupied (`core/rules/Engine.kt:247-258`).
 
-> Screen orientation: screen row `r` (0 = top of the visible well) is board row `y = 19 - r` (`app/ui/game/BoardCanvas.kt`, `drawBoard`).
+> Screen orientation: screen row `r` (0 = top of the visible well) is board row `y = 19 - r` (`app/ui/game/BoardCanvas.kt:82-87`).
 
 ## 2. Pieces, spawn position, and orientation
 
@@ -171,34 +171,38 @@ T-spins only affect scoring, so they are not needed for line-based training. The
 
 ## 12. Control scheme (Buttons mode)
 
-Settings → Controls → **Buttons** shows a two-row pad below the board (`app/ui/game/ButtonPad.kt`; `app/ui/game/GameHost.kt` Column layout):
+Settings → Controls → **Buttons** shows a two-row pad below the board (`app/ui/game/ButtonPad.kt:46-73`; placed by `app/ui/game/GameHost.kt:197, 269`):
 
 - **Top row** (5 equal keys, left-handed reverses the order): `←` `→` `↓` (soft drop, held) `⟲` (CCW) `⟳` (CW).
-- **Bottom row:** `Hold` (weight 2) and `⤓ Drop` (weight 3). Keys are 48 dp tall, with a 6 dp gap.
-- A key emits its command **on pointer-down**. `←`/`→` auto-repeat after **DAS = 10 ticks (167 ms)**, then every **ARR = 2 ticks (33 ms)**, while held (defaults: `core/progress/Profile.kt:137-139`; repeat loop: `ButtonPad.kt:117-127`). **A tap shorter than ~150 ms produces exactly one shift.**
+- **Bottom row:** `Hold` (weight 2) and `⤓ Drop` (weight 3). Keys are 48 dp tall, with a 6 dp gap (`ButtonPad.kt:107`).
+- A key emits its command **on pointer-down**. `←`/`→` auto-repeat after **DAS = 10 ticks (167 ms)**, then every **ARR = 2 ticks (33 ms)**, while held (defaults: `core/progress/Profile.kt:137-139`; repeat loop: `ButtonPad.kt:117-131`). **A tap shorter than ~150 ms produces exactly one shift.**
 - **Planned gesture sequence per placement:** wait for spawn, then tap `[hold]`, then rotations (`⟳` ×1 / ×2, or `⟲` ×1), then `←`/`→` × n, then `⤓ Drop`. Taps ≥ 1 tick apart are safest. Order within one tick is preserved anyway (§8), so the sequence can be compressed once it has been measured.
-- **Gesture mode** (the alternative) uses taps on the board half for rotation, drags for shifts, and fast swipes for drop and hold (`app/game/GestureMapper.kt:101-216`). It is **not used**, because it is less predictable to drive than buttons.
+- **Gesture mode** (the alternative) uses taps on the board half for rotation, drags for shifts, and fast swipes for drop and hold (`app/game/GestureMapper.kt:12-121`). It is **not used**, because it is less predictable to drive than buttons.
+- **No double taps** are used anywhere: not in Buttons mode, and not in gesture mode (one tap rotates; `GestureMapper.kt:95-98`).
 
 ## 13. Screen layout
 
-Computed from `app/game/GameLayout.kt` and `app/ui/game/GameHost.kt`. To be **verified on the S22** during the [HUMAN] step:
+Computed from `app/game/GameLayout.kt` and `app/ui/game/GameHost.kt`, and checked against the S22 goldens in `testdata/screens/` (1080×2340 px):
 
-- Top to bottom: HUD bar (pause button, mode text), then the **board row**, then the **button pad**.
+- Top to bottom: **HUD** (`GameHost.kt:197-202, 357-366`), then the **board row** (`GameHost.kt:250`), then the **button pad** (`GameHost.kt:269`).
+- **HUD:** pause button (top left), title "Zen" and subtitle "Speed N" (centre; `FreeGame.kt:124-128`), and a counter (top right) plus "Pieces N" below the title. **Zen shows lines, not score.** Score is only visible in Marathon's HUD (`FreeGame.kt:131-135`) and on the result sheet. The agent does not need either: it counts lines itself.
+- **Measured on the S22 (Buttons mode):** board frame ≈ x 78–828, y 357–1838, so cells are ~73 px. Hold box ≈ x 850–1002, y 357–528; Next box ≈ y 549–882. Pad top row ≈ y 1868–2008 (5 keys), bottom row ≈ y 2030–2170 (Hold ≈ x 20–426, Drop ≈ x 448–1060). In **gesture** mode the board is wider (frame ≈ x 22–884), so calibrate with Buttons on.
 - **Board row:** a framed 10 × 20 well (4 dp frame) with a 6 dp gap and a **52 dp side column** on the right (left in left-handed mode). The side column holds **Hold**, then **Next ×3**, then stats.
 - Board cell size = `floor(min((areaW − 70 dp) / 10, (areaH − 8 dp) / 20))` whole pixels (`GameLayout.kt:30-34`).
 - Mini pieces (hold and next) are drawn in a 4 × 2 mini-cell box. The cell size is 11 dp for hold and the first next piece, and 9.5 dp for later ones (`GameLayout.kt:22-24, 56-85`).
-- **Cell rendering:** a rounded rectangle with a vertical gradient, a darker 2 dp inner border, and a **dark vertical mullion through the centre** (`BoardCanvas.kt`, `drawWindowBlock`). Sample at about (0.3, 0.5) of the cell, not the centre.
-- **Ghost piece:** a dashed outline with ~8 % fill. It must be classified as empty.
+- **Cell rendering:** a rounded rectangle with a vertical gradient, a darker 2 dp inner border, and a **dark vertical mullion through the centre** (`BoardCanvas.kt:133-155`). Sample at about (0.3, 0.5) of the cell, not the centre.
+- **Ghost piece:** a dashed outline with ~8 % fill (`BoardCanvas.kt:60, 112-123`). It must be classified as empty.
 - **Danger tint:** shown when any cell is at `y ≥ 16` (`GameLayout.kt:87-95`). On the device this is a **red board frame**, not a fill (`testdata/screens/zen_danger_before_clear.png`).
 - **Zen clear on the device:** there is no animation, and the HUD line counter does not change. The bottom 10 rows simply disappear between frames (`testdata/screens/zen_after_clear.png`).
 - **Overlays:**
   - 3-2-1 countdown (3 s) on new and resumed games (`GameSession.kt:48-66, 127`).
-  - Pause sheet (back button or leaving the app pauses).
+  - **Pause sheet:** Resume / **Restart** / Save and exit (`GameHost.kt:288-313, 555-568`). Back, the pause button, or leaving the app opens it (`GameHost.kt:188`). Restart asks for confirmation first.
   - A restored match opens **paused** (`GameHost.kt:104, 134-135`).
-  - Zen has no result screen.
+  - **Result sheet ("Run over"), the only game-over screen:** title, then score / lines / pieces, then **"Try again"** (primary; restarts the mode) and **"Free play"** (exit) (`FreeGame.kt:151-166`; `GameHost.kt:590-618`; strings `free_over`, `result_retry`). In Zen this appears **only** after the hold-swap block-out (§5, §11). A normal top-out never shows it. **This is the restart button** the state machine needs; it has no golden screenshot yet.
 
 ## 14. Items to confirm on the device ([HUMAN])
 
-- [ ] Exact pixel geometry of the board, side column, and pad on the S22 at its display settings.
-- [ ] Appearance of a Zen clear, and of the countdown and pause sheet, for the state machine.
-- [ ] That one 50–100 ms `dispatchGesture` tap on a pad key gives exactly one command.
+- [x] Pixel geometry of the board, side column, and pad on the S22 (§13, approximate; exact calibration happens in Phase 5).
+- [x] Appearance of a Zen clear, the countdown, and the pause sheet (goldens in `testdata/screens/`).
+- [ ] Appearance of the "Run over" result sheet (no golden yet; see §13).
+- [ ] That one 50–100 ms `dispatchGesture` tap on a pad key gives exactly one command (Phase 5).
