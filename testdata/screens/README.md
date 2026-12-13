@@ -13,6 +13,8 @@ Captured on the target phone: a Galaxy S22 (SM-S901U), Android 14, 1080×2340, r
 | `zen_paused.jpg` | Pause sheet | Resume / Restart / Save and exit; the board is dimmed |
 | `zen_countdown_after_resume.jpg` | Countdown after Resume | The piece is mid-board, with the digit drawn over it |
 
-These are lossy JPEGs taken with the phone's screenshot button. Later goldens for the parser should be lossless PNGs taken with `adb exec-out screencap -p`.
+| `zen_stack_mid_game.png` | Zen playing, stack of 9 pieces | I held in the hold box; a falling I with its ghost below. Note that O is gold (accent), not yellow, and Z is pink |
+| `zen_danger_before_clear.png` | Stack reaching the top row (piece 14) | **Danger tint = a red board frame**, not a fill |
+| `zen_after_clear.png` | The next frame (piece 15) | **Zen clear:** the bottom 10 rows are gone and everything above shifted down 10. The HUD "lines" counter does not change, and there is no animation |
 
-Still missing: a board with locked pieces, a high stack (danger tint), and a Zen clear.
+The `.jpg` files are lossy and were taken with the phone's screenshot button. The `.png` files are lossless and were taken with `adb exec-out screencap -p`. Use PNGs for future parser goldens.

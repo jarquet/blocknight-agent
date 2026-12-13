@@ -189,7 +189,8 @@ Computed from `app/game/GameLayout.kt` and `app/ui/game/GameHost.kt`. To be **ve
 - Mini pieces (hold and next) are drawn in a 4 × 2 mini-cell box. The cell size is 11 dp for hold and the first next piece, and 9.5 dp for later ones (`GameLayout.kt:22-24, 56-85`).
 - **Cell rendering:** a rounded rectangle with a vertical gradient, a darker 2 dp inner border, and a **dark vertical mullion through the centre** (`BoardCanvas.kt`, `drawWindowBlock`). Sample at about (0.3, 0.5) of the cell, not the centre.
 - **Ghost piece:** a dashed outline with ~8 % fill. It must be classified as empty.
-- **Danger tint:** shown when any cell is at `y ≥ 16` (`GameLayout.kt:87-95`).
+- **Danger tint:** shown when any cell is at `y ≥ 16` (`GameLayout.kt:87-95`). On the device this is a **red board frame**, not a fill (`testdata/screens/zen_danger_before_clear.png`).
+- **Zen clear on the device:** there is no animation, and the HUD line counter does not change. The bottom 10 rows simply disappear between frames (`testdata/screens/zen_after_clear.png`).
 - **Overlays:**
   - 3-2-1 countdown (3 s) on new and resumed games (`GameSession.kt:48-66, 127`).
   - Pause sheet (back button or leaving the app pauses).
