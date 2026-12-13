@@ -18,3 +18,4 @@ packages = ["sim"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["slow: full oracle replays (minutes); skip with -m \"not slow\""]

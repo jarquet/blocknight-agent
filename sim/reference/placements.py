@@ -4,8 +4,9 @@ Two enumerators:
 
 * `find_placements` is a full BFS over shifts, rotations, and single-row drops. It mirrors
   Block Night's own solver (`core/search/Placements.kt`), so it includes tucks and spins.
-  The one difference is that our dedup key keeps the rotation for negative x, where the
-  Kotlin `finalKey` loses it.
+  By default our dedup key is the exact (rot, x, y). Kotlin's `finalKey` ORs a sign-extended
+  x and y, so a negative coordinate can merge distinct finals; pass `kotlin_compat=True` to
+  reproduce that exactly (the oracle parity tests do).
 * `hard_drop_placements` returns only what the phone's button controller performs: optional
   hold, then 0–2 rotations at the spawn height, then shifts, then a hard drop. This is the
   agent's action set (see docs/decisions/0002-simulator-design.md).
@@ -32,12 +33,19 @@ class Placement:
     last_kick: int
 
 
-def _bfs(state: GameState, hold: bool) -> list[Placement]:
+def _final_key(p: ActivePiece, kotlin_compat: bool):
+    if kotlin_compat:
+        # Python's ints OR like Kotlin's signed Longs: (rot shl 16) or (x shl 8) or y.
+        return ((p.rot & 3) << 16) | (p.x << 8) | p.y
+    return (p.rot, p.x, p.y)
+
+
+def _bfs(state: GameState, hold: bool, kotlin_compat: bool = False) -> list[Placement]:
     board = state.board
     start = state.active
     nodes: list[tuple[ActivePiece, int, str, bool, int]] = [(start, -1, "", state.last_was_rotation, state.last_kick)]
     visited = {(start.rot, start.x, start.y)}
-    seen_final: set[tuple[int, int, int]] = set()
+    seen_final: set = set()
     results: list[Placement] = []
     head = 0
     while head < len(nodes):
@@ -45,7 +53,7 @@ def _bfs(state: GameState, hold: bool) -> list[Placement]:
         head += 1
         piece, _, _, last_rot, last_kick = nodes[index]
         if E.is_grounded(board, piece):
-            key = (piece.rot, piece.x, piece.y)
+            key = _final_key(piece, kotlin_compat)
             if key not in seen_final:
                 seen_final.add(key)
                 results.append(Placement(hold, _path(nodes, index), piece, last_rot, last_kick))
@@ -81,14 +89,14 @@ def _path(nodes, index: int) -> str:
     return "".join(reversed(out))
 
 
-def find_placements(state: GameState) -> list[Placement]:
+def find_placements(state: GameState, kotlin_compat: bool = False) -> list[Placement]:
     """All grounded positions reachable without gravity, for the current piece and (if allowed) after hold."""
     if state.active is None:
         return []
-    out = _bfs(state, hold=False)
+    out = _bfs(state, hold=False, kotlin_compat=kotlin_compat)
     after = E.hold_now(state)
     if after is not None and after.active is not None and after.outcome is None:
-        out += _bfs(after, hold=True)
+        out += _bfs(after, hold=True, kotlin_compat=kotlin_compat)
     return out
 
 
