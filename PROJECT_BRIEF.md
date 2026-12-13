@@ -2,7 +2,7 @@
 
 ## One-line summary
 
-Train a Tetris-playing agent on two NVIDIA DGX Sparks. Deploy it to an old Samsung Galaxy S20, where it plays an **unmodified, off-the-shelf open-source Tetris clone from F-Droid**, fully offline, unattended, indefinitely.
+Train a Tetris-playing agent on two NVIDIA DGX Sparks. Deploy it to an old Samsung Galaxy S22, where it plays an **unmodified, off-the-shelf open-source Tetris clone from F-Droid**, fully offline, unattended, indefinitely.
 
 The phone is not controlled by the Sparks and is not networked to anything at runtime. Everything the agent needs (screen reading, decision-making, touch input) runs on the phone.
 
@@ -10,7 +10,7 @@ The phone is not controlled by the Sparks and is not networked to anything at ru
 
 ## Goals
 
-1. **Autonomous play forever.** The S20, in airplane mode, plays the clone continuously, restarts after game over, and recovers from crashes without human help.
+1. **Autonomous play forever.** The S22, in airplane mode, plays the clone continuously, restarts after game over, and recovers from crashes without human help.
 2. **Learned policy, trained on the Sparks.** A small neural policy is trained in a simulator that exactly replicates the clone's rules, then exported to run on the phone's CPU.
 3. **Real-world robustness.** The agent works through the screen (pixels in, simulated touches out), handling perception errors, input latency, and timing.
 4. **Measurable sim-to-real gap.** Compare agent performance in simulation against performance on the phone, and use that gap to drive retraining.
@@ -31,7 +31,7 @@ The phone is not controlled by the Sparks and is not networked to anything at ru
 | Component | Details | Implications |
 |---|---|---|
 | Training | 2× NVIDIA DGX Spark (GB10 Grace Blackwell, 128 GB unified memory each, ARM64, DGX OS / Ubuntu 24.04, CUDA 13), linked via ConnectX-7 | One Spark is plenty for this workload; the second can run evaluation sweeps in parallel. Prefer NGC containers (e.g. `nvcr.io/nvidia/pytorch`) for ARM64 + CUDA compatibility. |
-| Target phone | Samsung Galaxy S20, Android 13 / One UI 5.1 (API 33, final OS version, no more security updates), Snapdragon 865 or Exynos 990, 8–12 GB RAM | Compute is not a constraint. Keep the phone in airplane mode permanently. Target `minSdk`/`targetSdk` 33. |
+| Target phone | Samsung Galaxy S22 (SM-S901U, US model), Android 14 (API 34), Snapdragon 8 Gen 1, 8 GB RAM; display 1080×2340 at 480 dpi | Compute is not a constraint. Keep the phone in airplane mode permanently, and leave OS updates off so the API level stays fixed. Target `minSdk`/`targetSdk` 34. |
 | Screen capture | `AccessibilityService.takeScreenshot()` (API 30+), rate-limited by Android to one call per 333 ms (~3 fps) | One frame per piece is enough for a placement-level agent. No consent prompt, and it survives restarts. MediaProjection is faster but re-prompts for consent after every restart, so it's unsuitable for unattended operation. |
 | Touch input | `AccessibilityService.dispatchGesture()` | A whole move (rotations, shifts, hard drop) can be scheduled as one timed gesture sequence. |
 
@@ -48,7 +48,7 @@ The phone is not controlled by the Sparks and is not networked to anything at ru
 │                       │                  value network (.onnx)  │
 └───────────────────────┼─────────────────────────┼───────────────┘
                         ▼                         ▼
-┌──────────────────── Galaxy S20 (offline) ──────────────────────┐
+┌──────────────────── Galaxy S22 (offline) ──────────────────────┐
 │  AccessibilityService app                                       │
 │   screenshot ─► board parser ─► placement enumerator (Kotlin)   │
 │                                   │                             │
@@ -113,7 +113,7 @@ Each phase ends with a concrete, testable deliverable. Steps that require the ph
   - Control scheme (taps, buttons, swipes, double taps)
   - Screen layout of board, preview, score, and restart button
 - Record the decision in `docs/decisions/0001-game-choice.md`.
-- **[HUMAN]** Install the APK on the S20, take reference screenshots of each game state (playing, paused, game over, menu), and add them to `testdata/screens/`.
+- **[HUMAN]** Install the APK on the S22, take reference screenshots of each game state (playing, paused, game over, menu), and add them to `testdata/screens/`.
 
 **Done when:** the spec covers every item above, with source file/line references.
 
@@ -178,7 +178,7 @@ Manifest constraint: **no `INTERNET` permission.** This enforces "offline" at th
 **Done when:**
 
 - All JVM unit tests pass (parser on golden screenshots, enumerator on vectors, controller on mocked gestures).
-- **[HUMAN]** The app installs via ADB during development, plays a full game on the S20, and restarts on its own.
+- **[HUMAN]** The app installs via ADB during development, plays a full game on the S22, and restarts on its own.
 
 ### Phase 6: Integration, sim-to-real gap, soak test
 
@@ -235,7 +235,7 @@ tetris-agent/
 ├── export/                   # ONNX export + parity tests
 ├── testdata/
 │   ├── vectors/              # shared JSON rule test vectors (Python ↔ Kotlin)
-│   └── screens/              # golden screenshots from the S20
+│   └── screens/              # golden screenshots from the S22
 ├── android/                  # Kotlin app (Gradle)
 ├── docker/                   # Spark training containers
 └── scripts/
@@ -246,7 +246,7 @@ tetris-agent/
 - **Python 3.12**, `uv` for environments, `pytest`.
 - **PyTorch** (NGC container on Spark) or **JAX**: decide in an ADR during Phase 1.
 - **ONNX** + **ONNX Runtime Android**.
-- **Kotlin**, Android Gradle Plugin, JUnit; `compileSdk`/`targetSdk` 33.
+- **Kotlin**, Android Gradle Plugin, JUnit; `compileSdk`/`targetSdk` 34.
 - **Docker** on the Sparks for reproducible training environments.
 
 ## Risks and mitigations

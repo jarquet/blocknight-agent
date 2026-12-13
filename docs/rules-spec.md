@@ -97,7 +97,7 @@ Because `piece(i)` is a pure function of `(seed, i)`, the Python port can be che
 
 ## 5. Preview and hold
 
-- **Preview: 3 next pieces** in free modes (`app/ui/game/FreeGame.kt:41`). They are `piece(nextIndex) .. piece(nextIndex + 2)`. Screens shorter than 640 dp show at most 3 (`app/game/GameLayout.kt:50-52`), so the S20 shows all 3.
+- **Preview: 3 next pieces** in free modes (`app/ui/game/FreeGame.kt:41`). They are `piece(nextIndex) .. piece(nextIndex + 2)`. Screens shorter than 640 dp show at most 3 (`app/game/GameLayout.kt:50-52`), so the S22 shows all 3.
 - **Hold: enabled** (`FreeGame.kt:42`). Once per piece: `holdUsed` is set on hold and cleared when a piece locks (`Engine.kt:325-335, 422`).
   - **Empty hold slot:** the current piece type goes to hold, and the next queue piece spawns (normal spawn, §2).
   - **Occupied slot:** swap. The held type spawns at its spawn origin in rot 0, through the same spawn routine (IRS + drop 1). If that spawn position is blocked, the game is lost by block-out (`Engine.kt:333`). In Zen this path does **not** do the 10-row clear, so a hold can end a Zen game. Our agent should avoid holding near the top.
@@ -181,7 +181,7 @@ Settings → Controls → **Buttons** shows a two-row pad below the board (`app/
 
 ## 13. Screen layout
 
-Computed from `app/game/GameLayout.kt` and `app/ui/game/GameHost.kt`. To be **verified on the S20** during the [HUMAN] step:
+Computed from `app/game/GameLayout.kt` and `app/ui/game/GameHost.kt`. To be **verified on the S22** during the [HUMAN] step:
 
 - Top to bottom: HUD bar (pause button, mode text), then the **board row**, then the **button pad**.
 - **Board row:** a framed 10 × 20 well (4 dp frame) with a 6 dp gap and a **52 dp side column** on the right (left in left-handed mode). The side column holds **Hold**, then **Next ×3**, then stats.
@@ -198,6 +198,6 @@ Computed from `app/game/GameLayout.kt` and `app/ui/game/GameHost.kt`. To be **ve
 
 ## 14. Items to confirm on the device ([HUMAN])
 
-- [ ] Exact pixel geometry of the board, side column, and pad on the S20 at its display settings.
+- [ ] Exact pixel geometry of the board, side column, and pad on the S22 at its display settings.
 - [ ] Appearance of a Zen clear, and of the countdown and pause sheet, for the state machine.
 - [ ] That one 50–100 ms `dispatchGesture` tap on a pad key gives exactly one command.

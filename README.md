@@ -1,6 +1,6 @@
 # tetris_machine
 
-A Tetris-playing agent trained on DGX Sparks and deployed to an offline Samsung Galaxy S20, where it plays an unmodified open-source Tetris clone through the screen. See [PROJECT_BRIEF.md](PROJECT_BRIEF.md) for the full plan.
+A Tetris-playing agent trained on DGX Sparks and deployed to an offline Samsung Galaxy S22, where it plays an unmodified open-source Tetris clone through the screen. See [PROJECT_BRIEF.md](PROJECT_BRIEF.md) for the full plan.
 
 ## Dev setup
 

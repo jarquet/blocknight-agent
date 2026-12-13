@@ -1,6 +1,6 @@
 # ADR 0001: Game choice — Block Night 0.3.10, Zen mode
 
-- **Status:** Accepted (provisional until the Phase 0 **[HUMAN]** screenshot step confirms rendering and controls on the S20)
+- **Status:** Accepted (provisional until the Phase 0 **[HUMAN]** screenshot step confirms rendering and controls on the S22)
 - **Date:** 2026-12-12
 
 ## Context
@@ -58,5 +58,5 @@ Fallback: **BlockDrop 1.0.82** with "Speed per Level" = 0, if Block Night fails 
 
 ## Open items for the [HUMAN] step
 
-- Install the pinned APK on the S20. Take screenshots of: home, free-play menu, Zen in progress (with the buttons pad on), the pause sheet, the countdown, and a Zen clear if one can be caught. Save them to `testdata/screens/`.
-- Confirm the board sizing on the S20 and that the 3 next pieces are shown (the screen is taller than 640 dp, so they should be).
+- Install the pinned APK on the S22. Take screenshots of: home, free-play menu, Zen in progress (with the buttons pad on), the pause sheet, the countdown, and a Zen clear if one can be caught. Save them to `testdata/screens/`.
+- Confirm the board sizing on the S22 and that the 3 next pieces are shown (the screen is taller than 640 dp, so they should be).
