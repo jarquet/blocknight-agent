@@ -8,6 +8,8 @@ build/
 # training outputs
 runs/
 checkpoints/
+# versioned release checkpoints (small)
+!train/value_rl/checkpoints/
 *.onnx
 wandb/
 # Android
