@@ -1,0 +1,183 @@
+package dev.tetrismachine.core
+
+import dev.tetrismachine.core.EngineVectorTest.Companion.ROOT
+import java.io.File
+import kotlin.random.Random
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * A simulated phone: the Kotlin engine drawn into S22-like frames (the palette and geometry measured from the
+ * goldens), pad buttons as accessibility nodes, and taps mapped back to engine commands. Exercises the whole
+ * loop: calibration, parsing, policy, gesture planning, and recovery.
+ */
+class FakePhone(seed: Long, private val dropTapChance: Double = 0.0) : Device {
+    override val gamePackage = "pt.tiago.blocknight"
+    var foreground: String? = gamePackage
+    var time = 0L
+    val rng = Random(seed)
+    var gameSeed = seed
+    var state: Rules.State = newGame()
+    var gameOverShowing = false
+    var leftGame = false
+    var taps = 0
+
+    private val keyBounds = mapOf(
+        Key.LEFT to Node("←", 20, 1868, 212, 2008), Key.RIGHT to Node("→", 232, 1868, 424, 2008),
+        Key.SOFT_DROP to Node("↓", 445, 1868, 636, 2008), Key.CCW to Node("⟲", 657, 1868, 848, 2008),
+        Key.CW to Node("⟳", 869, 1868, 1060, 2008), Key.HOLD to Node("Hold", 20, 2030, 426, 2170),
+        Key.DROP to Node("⤓ Drop", 448, 2030, 1060, 2170),
+    )
+    private val tryAgain = Node("Try again", 20, 1830, 1060, 1995)
+    private val freePlay = Node("Free play", 20, 2030, 1060, 2170)
+
+    fun newGame(): Rules.State = Rules.newGame(Rules.Config(queue = BagQueue(gameSeed++)))
+
+    override fun foregroundPackage() = foreground
+    override fun launchGame() { foreground = gamePackage }
+    override fun sleep(ms: Long) { time += ms }
+    override fun now() = time
+
+    override fun nodes(): List<Node> = when {
+        foreground != gamePackage -> emptyList()
+        gameOverShowing -> listOf(Node("Run over", 300, 1400, 780, 1480), tryAgain, freePlay)
+        else -> listOf(Node("Zen", 470, 130, 560, 190)) + keyBounds.values
+    }
+
+    override fun tap(x: Int, y: Int, durationMs: Long): Boolean {
+        taps++
+        if (gameOverShowing) {
+            if (y in tryAgain.top..tryAgain.bottom) { gameOverShowing = false; state = newGame() }
+            if (y in freePlay.top..freePlay.bottom) { leftGame = true; foreground = "launcher" }
+            return true
+        }
+        val key = keyBounds.entries.firstOrNull { (_, n) -> x in n.left..n.right && y in n.top..n.bottom }?.key ?: return true
+        if (dropTapChance > 0 && key != Key.DROP && rng.nextDouble() < dropTapChance) return true  // a missed input
+        val s = state
+        state = when (key) {
+            Key.LEFT -> Rules.shiftStep(s, -1) ?: s
+            Key.RIGHT -> Rules.shiftStep(s, 1) ?: s
+            Key.CW -> Rules.rotateStep(s, 1) ?: s
+            Key.CCW -> Rules.rotateStep(s, -1) ?: s
+            Key.HOLD -> Rules.holdNow(s) ?: s
+            Key.DROP -> Rules.lockAndSpawn(Rules.hardDrop(s))
+            Key.SOFT_DROP -> s
+        }
+        if (state.outcome != Rules.OUTCOME_PLAYING) gameOverShowing = true
+        return true
+    }
+
+    override fun screenshot(): Frame? {
+        if (foreground != gamePackage) return null
+        val w = 1080; val h = 2340
+        val px = IntArray(w * h) { rgb(26, 27, 38) }
+        fun fill(x0: Int, y0: Int, x1: Int, y1: Int, c: Int) {
+            for (y in y0 until y1) for (x in x0 until x1) px[y * w + x] = c
+        }
+        val frame = rgb(65, 72, 104)
+        fill(76, 356, 79, 1840, frame); fill(76, 356, 829, 359, frame)
+        fill(87, 367, 90, 1830, frame); fill(87, 367, 822, 370, frame)
+        fill(819, 367, 822, 1830, frame); fill(87, 1830, 822, 1833, frame)
+        fill(90, 370, 819, 1830, rgb(25, 26, 37))
+        fun cell(col: Int, row: Int, t: PieceType) {
+            val x0 = 89 + 73 * col; val y0 = 370 + 73 * row
+            fill(x0 + 3, y0 + 3, x0 + 70, y0 + 70, color(t))
+        }
+        val s = state
+        for (y in 0 until 20) for (x in 0 until 10) s.board[y * 10 + x].takeIf { it != 0 }?.let { cell(x, 19 - y, PieceType.ofCode(it)) }
+        s.active?.cells()?.forEach { if (it[1] in 0 until 20) cell(it[0], 19 - it[1], s.active!!.type) }
+        fun mini(t: PieceType?, x0: Int, y0: Int, size: Int) {
+            if (t == null) return
+            t.cells(0).forEach { c -> fill(x0 + c[0] * size, y0 + (1 - c[1]) * size, x0 + (c[0] + 1) * size - 2, y0 + (2 - c[1]) * size - 2, color(t)) }
+        }
+        mini(s.hold, 862, 440, 31)
+        val q = s.config.queue
+        mini(q.at(s.nextIndex), 862, 620, 31)
+        mini(q.at(s.nextIndex + 1), 870, 720, 27)
+        mini(q.at(s.nextIndex + 2), 870, 800, 27)
+        return Frame(w, h, px)
+    }
+
+    companion object {
+        fun rgb(r: Int, g: Int, b: Int) = (0xff shl 24) or (r shl 16) or (g shl 8) or b
+        fun color(t: PieceType) = Palette.PIECES.getValue(t).let { rgb(it[0], it[1], it[2]) }
+    }
+}
+
+class AgentTest {
+    private val model = OnnxValueModel(File(ROOT, "export/value_v1.onnx").readBytes(), threads = 1)
+    private val log = object : AgentLog {
+        val warnings = mutableListOf<String>()
+        override fun info(msg: String) {}
+        override fun warn(msg: String) { warnings += msg }
+    }
+
+    @AfterTest
+    fun close() = model.close()
+
+    @Test
+    fun playsCleanly() {
+        val phone = FakePhone(seed = 1)
+        val agent = Agent(phone, Policy(model), log)
+        var steps = 0
+        while (agent.stats.pieces < 300 && steps++ < 5000) agent.step()
+        val s = agent.stats
+        println("clean: $s, warnings=${log.warnings.take(5)}")
+        assertEquals(300, s.pieces)
+        assertTrue(s.lines >= 100, "lines ${s.lines}")
+        assertEquals(0, s.mismatchedPieces)
+        assertEquals(0, s.parseFailures)
+        assertEquals(s.lines.toInt(), phone.state.lines, "predicted lines = the game's own count")
+        assertTrue(!phone.leftGame)
+    }
+
+    @Test
+    fun survivesMissedInputs() {
+        val phone = FakePhone(seed = 2, dropTapChance = 0.05)
+        val agent = Agent(phone, Policy(model), log)
+        var steps = 0
+        while (agent.stats.pieces < 300 && steps++ < 5000) agent.step()
+        println("5% missed taps: ${agent.stats}")
+        assertEquals(300, agent.stats.pieces)
+        assertTrue(agent.stats.mismatchedPieces > 0, "missed taps should show up as mismatches")
+        assertTrue(!phone.leftGame)
+    }
+
+    @Test
+    fun recoversFromGameOverAndBackground() {
+        val phone = FakePhone(seed = 3)
+        phone.gameOverShowing = true
+        val agent = Agent(phone, Policy(model), log)
+        agent.step()
+        assertTrue(!phone.gameOverShowing, "pressed Try again")
+        assertEquals(1, agent.stats.games)
+        repeat(20) { agent.step() }
+        phone.foreground = "launcher"
+        agent.step()
+        assertEquals(phone.gamePackage, phone.foreground, "relaunched the game")
+        val before = agent.stats.pieces
+        repeat(20) { agent.step() }
+        assertTrue(agent.stats.pieces > before)
+    }
+
+    @Test
+    fun keysForPaths() {
+        assertEquals(listOf(Key.HOLD, Key.CW, Key.CW, Key.LEFT, Key.DROP), GesturePlanner.keys("HccL"))
+        assertEquals(listOf(Key.DROP), GesturePlanner.keys(""))
+        assertEquals(listOf(Key.CCW, Key.RIGHT, Key.RIGHT, Key.DROP), GesturePlanner.keys("wRR"))
+    }
+
+    @Test
+    fun screenClassifier() {
+        val pad = listOf(Node("Hold", 0, 0, 1, 1), Node("⤓ Drop", 0, 0, 1, 1), Node("Zen", 0, 0, 1, 1))
+        assertEquals(Screen.PLAYING, ScreenClassifier.classify(pad))
+        assertEquals(Screen.GAME_OVER, ScreenClassifier.classify(listOf(Node("Run over", 0, 0, 1, 1), Node("Free play", 0, 0, 1, 1))))
+        assertEquals(Screen.PAUSED, ScreenClassifier.classify(pad + listOf(Node("Paused", 0, 0, 1, 1), Node("Resume", 0, 0, 1, 1))))
+        assertEquals(Screen.MENU, ScreenClassifier.classify(listOf(Node("Free play · Resume Zen", 0, 0, 1, 1))))
+        assertEquals(Screen.UNKNOWN, ScreenClassifier.classify(emptyList()))
+        assertEquals("Try again", ScreenClassifier.exitTarget(Screen.GAME_OVER,
+            listOf(Node("Free play", 0, 0, 1, 1), Node("Try again", 0, 0, 1, 1)))?.text)
+    }
+}

@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Tetris Agent</string>
+    <string name="service_name">Tetris Agent</string>
+    <string name="service_description">Plays Block Night Zen on its own: reads the screen with screenshots and taps the on-screen buttons. Works offline; it has no internet access.</string>
+</resources>
