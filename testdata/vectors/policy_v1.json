@@ -1,0 +1,3413 @@
+{
+"description": "Observed position -> the v1 policy's placement (fp32). queue = active piece then the 3 previews; boards top row first.",
+"gamma": 0.99,
+"cases": [
+{
+"board": [],
+"active": {
+"piece": "I",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": null,
+"queue": "IJZT",
+"candidates": 51,
+"path": "HRRRR",
+"q": 18.44554,
+"margin": 0.02019
+},
+{
+"board": [
+".......6..",
+".......666"
+],
+"active": {
+"piece": "Z",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "ZTLO",
+"candidates": 34,
+"path": "H",
+"q": 18.84679,
+"margin": 0.01107
+},
+{
+"board": [
+".......6..",
+"...1111666"
+],
+"active": {
+"piece": "T",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "Z",
+"queue": "TLOS",
+"candidates": 51,
+"path": "LLL",
+"q": 19.24563,
+"margin": 0.0354
+},
+{
+"board": [
+".3.....6.."
+],
+"active": {
+"piece": "L",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "Z",
+"queue": "LOSS",
+"candidates": 51,
+"path": "HcRR",
+"q": 18.6401,
+"margin": 0.00604
+},
+{
+"board": [
+".......5..",
+"......55..",
+".3....56.."
+],
+"active": {
+"piece": "O",
+"rot": 0,
+"x": 4,
+"y": 19
+},
+"hold": "L",
+"queue": "OSSO",
+"candidates": 43,
+"path": "RRRR",
+"q": 19.02446,
+"margin": 0.04864
+},
+{
+"board": [
+".......5..",
+"......5522",
+".3....5622"
+],
+"active": {
+"piece": "S",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "L",
+"queue": "SSOZ",
+"candidates": 51,
+"path": "H",
+"q": 19.40177,
+"margin": 0.0364
+},
+{
+"board": [
+".......5..",
+".....75522",
+".3.7775622"
+],
+"active": {
+"piece": "S",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "S",
+"queue": "SOZL",
+"candidates": 34,
+"path": "",
+"q": 19.73657,
+"margin": 0.0
+},
+{
+"board": [
+"....44.5..",
+"...4475522",
+".3.7775622"
+],
+"active": {
+"piece": "O",
+"rot": 0,
+"x": 4,
+"y": 19
+},
+"hold": "S",
+"queue": "OZLT",
+"candidates": 26,
+"path": "RRRR",
+"q": 20.12405,
+"margin": 0.02019
+},
+{
+"board": [
+"........22",
+"....44.522",
+"...4475522",
+".3.7775622"
+],
+"active": {
+"piece": "Z",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "S",
+"queue": "ZLTI",
+"candidates": 34,
+"path": "cLLLL",
+"q": 20.53371,
+"margin": 0.0217
+},
+{
+"board": [
+"........22",
+".5..44.522",
+"55.4475522",
+"53.7775622"
+],
+"active": {
+"piece": "L",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "S",
+"queue": "LTIJ",
+"candidates": 51,
+"path": "HcR",
+"q": 20.89808,
+"margin": 0.02873
+},
+{
+"board": [
+".....4....",
+".....44.22",
+".5..444522",
+"55.4475522",
+"53.7775622"
+],
+"active": {
+"piece": "T",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "L",
+"queue": "TIJT",
+"candidates": 68,
+"path": "cLLLL",
+"q": 21.31989,
+"margin": 0.01758
+},
+{
+"board": [
+"3....4....",
+"33...44.22",
+"35..444522",
+"55.4475522",
+"53.7775622"
+],
+"active": {
+"piece": "I",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "L",
+"queue": "IJTI",
+"candidates": 51,
+"path": "cLLL",
+"q": 21.78206,
+"margin": 0.05202
+},
+{
+"board": [
+"3....4....",
+"331..44.22",
+"351.444522"
+],
+"active": {
+"piece": "J",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "L",
+"queue": "JTIO",
+"candidates": 68,
+"path": "HccRRRR",
+"q": 20.19805,
+"margin": 0.01084
+},
+{
+"board": [
+"3....4.777",
+"331..44722",
+"351.444522"
+],
+"active": {
+"piece": "T",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "J",
+"queue": "TIOS",
+"candidates": 68,
+"path": "cL",
+"q": 20.65626,
+"margin": 0.05027
+},
+{
+"board": [
+"3..3.4.777"
+],
+"active": {
+"piece": "I",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "J",
+"queue": "IOSJ",
+"candidates": 51,
+"path": "HRRRR",
+"q": 19.03101,
+"margin": 0.01705
+},
+{
+"board": [
+".......6..",
+".......666",
+"3..3.4.777"
+],
+"active": {
+"piece": "O",
+"rot": 0,
+"x": 4,
+"y": 19
+},
+"hold": "I",
+"queue": "OSJZ",
+"candidates": 26,
+"path": "RRRR",
+"q": 19.41088,
+"margin": 0.03027
+},
+{
+"board": [
+"........22",
+".......622",
+".......666",
+"3..3.4.777"
+],
+"active": {
+"piece": "S",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "SJZL",
+"candidates": 34,
+"path": "cLLLL",
+"q": 19.81186,
+"margin": 0.00592
+},
+{
+"board": [
+"........22",
+"4......622",
+"44.....666",
+"34.3.4.777"
+],
+"active": {
+"piece": "J",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "JZLL",
+"candidates": 51,
+"path": "ccL",
+"q": 20.16098,
+"margin": 0.00143
+},
+{
+"board": [
+"........22",
+"4......622",
+"44666..666",
+"34.364.777"
+],
+"active": {
+"piece": "Z",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "ZLLJ",
+"candidates": 34,
+"path": "R",
+"q": 20.5774,
+"margin": 0.0392
+},
+{
+"board": [
+"........22",
+"4...55.622",
+"34.364.777"
+],
+"active": {
+"piece": "L",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "LLJO",
+"candidates": 51,
+"path": "wRR",
+"q": 20.01202,
+"margin": 0.0107
+},
+{
+"board": [
+".....77.22",
+"4...557622",
+"34.3647777"
+],
+"active": {
+"piece": "L",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "LJOI",
+"candidates": 51,
+"path": "ccRRRR",
+"q": 20.40121,
+"margin": 0.00598
+},
+{
+"board": [
+".......777",
+".....77722",
+"4...557622",
+"34.3647777"
+],
+"active": {
+"piece": "J",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "JOIS",
+"candidates": 51,
+"path": "LL",
+"q": 20.77619,
+"margin": 0.00787
+},
+{
+"board": [
+".......777",
+".6...77722",
+"34.3647777"
+],
+"active": {
+"piece": "O",
+"rot": 0,
+"x": 4,
+"y": 19
+},
+"hold": "I",
+"queue": "OIST",
+"candidates": 26,
+"path": "HcLLL",
+"q": 20.15683,
+"margin": 0.00073
+},
+{
+"board": [
+"..1.......",
+"..1....777",
+".61..77722"
+],
+"active": {
+"piece": "I",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "O",
+"queue": "ISTZ",
+"candidates": 26,
+"path": "HL",
+"q": 19.60409,
+"margin": 0.02952
+},
+{
+"board": [
+"..1.......",
+"..122..777",
+".612277722"
+],
+"active": {
+"piece": "S",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "STZS",
+"candidates": 34,
+"path": "RR",
+"q": 20.02888,
+"margin": 0.04687
+},
+{
+"board": [
+"..1...44..",
+"..12244777",
+".612277722"
+],
+"active": {
+"piece": "T",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "TZSJ",
+"candidates": 51,
+"path": "cLLLL",
+"q": 20.41037,
+"margin": 0.00457
+},
+{
+"board": [
+"3.1...44.."
+],
+"active": {
+"piece": "Z",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "ZSJZ",
+"candidates": 34,
+"path": "RRRR",
+"q": 18.78485,
+"margin": 0.00072
+},
+{
+"board": [
+".......55.",
+"3.1...4455"
+],
+"active": {
+"piece": "S",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "SJZO",
+"candidates": 34,
+"path": "R",
+"q": 19.21528,
+"margin": 0.02374
+},
+{
+"board": [
+".....4455.",
+"3.1.444455"
+],
+"active": {
+"piece": "J",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "JZOL",
+"candidates": 51,
+"path": "ccRRRR",
+"q": 19.60859,
+"margin": 0.02976
+},
+{
+"board": [
+".......666",
+".....44556",
+"3.1.444455"
+],
+"active": {
+"piece": "Z",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "ZOLI",
+"candidates": 34,
+"path": "cL",
+"q": 19.98235,
+"margin": 0.00972
+},
+{
+"board": [
+"....5..666",
+"...5544556",
+"3.15444455"
+],
+"active": {
+"piece": "O",
+"rot": 0,
+"x": 4,
+"y": 19
+},
+"hold": "I",
+"queue": "OLIT",
+"candidates": 26,
+"path": "R",
+"q": 20.38167,
+"margin": 0.01173
+},
+{
+"board": [
+".....22...",
+"....522666",
+"...5544556",
+"3.15444455"
+],
+"active": {
+"piece": "L",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "LITI",
+"candidates": 51,
+"path": "HLLL",
+"q": 20.80171,
+"margin": 0.01153
+},
+{
+"board": [
+".....22...",
+"...5544556",
+"3.15444455"
+],
+"active": {
+"piece": "I",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "L",
+"queue": "ITIT",
+"candidates": 51,
+"path": "HLLL",
+"q": 20.24703,
+"margin": 0.03014
+},
+{
+"board": [
+"..7..22...",
+"3.15444455"
+],
+"active": {
+"piece": "T",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "TITZ",
+"candidates": 51,
+"path": "wLLL",
+"q": 19.62273,
+"margin": 0.01897
+},
+{
+"board": [
+".3........",
+"337..22..."
+],
+"active": {
+"piece": "I",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "ITZS",
+"candidates": 34,
+"path": "cRRRR",
+"q": 19.04068,
+"margin": 0.0
+},
+{
+"board": [
+".........1",
+".........1",
+".3.......1",
+"337..22..1"
+],
+"active": {
+"piece": "T",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "TZSO",
+"candidates": 51,
+"path": "cLLLL",
+"q": 19.39385,
+"margin": 0.01446
+},
+{
+"board": [
+"3........1",
+"33.......1",
+"33.......1",
+"337..22..1"
+],
+"active": {
+"piece": "Z",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "ZSOL",
+"candidates": 34,
+"path": "L",
+"q": 19.81202,
+"margin": 0.04772
+},
+{
+"board": [
+"3........1",
+"33.......1",
+"3355.....1",
+"3375522..1"
+],
+"active": {
+"piece": "S",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "SOLJ",
+"candidates": 34,
+"path": "cLLLL",
+"q": 20.17358,
+"margin": 0.00546
+},
+{
+"board": [
+"4.........",
+"44........",
+"34.......1",
+"33.......1",
+"3355.....1",
+"3375522..1"
+],
+"active": {
+"piece": "O",
+"rot": 0,
+"x": 4,
+"y": 19
+},
+"hold": "I",
+"queue": "OLJL",
+"candidates": 26,
+"path": "RRR",
+"q": 20.61495,
+"margin": 0.06599
+},
+{
+"board": [
+"4.........",
+"44........",
+"34.......1",
+"33.......1",
+"3355...221"
+],
+"active": {
+"piece": "L",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "LJLO",
+"candidates": 51,
+"path": "R",
+"q": 20.00542,
+"margin": 0.0124
+},
+{
+"board": [
+"4.........",
+"44........",
+"34.......1",
+"33....7..1"
+],
+"active": {
+"piece": "J",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "JLOI",
+"candidates": 51,
+"path": "HL",
+"q": 19.44276,
+"margin": 0.02918
+},
+{
+"board": [
+"4.........",
+"44........",
+"34.......1",
+"3311117..1"
+],
+"active": {
+"piece": "L",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "J",
+"queue": "LOIS",
+"candidates": 68,
+"path": "HL",
+"q": 19.81741,
+"margin": 0.0074
+},
+{
+"board": [
+"4.........",
+"446.......",
+"34666....1",
+"3311117..1"
+],
+"active": {
+"piece": "O",
+"rot": 0,
+"x": 4,
+"y": 19
+},
+"hold": "L",
+"queue": "OISJ",
+"candidates": 43,
+"path": "RRR",
+"q": 20.26586,
+"margin": 0.05665
+},
+{
+"board": [
+"4.........",
+"446.......",
+"34666..221"
+],
+"active": {
+"piece": "I",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "L",
+"queue": "ISJZ",
+"candidates": 51,
+"path": "cRRRR",
+"q": 19.62406,
+"margin": 0.00014
+},
+{
+"board": [
+".........1",
+".........1",
+"4........1",
+"446......1",
+"34666..221"
+],
+"active": {
+"piece": "S",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "L",
+"queue": "SJZT",
+"candidates": 51,
+"path": "RR",
+"q": 20.01125,
+"margin": 0.01902
+},
+{
+"board": [
+".........1",
+".........1",
+"4........1",
+"446...44.1"
+],
+"active": {
+"piece": "J",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "L",
+"queue": "JZTZ",
+"candidates": 68,
+"path": "",
+"q": 19.40536,
+"margin": 0.01049
+},
+{
+"board": [
+".........1",
+".........1",
+"4..6.....1",
+"44666644.1"
+],
+"active": {
+"piece": "Z",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "L",
+"queue": "ZTZJ",
+"candidates": 51,
+"path": "LLL",
+"q": 19.84325,
+"margin": 0.03343
+},
+{
+"board": [
+".........1",
+"55.......1",
+"4556.....1",
+"44666644.1"
+],
+"active": {
+"piece": "T",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "L",
+"queue": "TZJT",
+"candidates": 68,
+"path": "wRRRR",
+"q": 20.22252,
+"margin": 0.04584
+},
+{
+"board": [
+".........1",
+"55......31",
+"4556...331"
+],
+"active": {
+"piece": "Z",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "L",
+"queue": "ZJTL",
+"candidates": 51,
+"path": "cRR",
+"q": 19.63869,
+"margin": 0.01104
+},
+{
+"board": [
+".......5.1",
+"55....5531",
+"4556..5331"
+],
+"active": {
+"piece": "J",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "L",
+"queue": "JTLS",
+"candidates": 68,
+"path": "cR",
+"q": 20.02378,
+"margin": 0.0086
+},
+{
+"board": [
+".....665.1",
+"55...65531",
+"4556.65331"
+],
+"active": {
+"piece": "T",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "L",
+"queue": "TLSO",
+"candidates": 68,
+"path": "w",
+"q": 20.44568,
+"margin": 0.03663
+},
+{
+"board": [
+"....3665.1",
+"55.3365531"
+],
+"active": {
+"piece": "L",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "L",
+"queue": "LSOI",
+"candidates": 68,
+"path": "cLLLL",
+"q": 19.79447,
+"margin": 0.0
+},
+{
+"board": [
+"7.........",
+"7.........",
+"77..3665.1",
+"55.3365531"
+],
+"active": {
+"piece": "S",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "L",
+"queue": "SOIS",
+"candidates": 51,
+"path": "HwLL",
+"q": 20.19724,
+"margin": 0.04057
+},
+{
+"board": [
+"7.........",
+"777.......",
+"777.3665.1"
+],
+"active": {
+"piece": "O",
+"rot": 0,
+"x": 4,
+"y": 19
+},
+"hold": "S",
+"queue": "OISL",
+"candidates": 26,
+"path": "HcLLLL",
+"q": 19.55278,
+"margin": 0.00203
+},
+{
+"board": [
+"4.........",
+"44........",
+"74........",
+"777.......",
+"777.3665.1"
+],
+"active": {
+"piece": "I",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "O",
+"queue": "ISLT",
+"candidates": 26,
+"path": "",
+"q": 19.91679,
+"margin": 0.01834
+},
+{
+"board": [
+"4.........",
+"44........",
+"74........",
+"7771111...",
+"777.3665.1"
+],
+"active": {
+"piece": "S",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "O",
+"queue": "SLTJ",
+"candidates": 26,
+"path": "cRRR",
+"q": 20.30437,
+"margin": 0.03603
+},
+{
+"board": [
+"4.........",
+"44........",
+"74.....4..",
+"777111144.",
+"777.366541"
+],
+"active": {
+"piece": "L",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "O",
+"queue": "LTJO",
+"candidates": 43,
+"path": "wRRRRR",
+"q": 20.73166,
+"margin": 0.05633
+},
+{
+"board": [
+"4.........",
+"44......77",
+"74.....4.7",
+"777.366541"
+],
+"active": {
+"piece": "T",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "O",
+"queue": "TJOI",
+"candidates": 43,
+"path": "ccL",
+"q": 20.17372,
+"margin": 0.03649
+},
+{
+"board": [
+"4.........",
+"44......77",
+"74333..4.7"
+],
+"active": {
+"piece": "J",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "O",
+"queue": "JOIZ",
+"candidates": 43,
+"path": "HLL",
+"q": 19.52907,
+"margin": 0.00551
+},
+{
+"board": [
+"4.22......",
+"4422....77",
+"74333..4.7"
+],
+"active": {
+"piece": "O",
+"rot": 0,
+"x": 4,
+"y": 19
+},
+"hold": "J",
+"queue": "OIZS",
+"candidates": 43,
+"path": "",
+"q": 19.88433,
+"margin": 0.0022
+},
+{
+"board": [],
+"active": {
+"piece": "O",
+"rot": 0,
+"x": 4,
+"y": 19
+},
+"hold": null,
+"queue": "OITZ",
+"candidates": 26,
+"path": "HRRR",
+"q": 18.45203,
+"margin": 0.00656
+},
+{
+"board": [
+"......1111"
+],
+"active": {
+"piece": "T",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "O",
+"queue": "TZJL",
+"candidates": 43,
+"path": "",
+"q": 18.8287,
+"margin": 0.00359
+},
+{
+"board": [
+"....3.....",
+"...3331111"
+],
+"active": {
+"piece": "Z",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "O",
+"queue": "ZJLS",
+"candidates": 26,
+"path": "R",
+"q": 19.21339,
+"margin": 0.01347
+},
+{
+"board": [
+"....55....",
+"....355...",
+"...3331111"
+],
+"active": {
+"piece": "J",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "O",
+"queue": "JLST",
+"candidates": 43,
+"path": "LLL",
+"q": 19.61003,
+"margin": 0.0091
+},
+{
+"board": [
+"....55....",
+"6...355..."
+],
+"active": {
+"piece": "L",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "O",
+"queue": "LSTI",
+"candidates": 43,
+"path": "RRRR",
+"q": 19.03051,
+"margin": 0.04267
+},
+{
+"board": [
+"....55...7",
+"6...355777"
+],
+"active": {
+"piece": "S",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "O",
+"queue": "STIS",
+"candidates": 26,
+"path": "cLLLL",
+"q": 19.41873,
+"margin": 0.00193
+},
+{
+"board": [
+"4.........",
+"44..55...7",
+"64..355777"
+],
+"active": {
+"piece": "T",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "O",
+"queue": "TISL",
+"candidates": 43,
+"path": "HLL",
+"q": 19.86671,
+"margin": 0.06929
+},
+{
+"board": [
+"4.........",
+"442255...7"
+],
+"active": {
+"piece": "I",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "T",
+"queue": "ISLJ",
+"candidates": 51,
+"path": "HRRR",
+"q": 19.25719,
+"margin": 0.024
+},
+{
+"board": [
+"4......3.."
+],
+"active": {
+"piece": "S",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "SLJZ",
+"candidates": 34,
+"path": "H",
+"q": 18.64098,
+"margin": 0.00237
+},
+{
+"board": [
+"4..11113.."
+],
+"active": {
+"piece": "L",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "S",
+"queue": "LJZO",
+"candidates": 51,
+"path": "HLL",
+"q": 19.04682,
+"margin": 0.02891
+},
+{
+"board": [
+"..44......",
+"44411113.."
+],
+"active": {
+"piece": "J",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "L",
+"queue": "JZOI",
+"candidates": 68,
+"path": "wRRRRR",
+"q": 19.43083,
+"margin": 0.00931
+},
+{
+"board": [
+".........6",
+"..44.....6"
+],
+"active": {
+"piece": "Z",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "L",
+"queue": "ZOIL",
+"candidates": 51,
+"path": "HRRR",
+"q": 18.83249,
+"margin": 0.0337
+},
+{
+"board": [
+"........76",
+"..44..7776"
+],
+"active": {
+"piece": "O",
+"rot": 0,
+"x": 4,
+"y": 19
+},
+"hold": "Z",
+"queue": "OILO",
+"candidates": 26,
+"path": "LLLL",
+"q": 19.25027,
+"margin": 0.01413
+},
+{
+"board": [
+"22......76",
+"2244..7776"
+],
+"active": {
+"piece": "I",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "Z",
+"queue": "ILOT",
+"candidates": 34,
+"path": "H",
+"q": 19.65358,
+"margin": 0.02121
+},
+{
+"board": [
+"22.55...76"
+],
+"active": {
+"piece": "L",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "LOTZ",
+"candidates": 51,
+"path": "RR",
+"q": 19.07092,
+"margin": 0.02818
+},
+{
+"board": [
+".......7..",
+"22.5577776"
+],
+"active": {
+"piece": "O",
+"rot": 0,
+"x": 4,
+"y": 19
+},
+"hold": "I",
+"queue": "OTZJ",
+"candidates": 26,
+"path": "RRRR",
+"q": 19.48178,
+"margin": 0.04197
+},
+{
+"board": [
+"........22",
+".......722",
+"22.5577776"
+],
+"active": {
+"piece": "T",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "TZJS",
+"candidates": 51,
+"path": "ccLL",
+"q": 19.82903,
+"margin": 0.00359
+},
+{
+"board": [
+"........22",
+".333...722"
+],
+"active": {
+"piece": "Z",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "ZJST",
+"candidates": 34,
+"path": "cRR",
+"q": 19.23589,
+"margin": 0.00075
+},
+{
+"board": [
+".......5..",
+"......5522",
+".333..5722"
+],
+"active": {
+"piece": "J",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "JSTI",
+"candidates": 51,
+"path": "wR",
+"q": 19.6018,
+"margin": 0.01415
+},
+{
+"board": [
+".....6.5..",
+".....65522",
+".333665722"
+],
+"active": {
+"piece": "S",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "STIO",
+"candidates": 34,
+"path": "HLL",
+"q": 19.96435,
+"margin": 0.01084
+},
+{
+"board": [
+".....6.5..",
+".111165522",
+".333665722"
+],
+"active": {
+"piece": "T",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "S",
+"queue": "TIOZ",
+"candidates": 51,
+"path": "H",
+"q": 20.37681,
+"margin": 0.03818
+},
+{
+"board": [
+"....44....",
+"...446.5..",
+".111165522",
+".333665722"
+],
+"active": {
+"piece": "I",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "T",
+"queue": "IOZJ",
+"candidates": 51,
+"path": "cLLLLL",
+"q": 20.79334,
+"margin": 0.08121
+},
+{
+"board": [
+"1...44....",
+"1..446.5.."
+],
+"active": {
+"piece": "O",
+"rot": 0,
+"x": 4,
+"y": 19
+},
+"hold": "T",
+"queue": "OZJL",
+"candidates": 43,
+"path": "RRRR",
+"q": 19.21437,
+"margin": 0.03894
+},
+{
+"board": [
+"1...44..22",
+"1..446.522"
+],
+"active": {
+"piece": "Z",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "T",
+"queue": "ZJLS",
+"candidates": 51,
+"path": "cRR",
+"q": 19.66072,
+"margin": 0.03566
+},
+{
+"board": [
+".......5..",
+"1...445522",
+"1..4465522"
+],
+"active": {
+"piece": "J",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "T",
+"queue": "JLSL",
+"candidates": 68,
+"path": "HccLL",
+"q": 20.06618,
+"margin": 0.03775
+},
+{
+"board": [
+".......5..",
+"1.34465522"
+],
+"active": {
+"piece": "L",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "J",
+"queue": "LSLJ",
+"candidates": 68,
+"path": "ccLL",
+"q": 19.4447,
+"margin": 0.03656
+},
+{
+"board": [
+".777...5.."
+],
+"active": {
+"piece": "S",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "J",
+"queue": "SLJT",
+"candidates": 51,
+"path": "HccL",
+"q": 18.81559,
+"margin": 0.0032
+},
+{
+"board": [
+"..666.....",
+".7776..5.."
+],
+"active": {
+"piece": "L",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "S",
+"queue": "LJTI",
+"candidates": 51,
+"path": "HRR",
+"q": 19.18294,
+"margin": 0.01034
+},
+{
+"board": [
+"..666.44..",
+".7776445.."
+],
+"active": {
+"piece": "J",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "L",
+"queue": "JTIO",
+"candidates": 68,
+"path": "HcRRRR",
+"q": 19.62943,
+"margin": 0.01255
+},
+{
+"board": [
+"........7.",
+"..666.447.",
+".777644577"
+],
+"active": {
+"piece": "T",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "J",
+"queue": "TIOS",
+"candidates": 68,
+"path": "cLLLL",
+"q": 20.04673,
+"margin": 0.04084
+},
+{
+"board": [
+"3.......7.",
+"33666.447."
+],
+"active": {
+"piece": "I",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "J",
+"queue": "IOSZ",
+"candidates": 51,
+"path": "Hcc",
+"q": 19.42926,
+"margin": 0.01088
+},
+{
+"board": [
+"3..666..7.",
+"336666447."
+],
+"active": {
+"piece": "O",
+"rot": 0,
+"x": 4,
+"y": 19
+},
+"hold": "I",
+"queue": "OSZL",
+"candidates": 26,
+"path": "HcRRRR",
+"q": 19.83846,
+"margin": 0.03016
+},
+{
+"board": [
+".........1",
+".........1",
+"3..666..71"
+],
+"active": {
+"piece": "S",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "O",
+"queue": "SZLJ",
+"candidates": 26,
+"path": "RRR",
+"q": 19.25107,
+"margin": 0.03455
+},
+{
+"board": [
+".........1",
+".......441",
+"3..6664471"
+],
+"active": {
+"piece": "Z",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "O",
+"queue": "ZLJT",
+"candidates": 26,
+"path": "LLL",
+"q": 19.6606,
+"margin": 0.00141
+},
+{
+"board": [
+".........1",
+"55.....441"
+],
+"active": {
+"piece": "L",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "O",
+"queue": "LJTS",
+"candidates": 43,
+"path": "R",
+"q": 19.05589,
+"margin": 0.01247
+},
+{
+"board": [
+"......7..1",
+"55..777441"
+],
+"active": {
+"piece": "J",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "O",
+"queue": "JTSO",
+"candidates": 43,
+"path": "HLL",
+"q": 19.48308,
+"margin": 0.02701
+},
+{
+"board": [
+"..22..7..1"
+],
+"active": {
+"piece": "T",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "J",
+"queue": "TSOZ",
+"candidates": 68,
+"path": "wRRR",
+"q": 18.7942,
+"margin": 0.0035
+},
+{
+"board": [
+".......3..",
+"......33..",
+"..22..73.1"
+],
+"active": {
+"piece": "S",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "J",
+"queue": "SOZI",
+"candidates": 51,
+"path": "LLL",
+"q": 19.16723,
+"margin": 0.00938
+},
+{
+"board": [
+".......3..",
+".44...33..",
+"4422..73.1"
+],
+"active": {
+"piece": "O",
+"rot": 0,
+"x": 4,
+"y": 19
+},
+"hold": "J",
+"queue": "OZIS",
+"candidates": 43,
+"path": "",
+"q": 19.60363,
+"margin": 0.05613
+},
+{
+"board": [
+".......3..",
+".44.2233..",
+"44222273.1"
+],
+"active": {
+"piece": "Z",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "J",
+"queue": "ZIST",
+"candidates": 51,
+"path": "cRRRR",
+"q": 20.0314,
+"margin": 0.06873
+},
+{
+"board": [
+".......3.5",
+".44.223355"
+],
+"active": {
+"piece": "I",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "J",
+"queue": "ISTL",
+"candidates": 51,
+"path": "cLLLLL",
+"q": 19.40635,
+"margin": 0.01394
+},
+{
+"board": [
+"1.........",
+"1.........",
+"1......3.5",
+"144.223355"
+],
+"active": {
+"piece": "S",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "J",
+"queue": "STLO",
+"candidates": 51,
+"path": "HccLL",
+"q": 19.82465,
+"margin": 0.01075
+},
+{
+"board": [
+"1.........",
+"1.........",
+"1666...3.5"
+],
+"active": {
+"piece": "T",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "S",
+"queue": "TLOJ",
+"candidates": 51,
+"path": "HRR",
+"q": 19.21361,
+"margin": 0.00699
+},
+{
+"board": [
+"1.........",
+"1.....44..",
+"1666.443.5"
+],
+"active": {
+"piece": "L",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "T",
+"queue": "LOJZ",
+"candidates": 68,
+"path": "Hcc",
+"q": 19.60069,
+"margin": 0.00325
+},
+{
+"board": [
+"1.........",
+"1..33344..",
+"16663443.5"
+],
+"active": {
+"piece": "O",
+"rot": 0,
+"x": 4,
+"y": 19
+},
+"hold": "L",
+"queue": "OJZI",
+"candidates": 43,
+"path": "LLL",
+"q": 20.03661,
+"margin": 0.0483
+},
+{
+"board": [
+"122.......",
+"12233344..",
+"16663443.5"
+],
+"active": {
+"piece": "J",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "L",
+"queue": "JZIJ",
+"candidates": 68,
+"path": "wRRRRR",
+"q": 20.40788,
+"margin": 0.0004
+},
+{
+"board": [
+".........6",
+"122......6",
+"16663443.5"
+],
+"active": {
+"piece": "Z",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "L",
+"queue": "ZIJI",
+"candidates": 51,
+"path": "HLLL",
+"q": 19.77782,
+"margin": 0.00016
+},
+{
+"board": [
+"..7.......",
+"777......6",
+"122......6",
+"16663443.5"
+],
+"active": {
+"piece": "I",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "Z",
+"queue": "IJIT",
+"candidates": 34,
+"path": "",
+"q": 20.17182,
+"margin": 0.02866
+},
+{
+"board": [
+"..7.......",
+"777......6",
+"1221111..6",
+"16663443.5"
+],
+"active": {
+"piece": "J",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "Z",
+"queue": "JITS",
+"candidates": 51,
+"path": "HRRR",
+"q": 20.56758,
+"margin": 0.03462
+},
+{
+"board": [
+"..7.......",
+"777...55.6",
+"16663443.5"
+],
+"active": {
+"piece": "I",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "J",
+"queue": "ITSL",
+"candidates": 51,
+"path": "HcRRRR",
+"q": 20.04528,
+"margin": 0.03849
+},
+{
+"board": [
+"..7.....66",
+"777...5566"
+],
+"active": {
+"piece": "T",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "TSLZ",
+"candidates": 51,
+"path": "",
+"q": 19.44809,
+"margin": 0.07389
+},
+{
+"board": [
+"..7.3...66"
+],
+"active": {
+"piece": "S",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "SLZO",
+"candidates": 34,
+"path": "LLL",
+"q": 18.82714,
+"margin": 0.00736
+},
+{
+"board": [
+".44.......",
+"447.3...66"
+],
+"active": {
+"piece": "L",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "LZOZ",
+"candidates": 51,
+"path": "RR",
+"q": 19.21709,
+"margin": 0.01362
+},
+{
+"board": [
+".44....7..",
+"447.377766"
+],
+"active": {
+"piece": "Z",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "ZOZI",
+"candidates": 34,
+"path": "cL",
+"q": 19.61897,
+"margin": 0.01431
+},
+{
+"board": [
+"....5.....",
+".4455..7.."
+],
+"active": {
+"piece": "O",
+"rot": 0,
+"x": 4,
+"y": 19
+},
+"hold": "I",
+"queue": "OZIO",
+"candidates": 26,
+"path": "RRRR",
+"q": 19.01648,
+"margin": 0.00504
+},
+{
+"board": [
+"....5...22",
+".4455..722"
+],
+"active": {
+"piece": "Z",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "ZIOS",
+"candidates": 34,
+"path": "HcLLLLL",
+"q": 19.4124,
+"margin": 0.00377
+},
+{
+"board": [
+"1.........",
+"1.........",
+"1...5...22",
+"14455..722"
+],
+"active": {
+"piece": "I",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "Z",
+"queue": "IOSJ",
+"candidates": 34,
+"path": "cLLLL",
+"q": 19.78636,
+"margin": 0.02243
+},
+{
+"board": [
+".1........",
+"11........",
+"11........",
+"11..5...22",
+"14455..722"
+],
+"active": {
+"piece": "O",
+"rot": 0,
+"x": 4,
+"y": 19
+},
+"hold": "Z",
+"queue": "OSJL",
+"candidates": 26,
+"path": "R",
+"q": 20.17587,
+"margin": 0.01327
+},
+{
+"board": [
+".1........",
+"11........",
+"11........",
+"11..522.22"
+],
+"active": {
+"piece": "S",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "Z",
+"queue": "SJLT",
+"candidates": 34,
+"path": "L",
+"q": 19.5876,
+"margin": 0.00843
+},
+{
+"board": [
+".1........",
+"11........",
+"11.44.....",
+"1144522.22"
+],
+"active": {
+"piece": "J",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "Z",
+"queue": "JLTT",
+"candidates": 51,
+"path": "HcRRR",
+"q": 19.97319,
+"margin": 0.00313
+},
+{
+"board": [],
+"active": {
+"piece": "J",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": null,
+"queue": "JSOI",
+"candidates": 51,
+"path": "RRRR",
+"q": 18.39897,
+"margin": 0.01804
+},
+{
+"board": [
+".......6..",
+".......666"
+],
+"active": {
+"piece": "S",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": null,
+"queue": "SOIT",
+"candidates": 26,
+"path": "HL",
+"q": 18.81604,
+"margin": 0.00545
+},
+{
+"board": [
+"...22..6..",
+"...22..666"
+],
+"active": {
+"piece": "I",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "S",
+"queue": "ITZL",
+"candidates": 34,
+"path": "cLLLLL",
+"q": 19.20194,
+"margin": 0.04328
+},
+{
+"board": [
+"1.........",
+"1.........",
+"1..22..6..",
+"1..22..666"
+],
+"active": {
+"piece": "T",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "S",
+"queue": "TZLZ",
+"candidates": 51,
+"path": "cR",
+"q": 19.5569,
+"margin": 0.04785
+},
+{
+"board": [
+"1.........",
+"1....3....",
+"1..22336..",
+"1..223.666"
+],
+"active": {
+"piece": "Z",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "S",
+"queue": "ZLZJ",
+"candidates": 34,
+"path": "RRRR",
+"q": 19.93726,
+"margin": 0.01634
+},
+{
+"board": [
+"1.........",
+"1....3.55.",
+"1..2233655",
+"1..223.666"
+],
+"active": {
+"piece": "L",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "S",
+"queue": "LZJL",
+"candidates": 51,
+"path": "HcRRRR",
+"q": 20.3042,
+"margin": 0.01287
+},
+{
+"board": [
+"........4.",
+"1.......44",
+"1....3.554",
+"1..2233655",
+"1..223.666"
+],
+"active": {
+"piece": "Z",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "L",
+"queue": "ZJLT",
+"candidates": 51,
+"path": "HcLLL",
+"q": 20.67953,
+"margin": 0.02336
+},
+{
+"board": [
+"........4.",
+"1.......44",
+"17...3.554",
+"17.2233655",
+"177223.666"
+],
+"active": {
+"piece": "J",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "Z",
+"queue": "JLTS",
+"candidates": 51,
+"path": "HcLL",
+"q": 21.13459,
+"margin": 0.0692
+},
+{
+"board": [
+"........4.",
+"1..5....44",
+"1755.3.554",
+"177223.666"
+],
+"active": {
+"piece": "L",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "J",
+"queue": "LTSI",
+"candidates": 68,
+"path": "HcRR",
+"q": 20.61963,
+"margin": 0.05852
+},
+{
+"board": [
+"........4.",
+"1..5..6644",
+"1755.36554"
+],
+"active": {
+"piece": "T",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "L",
+"queue": "TSIO",
+"candidates": 68,
+"path": "c",
+"q": 20.02508,
+"margin": 0.04578
+},
+{
+"board": [
+"....3...4.",
+"1..5336644"
+],
+"active": {
+"piece": "S",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "L",
+"queue": "SIOJ",
+"candidates": 51,
+"path": "LL",
+"q": 19.43932,
+"margin": 0.02179
+},
+{
+"board": [
+"..443...4."
+],
+"active": {
+"piece": "I",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "L",
+"queue": "IOJZ",
+"candidates": 51,
+"path": "cRRRR",
+"q": 18.83205,
+"margin": 0.00758
+},
+{
+"board": [
+".........1",
+".........1",
+".........1",
+"..443...41"
+],
+"active": {
+"piece": "O",
+"rot": 0,
+"x": 4,
+"y": 19
+},
+"hold": "L",
+"queue": "OJZI",
+"candidates": 43,
+"path": "LLLL",
+"q": 19.25293,
+"margin": 0.04183
+},
+{
+"board": [
+".........1",
+".........1",
+"22.......1",
+"22443...41"
+],
+"active": {
+"piece": "J",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "L",
+"queue": "JZIT",
+"candidates": 68,
+"path": "RR",
+"q": 19.63239,
+"margin": 0.01732
+},
+{
+"board": [
+".........1",
+".........1",
+"22...6...1"
+],
+"active": {
+"piece": "Z",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "L",
+"queue": "ZITS",
+"candidates": 51,
+"path": "LL",
+"q": 19.01473,
+"margin": 0.00244
+},
+{
+"board": [
+".........1",
+".55......1",
+"2255.6...1"
+],
+"active": {
+"piece": "I",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "L",
+"queue": "ITSO",
+"candidates": 51,
+"path": "HccLLL",
+"q": 19.43486,
+"margin": 0.01511
+},
+{
+"board": [
+"777......1",
+"755......1",
+"2255.6...1"
+],
+"active": {
+"piece": "T",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "TSOL",
+"candidates": 51,
+"path": "RRR",
+"q": 19.76814,
+"margin": 0.00167
+},
+{
+"board": [
+"777......1",
+"755....3.1",
+"2255.63331"
+],
+"active": {
+"piece": "S",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "SOLJ",
+"candidates": 34,
+"path": "cL",
+"q": 20.20426,
+"margin": 0.0205
+},
+{
+"board": [
+"7774.....1",
+"75544..3.1"
+],
+"active": {
+"piece": "O",
+"rot": 0,
+"x": 4,
+"y": 19
+},
+"hold": "I",
+"queue": "OLJT",
+"candidates": 26,
+"path": "LLLL",
+"q": 19.60133,
+"margin": 0.0207
+},
+{
+"board": [
+"22........",
+"22........",
+"7774.....1",
+"75544..3.1"
+],
+"active": {
+"piece": "L",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "LJTO",
+"candidates": 51,
+"path": "HR",
+"q": 19.97271,
+"margin": 0.0176
+},
+{
+"board": [
+"22........",
+"22........",
+"77741111.1",
+"75544..3.1"
+],
+"active": {
+"piece": "J",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "L",
+"queue": "JTOL",
+"candidates": 68,
+"path": "cRRRR",
+"q": 20.47551,
+"margin": 0.05906
+},
+{
+"board": [
+"22........",
+"22......66",
+"75544..361"
+],
+"active": {
+"piece": "T",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "L",
+"queue": "TOLI",
+"candidates": 68,
+"path": "HL",
+"q": 19.84958,
+"margin": 0.02748
+},
+{
+"board": [
+"22..7.....",
+"22777...66",
+"75544..361"
+],
+"active": {
+"piece": "O",
+"rot": 0,
+"x": 4,
+"y": 19
+},
+"hold": "T",
+"queue": "OLIS",
+"candidates": 43,
+"path": "R",
+"q": 20.25827,
+"margin": 0.02354
+},
+{
+"board": [
+"22..7.....",
+"2277722.66"
+],
+"active": {
+"piece": "L",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "T",
+"queue": "LISZ",
+"candidates": 68,
+"path": "ccRRRR",
+"q": 19.69387,
+"margin": 0.04453
+},
+{
+"board": [
+"22..7..777"
+],
+"active": {
+"piece": "I",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "T",
+"queue": "ISZL",
+"candidates": 51,
+"path": "cRRRR",
+"q": 19.02378,
+"margin": 0.00441
+},
+{
+"board": [
+".........1",
+".........1",
+".........1",
+".........1",
+"22..7..777"
+],
+"active": {
+"piece": "S",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "T",
+"queue": "SZLJ",
+"candidates": 51,
+"path": "RR",
+"q": 19.42999,
+"margin": 0.03296
+},
+{
+"board": [
+".........1",
+".........1",
+".........1",
+"......44.1",
+"22..744777"
+],
+"active": {
+"piece": "Z",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "T",
+"queue": "ZLJT",
+"candidates": 51,
+"path": "HwRRRR",
+"q": 19.82252,
+"margin": 0.00734
+},
+{
+"board": [
+".........1",
+"........31",
+".......331",
+"......4431",
+"22..744777"
+],
+"active": {
+"piece": "L",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "Z",
+"queue": "LJTZ",
+"candidates": 51,
+"path": "HLL",
+"q": 20.20136,
+"margin": 0.016
+},
+{
+"board": [
+".........1",
+"........31",
+".......331",
+".55...4431"
+],
+"active": {
+"piece": "J",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "L",
+"queue": "JTZI",
+"candidates": 68,
+"path": "",
+"q": 19.652,
+"margin": 0.03604
+},
+{
+"board": [
+".........1",
+"........31",
+"...6...331",
+".556664431"
+],
+"active": {
+"piece": "T",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "L",
+"queue": "TZIS",
+"candidates": 68,
+"path": "R",
+"q": 20.01221,
+"margin": 0.00211
+},
+{
+"board": [
+".........1",
+".....3..31",
+"...6333331",
+".556664431"
+],
+"active": {
+"piece": "Z",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "L",
+"queue": "ZISO",
+"candidates": 51,
+"path": "HccLLL",
+"q": 20.41843,
+"margin": 0.03266
+},
+{
+"board": [
+".........1",
+".....3..31"
+],
+"active": {
+"piece": "I",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "Z",
+"queue": "ISOI",
+"candidates": 34,
+"path": "HRR",
+"q": 18.81596,
+"margin": 0.01138
+},
+{
+"board": [
+".....55..1",
+".....35531"
+],
+"active": {
+"piece": "S",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "SOIL",
+"candidates": 34,
+"path": "RRRR",
+"q": 19.21891,
+"margin": 0.00158
+},
+{
+"board": [
+"........44",
+".....55441",
+".....35531"
+],
+"active": {
+"piece": "O",
+"rot": 0,
+"x": 4,
+"y": 19
+},
+"hold": "I",
+"queue": "OILT",
+"candidates": 26,
+"path": "L",
+"q": 19.63321,
+"margin": 0.00838
+},
+{
+"board": [
+"........44",
+"...2255441",
+"...2235531"
+],
+"active": {
+"piece": "I",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "ILTO",
+"candidates": 34,
+"path": "cLLLLL",
+"q": 20.04632,
+"margin": 0.0
+},
+{
+"board": [
+"1.........",
+"1.......44",
+"1..2255441",
+"1..2235531"
+],
+"active": {
+"piece": "L",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "LTOS",
+"candidates": 51,
+"path": "cLLL",
+"q": 20.44906,
+"margin": 0.0007
+},
+{
+"board": [
+"1.........",
+"17......44",
+"17.2255441"
+],
+"active": {
+"piece": "T",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "TOSJ",
+"candidates": 51,
+"path": "HR",
+"q": 19.83643,
+"margin": 0.00741
+},
+{
+"board": [
+"1.........",
+"17..111144",
+"17.2255441"
+],
+"active": {
+"piece": "O",
+"rot": 0,
+"x": 4,
+"y": 19
+},
+"hold": "T",
+"queue": "OSJZ",
+"candidates": 43,
+"path": "HcLL",
+"q": 20.20976,
+"margin": 0.02281
+},
+{
+"board": [
+"1.3......."
+],
+"active": {
+"piece": "S",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "O",
+"queue": "SJZJ",
+"candidates": 26,
+"path": "cLLLL",
+"q": 18.60838,
+"margin": 0.00371
+},
+{
+"board": [
+"4.........",
+"44........",
+"143......."
+],
+"active": {
+"piece": "J",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "O",
+"queue": "JZJO",
+"candidates": 43,
+"path": "HL",
+"q": 19.01043,
+"margin": 0.00628
+},
+{
+"board": [
+"4.........",
+"44.22.....",
+"14322....."
+],
+"active": {
+"piece": "Z",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "J",
+"queue": "ZJOT",
+"candidates": 51,
+"path": "HRR",
+"q": 19.42248,
+"margin": 0.00948
+},
+{
+"board": [
+"4.........",
+"44.226....",
+"14322666.."
+],
+"active": {
+"piece": "J",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "Z",
+"queue": "JOTI",
+"candidates": 51,
+"path": "wRRRRR",
+"q": 19.81448,
+"margin": 0.00701
+},
+{
+"board": [
+"4........6",
+"44.226...6"
+],
+"active": {
+"piece": "O",
+"rot": 0,
+"x": 4,
+"y": 19
+},
+"hold": "Z",
+"queue": "OTIL",
+"candidates": 26,
+"path": "RRR",
+"q": 19.20272,
+"margin": 0.02039
+},
+{
+"board": [
+"4......226",
+"44.226.226"
+],
+"active": {
+"piece": "T",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "Z",
+"queue": "TILS",
+"candidates": 51,
+"path": "wRR",
+"q": 19.62557,
+"margin": 0.0278
+},
+{
+"board": [
+"......3...",
+"4....33226",
+"44.2263226"
+],
+"active": {
+"piece": "I",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "Z",
+"queue": "ILSZ",
+"candidates": 34,
+"path": "LL",
+"q": 20.03777,
+"margin": 0.02445
+},
+{
+"board": [
+"......3...",
+"44.2263226"
+],
+"active": {
+"piece": "L",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "Z",
+"queue": "LSZZ",
+"candidates": 51,
+"path": "RRRR",
+"q": 19.42457,
+"margin": 0.00479
+},
+{
+"board": [
+".........7",
+"......3777",
+"44.2263226"
+],
+"active": {
+"piece": "S",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "Z",
+"queue": "SZZI",
+"candidates": 34,
+"path": "R",
+"q": 19.81068,
+"margin": 0.01888
+},
+{
+"board": [
+".....44..7",
+"....443777",
+"44.2263226"
+],
+"active": {
+"piece": "Z",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "Z",
+"queue": "ZZIJ",
+"candidates": 34,
+"path": "cLL",
+"q": 20.18247,
+"margin": 0.0
+},
+{
+"board": [
+"...5.44..7",
+"..55443777"
+],
+"active": {
+"piece": "Z",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "Z",
+"queue": "ZIJS",
+"candidates": 34,
+"path": "RRR",
+"q": 19.56871,
+"margin": 0.0
+},
+{
+"board": [
+"......55..",
+"...5.44557",
+"..55443777"
+],
+"active": {
+"piece": "I",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "Z",
+"queue": "IJSO",
+"candidates": 34,
+"path": "HcLLL",
+"q": 19.96686,
+"margin": 0.00587
+},
+{
+"board": [
+"..5...55..",
+".555.44557",
+".555443777"
+],
+"active": {
+"piece": "J",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "JSOL",
+"candidates": 51,
+"path": "cLLLL",
+"q": 20.4127,
+"margin": 0.02379
+},
+{
+"board": [
+"665...55..",
+"6555.44557"
+],
+"active": {
+"piece": "S",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "SOLT",
+"candidates": 34,
+"path": "cL",
+"q": 19.82676,
+"margin": 0.05086
+},
+{
+"board": [
+"...4......",
+"66544.55.."
+],
+"active": {
+"piece": "O",
+"rot": 0,
+"x": 4,
+"y": 19
+},
+"hold": "I",
+"queue": "OLTT",
+"candidates": 26,
+"path": "RRRR",
+"q": 19.24485,
+"margin": 0.01934
+},
+{
+"board": [
+"...4....22",
+"66544.5522"
+],
+"active": {
+"piece": "L",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "LTTS",
+"candidates": 51,
+"path": "ccRR",
+"q": 19.66826,
+"margin": 0.03936
+},
+{
+"board": [
+"...4.77722"
+],
+"active": {
+"piece": "T",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "TTSJ",
+"candidates": 51,
+"path": "LLL",
+"q": 19.07956,
+"margin": 0.04356
+},
+{
+"board": [
+".3........",
+"3334.77722"
+],
+"active": {
+"piece": "T",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "TSJO",
+"candidates": 51,
+"path": "cLLLL",
+"q": 19.42471,
+"margin": 0.00794
+},
+{
+"board": [
+"3.........",
+"33........",
+"33........",
+"3334.77722"
+],
+"active": {
+"piece": "S",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "SJOI",
+"candidates": 34,
+"path": "cLLLL",
+"q": 19.81573,
+"margin": 0.00178
+},
+{
+"board": [
+"4.........",
+"44........",
+"34........",
+"33........",
+"33........",
+"3334.77722"
+],
+"active": {
+"piece": "J",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "I",
+"queue": "JOIL",
+"candidates": 51,
+"path": "ccL",
+"q": 20.19715,
+"margin": 0.0071
+},
+{
+"board": [
+"4.........",
+"44........",
+"34........",
+"33........",
+"33666....."
+],
+"active": {
+"piece": "O",
+"rot": 0,
+"x": 4,
+"y": 19
+},
+"hold": "I",
+"queue": "OILZ",
+"candidates": 26,
+"path": "HRR",
+"q": 19.59749,
+"margin": 0.00247
+},
+{
+"board": [
+"4.........",
+"44........",
+"34........",
+"33........",
+"336661111."
+],
+"active": {
+"piece": "I",
+"rot": 0,
+"x": 3,
+"y": 18
+},
+"hold": "O",
+"queue": "ILZI",
+"candidates": 26,
+"path": "",
+"q": 19.99656,
+"margin": 0.00711
+}
+]
+}
