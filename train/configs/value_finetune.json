@@ -1,0 +1,30 @@
+{
+ "name": "value_finetune",
+ "envs": 1024,
+ "steps": 60000,
+ "gamma": 0.99,
+ "lr": 3e-05,
+ "batch": 1024,
+ "updates_per_step": 1,
+ "buffer": 2000000,
+ "warmup": 200000,
+ "target_sync": 250,
+ "misplay": [
+  0.0,
+  0.05,
+  0.1
+ ],
+ "col_off": 0.02,
+ "misread": 0.001,
+ "channels": 32,
+ "hidden": 128,
+ "piece_reward": 0.0,
+ "save_every": 10000,
+ "target_tau": 0.002,
+ "eps_end": 0.02,
+ "init": "runs/value_small_nobonus/best.pt",
+ "eps_start": 0.02,
+ "val_cap": 5000,
+ "val_survival_misplay": 0.05,
+ "val_games": 64
+}

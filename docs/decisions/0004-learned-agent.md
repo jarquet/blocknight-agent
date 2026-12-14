@@ -21,6 +21,8 @@ q = lines cleared + γ · V(afterstate), or just the lines cleared if the placem
 the argmax. That is about 40 network evaluations per piece, batched.
 
 **Learning.** Fitted TD(0) with a target network and a replay buffer (`train/value_rl/train.py`).
+The target network follows the online one by Polyak averaging (τ = 0.002 per update); learning rate
+1e-4, then 3e-5 for fine-tuning.
 Each step, the target network scores every candidate of every game. That single pass both chooses the
 move and produces the target for the game's previous afterstate:
 
@@ -36,6 +38,12 @@ wrong. The reward is lines cleared, and a top-out is terminal (ADR 0003). γ = 0
   stored training inputs stay clean.
 
 These rates are placeholders until Phase 6 measures the real phone.
+
+**Checkpoint selection.** Fitted TD is unstable (a run's play can halve within a few thousand
+steps), so the trainer plays validation games every 5,000 steps and keeps the best as `best.pt`.
+Validation seeds come from the training seed stream and are asserted disjoint from the evaluation
+seeds. The score is mean lines at the highest misplay level, with a heavy penalty for any validation
+game lost at 5% misplays (`val_survival_misplay`).
 
 **Experiments.** Configs live in `train/configs/*.json`. Each run writes `runs/<name>/config.json`, a
 `log.jsonl`, and numbered checkpoints. A checkpoint becomes official when it is copied to

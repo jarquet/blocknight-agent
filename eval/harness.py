@@ -118,13 +118,17 @@ def linear_policy(weights: torch.Tensor) -> Policy:
 
 def value_policy(checkpoint: str | Path, device: str | torch.device = "cpu") -> Policy:
     """Greedy one-ply policy on a trained afterstate value net: argmax of lines + gamma * V."""
-    from train.value_rl.model import ValueNet, encode  # noqa: PLC0415
+    from train.value_rl.model import ValueNet  # noqa: PLC0415
 
     ckpt = torch.load(checkpoint, map_location=device, weights_only=False)
     cfg = ckpt["config"]
     net = ValueNet(cfg["channels"], cfg["hidden"]).to(device).eval()
     net.load_state_dict(ckpt["model"])
-    gamma = cfg["gamma"]
+    return value_policy_from_net(net, cfg["gamma"])
+
+
+def value_policy_from_net(net: torch.nn.Module, gamma: float) -> Policy:
+    from train.value_rl.model import encode  # noqa: PLC0415
 
     @torch.no_grad()
     def act(before: V.Batch, s: V.Slots, aft: V.Afterstates, ids: torch.Tensor) -> torch.Tensor:

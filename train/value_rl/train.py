@@ -9,7 +9,13 @@ That one forward pass serves two purposes:
 * Learning: the previous afterstate of each game gets the target
   y = (1 - p) * max_a q(a) + p * mean_a q(a), where p is that game's misplay rate. So the value
   accounts for the noise it will face. (afterstate, y) pairs go into a replay buffer, and the online
-  network regresses on them. The target network is synced every `target_sync` updates.
+  network regresses on them. The target network tracks the online one by Polyak averaging
+  (target_tau per update), or by a hard copy every `target_sync` updates when target_tau is 0.
+
+Fitted TD on Tetris is noisy: a policy can be strong at one checkpoint and weaker a few thousand steps
+later. So every `val_every` steps the trainer plays `val_games` validation games at the hardest misplay
+level and keeps the best network as best.pt. Validation seeds are drawn from the training seed stream's
+own generator, never from the evaluation seeds (asserted).
 
 Observation noise (misread cells) flips cells of the boards the network scores. For speed, a single
 pass serves both acting and targets, so the targets carry the same mild noise. The stored training
@@ -30,7 +36,7 @@ from pathlib import Path
 import torch
 import torch.nn.functional as Fn
 
-from eval.harness import zen_rules
+from eval.harness import eval_seeds, play, value_policy_from_net, zen_rules
 from sim.reference.rng import to_i64
 from sim.vectorized import env as V
 
@@ -38,7 +44,8 @@ from .model import CONTEXT, ROWS, ValueNet, encode, param_bytes
 
 DEFAULTS = dict(
     name="value_small", envs=1024, steps=200_000, gamma=0.99, lr=3e-4, batch=1024,
-    updates_per_step=1, buffer=2_000_000, warmup=50_000, target_sync=2000,
+    updates_per_step=1, buffer=2_000_000, warmup=50_000, target_sync=2000, target_tau=0.0,
+    val_every=5000, val_games=64, val_cap=3000,
     piece_reward=0.0, eps_start=0.1, eps_end=0.005, eps_decay_steps=50_000,
     misplay=[0.0, 0.05, 0.1], col_off=0.0, misread=0.0,
     channels=32, hidden=128, log_every=500, save_every=10_000, seed=0, device="cuda",
@@ -127,11 +134,16 @@ def train(cfg: dict, run_dir: Path) -> None:
 
     torch.backends.cudnn.benchmark = True
     net = ValueNet(cfg["channels"], cfg["hidden"]).to(device).to(memory_format=torch.channels_last)
+    if cfg.get("init"):  # fine-tune from an earlier checkpoint
+        net.load_state_dict(torch.load(cfg["init"], map_location=device, weights_only=False)["model"])
     target = copy.deepcopy(net).eval()
     opt = torch.optim.Adam(net.parameters(), lr=cfg["lr"])
     buf = Buffer(cfg["buffer"], device)
     print(f"value net: {param_bytes(net) / 1e6:.2f} MB fp32", flush=True)
 
+    val_seeds = new_seeds(cfg["val_games"])
+    assert not set(val_seeds) & set(eval_seeds(1000)), "validation seeds overlap the evaluation seeds"
+    best_val = float("-inf")
     n = cfg["envs"]
     b = V.reset(zen_rules(new_seeds(n)), device)  # initial games; restarts use reset_rows
     levels = torch.tensor(cfg["misplay"], device=device)
@@ -221,7 +233,10 @@ def train(cfg: dict, run_dir: Path) -> None:
                 if updates % 50 == 0:
                     losses.append(loss.detach())
                 updates += 1
-                if updates % cfg["target_sync"] == 0:
+                if cfg["target_tau"] > 0:
+                    with torch.no_grad():
+                        torch._foreach_lerp_(list(target.parameters()), list(net.parameters()), cfg["target_tau"])
+                elif updates % cfg["target_sync"] == 0:
                     target.load_state_dict(net.state_dict())
 
         if step % cfg["log_every"] == 0:
@@ -239,6 +254,28 @@ def train(cfg: dict, run_dir: Path) -> None:
             print(json.dumps(entry), flush=True)
             log.write(json.dumps(entry) + "\n")
             log.flush()
+        if cfg["val_every"] and step % cfg["val_every"] == 0 and updates > 0:
+            net.eval()
+            pol = value_policy_from_net(net, cfg["gamma"])
+            res = play(pol, val_seeds, cfg["val_cap"], device, misplay=max(cfg["misplay"]), noise_seed=step)
+            val = sum(res["lines"]) / len(res["lines"])
+            entry = {"step": step, "val_lines": round(val, 1), "val_capped": sum(res["capped"])}
+            if cfg.get("val_survival_misplay"):  # also require survival at a milder noise level
+                res2 = play(pol, val_seeds, cfg["val_cap"], device, misplay=cfg["val_survival_misplay"],
+                            noise_seed=step + 1)
+                lost = len(res2["capped"]) - sum(res2["capped"])
+                entry["val_lost_at_mild"] = lost
+                val -= cfg["val_cap"] * lost  # a lost game at mild noise outweighs any line gain
+            net.train()
+            entry["score"] = round(val, 1)
+            entry["best"] = round(max(best_val, val), 1)
+            print(json.dumps(entry), flush=True)
+            log.write(json.dumps(entry) + "\n")
+            log.flush()
+            if val > best_val:
+                best_val = val
+                torch.save({"model": net.state_dict(), "config": cfg, "step": step, "updates": updates,
+                            "val_lines": val}, run_dir / "best.pt")
         if step % cfg["save_every"] == 0 or step == cfg["steps"]:
             ckpt = {"model": net.state_dict(), "config": cfg, "step": step, "updates": updates}
             torch.save(ckpt, run_dir / f"ckpt_{step:07d}.pt")
