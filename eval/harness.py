@@ -116,7 +116,7 @@ def linear_policy(weights: torch.Tensor) -> Policy:
     return act
 
 
-def value_policy(checkpoint: str | Path, device: str | torch.device = "cpu") -> Policy:
+def value_policy(checkpoint: str | Path, device: str | torch.device = "cpu", bf16: bool = True) -> Policy:
     """Greedy one-ply policy on a trained afterstate value net: argmax of lines + gamma * V."""
     from train.value_rl.model import ValueNet  # noqa: PLC0415
 
@@ -124,17 +124,17 @@ def value_policy(checkpoint: str | Path, device: str | torch.device = "cpu") -> 
     cfg = ckpt["config"]
     net = ValueNet(cfg["channels"], cfg["hidden"]).to(device).eval()
     net.load_state_dict(ckpt["model"])
-    return value_policy_from_net(net, cfg["gamma"])
+    return value_policy_from_net(net, cfg["gamma"], bf16)
 
 
-def value_policy_from_net(net: torch.nn.Module, gamma: float) -> Policy:
+def value_policy_from_net(net: torch.nn.Module, gamma: float, bf16: bool = True) -> Policy:
     from train.value_rl.model import encode  # noqa: PLC0415
 
     @torch.no_grad()
     def act(before: V.Batch, s: V.Slots, aft: V.Afterstates, ids: torch.Tensor) -> torch.Tensor:
         board, ctx = encode(aft.after)
         dev = board.device
-        with torch.autocast(dev.type, dtype=torch.bfloat16, enabled=dev.type == "cuda"):
+        with torch.autocast(dev.type, dtype=torch.bfloat16, enabled=bf16 and dev.type == "cuda"):
             v = net(board, ctx).float()
         reward = (aft.after.lines - before.lines[aft.game]).float()
         done = (aft.after.zen_clears > before.zen_clears[aft.game]) | (aft.after.outcome >= 10)
@@ -150,6 +150,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--weights", help="linear weights JSON")
     ap.add_argument("--checkpoint", help="value-net checkpoint (.pt)")
+    ap.add_argument("--fp32", action="store_true", help="value net in full fp32, as on the phone (default bf16 on CUDA)")
     ap.add_argument("--games", type=int, default=100)
     ap.add_argument("--cap", type=int, default=10_000)
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
@@ -157,7 +158,7 @@ def main() -> None:
     ap.add_argument("--out")
     args = ap.parse_args()
     if args.checkpoint:
-        policy = value_policy(args.checkpoint, args.device)
+        policy = value_policy(args.checkpoint, args.device, bf16=not args.fp32)
     else:
         policy = linear_policy(torch.tensor(json.loads(Path(args.weights).read_text())["weights"]))
     t0 = time.perf_counter()

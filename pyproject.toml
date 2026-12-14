@@ -10,9 +10,11 @@ dependencies = ["numpy>=2"]
 dev = ["pytest>=8"]
 # On the Sparks, torch comes from the NGC container instead: `uv sync --no-group torch` (ADR 0002).
 torch = ["torch>=2.6"]
+# Phase 4: ONNX export and CPU parity/latency checks (ADR 0005).
+export = ["onnx>=1.17", "onnxruntime>=1.20", "onnxscript>=0.1"]
 
 [tool.uv]
-default-groups = ["dev", "torch"]
+default-groups = ["dev", "torch", "export"]
 
 [build-system]
 requires = ["hatchling"]

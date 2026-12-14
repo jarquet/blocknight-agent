@@ -11,6 +11,7 @@ checkpoints/
 # versioned release checkpoints (small)
 !train/value_rl/checkpoints/
 *.onnx
+!export/value_*.onnx
 wandb/
 # Android
 android/.gradle/

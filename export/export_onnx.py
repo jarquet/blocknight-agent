@@ -1,0 +1,133 @@
+"""Export a value-net checkpoint to ONNX, write parity vectors, and check parity and CPU latency (ADR 0005).
+
+    python -m export.export_onnx --checkpoint train/value_rl/checkpoints/v1.pt --out export/value_v1.onnx
+
+Writes:
+  <out>                               the ONNX model: inputs board (N,1,24,10) f32, ctx (N,16) f32; output value (N,)
+  testdata/vectors/value_<tag>.json   real afterstates from simulated games with the PyTorch fp32 outputs, for
+                                      the ONNX parity test here and the Kotlin parity test in Phase 5
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import time
+from pathlib import Path
+
+import numpy as np
+import torch
+
+from eval.harness import zen_rules
+from sim.vectorized import env as V
+from train.value_rl.model import CONTEXT, ROWS, ValueNet, encode
+
+OPSET = 18  # ONNX Runtime has supported opset 18 since 1.14 (2023), Android included
+TOLERANCE = 1e-4  # absolute, on values of order 1..100 (discounted future lines)
+
+
+def load(checkpoint: str | Path) -> tuple[ValueNet, dict]:
+    ckpt = torch.load(checkpoint, map_location="cpu", weights_only=False)
+    cfg = ckpt["config"]
+    net = ValueNet(cfg["channels"], cfg["hidden"]).eval()
+    net.load_state_dict(ckpt["model"])
+    return net, cfg
+
+
+def export(net: ValueNet, out: Path) -> None:
+    board = torch.zeros(80, 1, ROWS, V.W)
+    ctx = torch.zeros(80, CONTEXT)
+    n = torch.export.Dim("n", min=1, max=4096)
+    prog = torch.onnx.export(
+        net, (board, ctx), dynamo=True, opset_version=OPSET, external_data=False, verbose=False,
+        input_names=["board", "ctx"], output_names=["value"],
+        dynamic_shapes={"board": {0: n}, "ctx": {0: n}},
+    )
+    prog.optimize()
+    prog.save(str(out), external_data=False)
+
+
+def sample_afterstates(seeds: list[int], pieces: int, net: ValueNet) -> tuple[np.ndarray, np.ndarray]:
+    """Afterstates seen while the net itself plays a few games, so boards look like real play."""
+    b = V.reset(zen_rules(seeds))
+    boards, ctxs = [], []
+    with torch.no_grad():
+        for _ in range(pieces):
+            s, aft = V.valid_afterstates(b)
+            board, ctx = encode(aft.after)
+            boards.append(board[::41]), ctxs.append(ctx[::41])  # a spread of candidates, not all ~40
+            v = net(board, ctx)
+            reward = (aft.after.lines - b.lines[aft.game]).float()
+            q = torch.where(aft.after.outcome >= 10, reward, reward + 0.99 * v)
+            dense = torch.full(s.valid.shape, float("-inf"))
+            dense[aft.game, aft.slot] = q
+            b = V.step(b, dense.argmax(1), s)
+    return torch.cat(boards).numpy(), torch.cat(ctxs).numpy()
+
+
+def write_vectors(path: Path, boards: np.ndarray, ctxs: np.ndarray, values: np.ndarray, model_sha: str) -> None:
+    cases = []
+    for bd, c, v in zip(boards, ctxs, values, strict=True):
+        rows = ["".join("#" if x else "." for x in bd[0, r]) for r in range(ROWS)]  # row 0 = bottom
+        cases.append({"rows_bottom_up": rows, "ctx": [int(x) for x in c], "value": round(float(v), 6)})
+    path.write_text(json.dumps({
+        "description": "Value-net parity vectors: encoded afterstates and the PyTorch fp32 output. "
+                       "ctx = one-hot next piece (I,O,T,S,Z,J,L order of piece ids 1..7), one-hot hold "
+                       "(index 0 = empty), hold_used.",
+        "model_sha256": model_sha, "tolerance": TOLERANCE, "cases": cases}, indent=0))
+
+
+def latency_ms(model_path: Path, k: int = 80, repeats: int = 200) -> dict[str, float]:
+    import onnxruntime as ort  # noqa: PLC0415
+
+    res = {}
+    for threads in (1, 4):
+        opts = ort.SessionOptions()
+        opts.intra_op_num_threads = threads
+        sess = ort.InferenceSession(str(model_path), opts, providers=["CPUExecutionProvider"])
+        feed = {"board": (np.random.rand(k, 1, ROWS, V.W) < 0.4).astype(np.float32),
+                "ctx": np.zeros((k, CONTEXT), np.float32)}
+        for _ in range(20):
+            sess.run(None, feed)
+        times = []
+        for _ in range(repeats):
+            t = time.perf_counter()
+            sess.run(None, feed)
+            times.append((time.perf_counter() - t) * 1000)
+        res[f"threads_{threads}_median_ms"] = round(float(np.median(times)), 3)
+        res[f"threads_{threads}_p95_ms"] = round(float(np.percentile(times, 95)), 3)
+    return res
+
+
+def main() -> None:
+    import onnxruntime as ort  # noqa: PLC0415
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--checkpoint", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--tag", default="v1")
+    args = ap.parse_args()
+    out = Path(args.out)
+    net, _ = load(args.checkpoint)
+    export(net, out)
+    sha = hashlib.sha256(out.read_bytes()).hexdigest()
+
+    # Seeds for vectors come from outside the eval seed range (any fixed values are fine).
+    boards, ctxs = sample_afterstates([101, 202, 303, 404], 60, net)
+    with torch.no_grad():
+        expected = net(torch.from_numpy(boards), torch.from_numpy(ctxs)).numpy()
+    write_vectors(Path("testdata/vectors") / f"value_{args.tag}.json", boards, ctxs, expected, sha)
+
+    sess = ort.InferenceSession(str(out), providers=["CPUExecutionProvider"])
+    got = sess.run(None, {"board": boards, "ctx": ctxs})[0]
+    err = float(np.abs(got - expected).max())
+    report = {"onnx": str(out), "bytes": out.stat().st_size, "sha256": sha, "opset": OPSET,
+              "vectors": len(expected), "max_abs_err": err, "onnxruntime": ort.__version__,
+              **latency_ms(out)}
+    print(json.dumps(report, indent=1))
+    assert err < TOLERANCE, f"parity failed: {err}"
+
+
+if __name__ == "__main__":
+    main()
