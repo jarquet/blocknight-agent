@@ -73,10 +73,15 @@ class AgentService : AccessibilityService(), Device {
         try {
             while (running && agent.phase != Agent.Phase.STOPPED) {
                 agent.step()
-                if (now() - lastStats > 30_000) { log.saveStats(agent.stats, agent.phase.name); lastStats = now() }
+                if (now() - lastStats > 30_000) {
+                    log.saveStats(agent.stats, agent.phase.name)
+                    val rt = Runtime.getRuntime()
+                    log.info("pieces ${agent.stats.pieces}, lines ${agent.stats.lines}, heap ${(rt.totalMemory() - rt.freeMemory()) shr 20} MB")
+                    lastStats = now()
+                }
             }
         } catch (_: InterruptedException) {
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             log.warn("agent crashed: ${e.stackTraceToString()}")
         } finally {
             log.saveStats(agent.stats, agent.phase.name)
@@ -112,23 +117,31 @@ class AgentService : AccessibilityService(), Device {
         return out
     }
 
+    /** One pixel buffer, reused for every frame: the agent finishes with a frame before it asks for the next. */
+    private var pixels = IntArray(0)
+
     override fun screenshot(): Frame? {
         val result = AtomicReference<Frame?>(null)
         val done = CountDownLatch(1)
         takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
             override fun onSuccess(shot: ScreenshotResult) {
+                // Never let a frame crash the service: Android switches a crashed accessibility service off.
+                var bmp: Bitmap? = null
                 try {
                     val hw = Bitmap.wrapHardwareBuffer(shot.hardwareBuffer, shot.colorSpace)
-                    val bmp = hw?.copy(Bitmap.Config.ARGB_8888, false)
+                    bmp = hw?.copy(Bitmap.Config.ARGB_8888, false)
                     hw?.recycle()
-                    shot.hardwareBuffer.close()
                     if (bmp != null) {
-                        val px = IntArray(bmp.width * bmp.height)
-                        bmp.getPixels(px, 0, bmp.width, 0, 0, bmp.width, bmp.height)
-                        result.set(Frame(bmp.width, bmp.height, px))
-                        bmp.recycle()
+                        val n = bmp.width * bmp.height
+                        if (pixels.size != n) pixels = IntArray(n)
+                        bmp.getPixels(pixels, 0, bmp.width, 0, 0, bmp.width, bmp.height)
+                        result.set(Frame(bmp.width, bmp.height, pixels))
                     }
+                } catch (t: Throwable) {
+                    log.warn("screenshot conversion failed: $t")
                 } finally {
+                    bmp?.recycle()
+                    shot.hardwareBuffer.close()
                     done.countDown()
                 }
             }

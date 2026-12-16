@@ -36,10 +36,13 @@ class VisionTest {
         assertEquals(89.5, cal.wellLeft, 1.0)
         assertEquals(370.0, cal.wellTop, 1.0)
         assertEquals(73.0, cal.cell, 0.2)
-        // The same geometry is found on the countdown screen, and the frame check passes on every game screen.
-        val again = Calibration.detect(frame("zen_countdown_new_game.jpg"))!!
-        assertEquals(cal.cell, again.cell, 0.2)
-        for (name in listOf("zen_stack_mid_game.png", "zen_danger_before_clear.png", "zen_after_clear.png")) {
+        // The same geometry is found on every game screen, mid-game and in danger too, and the frame check passes.
+        for (name in listOf("zen_countdown_new_game.jpg", "zen_stack_mid_game.png", "zen_danger_before_clear.png",
+                "zen_after_clear.png", "zen_spawn_column_stack.png")) {
+            val again = Calibration.detect(frame(name))!!
+            assertEquals(cal.wellLeft, again.wellLeft, 1.0, name)
+            assertEquals(cal.wellTop, again.wellTop, 1.0, name)
+            assertEquals(cal.cell, again.cell, 0.2, name)
             assertTrue(cal.frameMatches(frame(name)), name)
         }
     }
@@ -127,6 +130,19 @@ class VisionTest {
         assertNull(obs.hold)
         assertEquals(listOf(PieceType.S, PieceType.J, PieceType.L), obs.next)
         assertEquals(List(20) { EMPTY_ROW }, rows(obs.board))
+    }
+
+    @Test
+    fun deviceScreenFromFirstRun() {
+        val obs = BoardParser.parse(frame("zen_spawn_column_stack.png"), CAL)
+        assertEquals(Rules.Piece(PieceType.L, 0, 3, 16), obs.active)  // fell a row before the frame
+        assertNull(obs.hold)                                           // the empty box's dashed outline
+        assertEquals(listOf(PieceType.J, PieceType.Z, PieceType.O), obs.next)
+        assertEquals(0, obs.unknownCells)
+        val rows = rows(obs.board)
+        assertEquals(List(6) { EMPTY_ROW }, rows.take(6))               // the ghost reads as empty
+        assertEquals("....T.....", rows[19])
+        assertEquals("...LLL....", rows[16])
     }
 
     @Test

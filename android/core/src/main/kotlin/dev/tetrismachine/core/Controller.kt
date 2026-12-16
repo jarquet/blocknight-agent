@@ -4,8 +4,10 @@ import kotlin.math.roundToInt
 
 /** Buttons-mode pad keys (docs/rules-spec.md §12). */
 enum class Key(val labels: List<String>) {
-    LEFT(listOf("←")), RIGHT(listOf("→")), SOFT_DROP(listOf("↓")),
-    CCW(listOf("⟲", "↺")), CW(listOf("⟳", "↻")), HOLD(listOf("Hold")), DROP(listOf("⤓ Drop", "Drop", "↓ Drop"));
+    // Content descriptions first (the whole key's bounds), then the visible glyph (as seen on the S22).
+    LEFT(listOf("Move left", "←")), RIGHT(listOf("Move right", "→")), SOFT_DROP(listOf("Soft drop", "↓")),
+    CCW(listOf("Rotate counter-clockwise", "⟲")), CW(listOf("Rotate clockwise", "⟳")),
+    HOLD(listOf("Hold")), DROP(listOf("Hard drop", "⤓ Drop"));
 }
 
 /** A UI element seen through accessibility: its text (or content description) and bounds. */
@@ -30,11 +32,16 @@ data class Buttons(val centers: Map<Key, Pair<Int, Int>>) {
             ))
         }
 
-        /** From the pad's accessibility nodes; any key not found keeps its default position. */
+        /**
+         * From the pad's accessibility nodes; any key not found keeps its default position. Only nodes in the
+         * bottom quarter of the screen count: the hold box beside the well is also labelled "Hold".
+         */
         fun fromNodes(nodes: List<Node>, width: Int, height: Int): Buttons {
             val d = defaults(width, height).centers.toMutableMap()
+            val pad = nodes.filter { it.top > height * 0.75 }
             for (k in Key.entries) {
-                nodes.firstOrNull { n -> k.labels.any { n.text.trim() == it } }?.let { d[k] = it.cx to it.cy }
+                k.labels.firstNotNullOfOrNull { label -> pad.firstOrNull { it.text.trim() == label } }
+                    ?.let { d[k] = it.cx to it.cy }
             }
             return Buttons(d)
         }
@@ -65,7 +72,8 @@ object ScreenClassifier {
         fun contains(s: String) = texts.any { it.contains(s, ignoreCase = true) }
         return when {
             has("Run over") || has("Try again") -> Screen.GAME_OVER
-            has("Paused") || (has("Resume") && has("Restart")) -> Screen.PAUSED
+            // The pause button itself is labelled "Paused" during play, so require the sheet's buttons.
+            has("Resume") && (has("Restart") || has("Save and exit")) -> Screen.PAUSED
             Key.DROP.labels.any { has(it) } && has("Hold") -> Screen.PLAYING
             contains("Free play") || contains("Zen") || has("Play") -> Screen.MENU
             else -> Screen.UNKNOWN

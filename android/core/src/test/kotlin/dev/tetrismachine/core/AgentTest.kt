@@ -162,6 +162,29 @@ class AgentTest {
         assertTrue(agent.stats.pieces > before)
     }
 
+    /** The uiautomator dump from the S22 while playing (testdata/screens/zen_playing_ui.xml). */
+    private fun deviceNodes(): List<Node> {
+        val xml = File(ROOT, "testdata/screens/zen_playing_ui.xml").readText()
+        return Regex("<node ([^>]*)>").findAll(xml).mapNotNull { m ->
+            val a = Regex("(\\S+)=\"([^\"]*)\"").findAll(m.groupValues[1]).associate { it.groupValues[1] to it.groupValues[2] }
+            val text = a["text"].takeUnless { it.isNullOrEmpty() } ?: a["content-desc"].takeUnless { it.isNullOrEmpty() }
+            val b = Regex("\\d+").findAll(a["bounds"] ?: "").map { it.value.toInt() }.toList()
+            if (text == null || b.size != 4) null else Node(text, b[0], b[1], b[2], b[3])
+        }.toList()
+    }
+
+    @Test
+    fun deviceTreeIsPlayingAndButtonsAreThePad() {
+        val nodes = deviceNodes()
+        assertTrue(nodes.any { it.text == "Paused" }, "the pause button's label")
+        assertEquals(Screen.PLAYING, ScreenClassifier.classify(nodes))
+        val b = Buttons.fromNodes(nodes, 1080, 2340)
+        assertEquals(223 to 2100, b[Key.HOLD])      // the Hold key, not the hold box beside the well
+        assertEquals(754 to 2100, b[Key.DROP])
+        assertEquals(115 to 1938, b[Key.LEFT])
+        assertEquals(965 to 1938, b[Key.CW])
+    }
+
     @Test
     fun keysForPaths() {
         assertEquals(listOf(Key.HOLD, Key.CW, Key.CW, Key.LEFT, Key.DROP), GesturePlanner.keys("HccL"))
@@ -174,7 +197,8 @@ class AgentTest {
         val pad = listOf(Node("Hold", 0, 0, 1, 1), Node("⤓ Drop", 0, 0, 1, 1), Node("Zen", 0, 0, 1, 1))
         assertEquals(Screen.PLAYING, ScreenClassifier.classify(pad))
         assertEquals(Screen.GAME_OVER, ScreenClassifier.classify(listOf(Node("Run over", 0, 0, 1, 1), Node("Free play", 0, 0, 1, 1))))
-        assertEquals(Screen.PAUSED, ScreenClassifier.classify(pad + listOf(Node("Paused", 0, 0, 1, 1), Node("Resume", 0, 0, 1, 1))))
+        assertEquals(Screen.PAUSED, ScreenClassifier.classify(pad + listOf(Node("Paused", 0, 0, 1, 1), Node("Resume", 0, 0, 1, 1), Node("Restart", 0, 0, 1, 1))))
+        assertEquals(Screen.PLAYING, ScreenClassifier.classify(pad + Node("Paused", 0, 0, 1, 1)))
         assertEquals(Screen.MENU, ScreenClassifier.classify(listOf(Node("Free play · Resume Zen", 0, 0, 1, 1))))
         assertEquals(Screen.UNKNOWN, ScreenClassifier.classify(emptyList()))
         assertEquals("Try again", ScreenClassifier.exitTarget(Screen.GAME_OVER,

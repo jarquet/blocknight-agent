@@ -18,4 +18,6 @@ Captured on the target phone: a Galaxy S22 (SM-S901U), Android 14, 1080×2340, r
 | `zen_after_clear.png` | The next frame (piece 15) | **Zen clear:** the bottom 10 rows are gone and everything above shifted down 10. The HUD "lines" counter does not change, and there is no animation |
 | `run_over_result_sheet.png` | **Game over** ("Run over" result sheet), from a Marathon loss | The same sheet that a Zen hold-swap block-out shows. Note that **"Free play" (exit) sits where the Drop key was** (y ≈ 2030–2170), so a late Drop tap leaves the game |
 
+| `zen_spawn_column_stack.png` | Zen playing, 25 pieces stacked by gravity in the spawn column (the first agent build never acted) | Hold box empty (dashed outline); with `zen_playing_ui.xml`, the uiautomator dump of the same screen. Note the pause button's content description is **"Paused"**, and the hold box and the Hold key are both labelled "Hold" |
+
 The `.jpg` files are lossy and were taken with the phone's screenshot button. The `.png` files are lossless and were taken with `adb exec-out screencap -p`. Use PNGs for future parser goldens.

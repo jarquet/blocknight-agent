@@ -55,7 +55,7 @@ data class Calibration(
     val wellLeft: Double,   // x of the left edge of column 0
     val wellTop: Double,    // y of the top edge of screen row 0 (board row y = 19)
     val cell: Double,       // cell pitch in px
-    val frameLeft: Int,     // x of the outer frame line, for a cheap per-frame check
+    val frameLeft: Int,     // x of the inner frame line's right edge, for a cheap per-frame check
     val frameY: Int,        // a y on that line
 ) {
     val wellRight get() = wellLeft + 10 * cell
@@ -74,44 +74,50 @@ data class Calibration(
     )
 
     /** True if the well frame is still where calibration found it (the game screen is showing, unshifted). */
-    fun frameMatches(f: Frame): Boolean = (frameLeft - 1..frameLeft + 1).any { x ->
+    fun frameMatches(f: Frame): Boolean = (frameLeft - 2..frameLeft + 1).any { x ->
         x in 0 until f.width && f.rgb(x, frameY).let { dist(it, Palette.FRAME) < 30 || dist(it, Palette.DANGER_FRAME) < 30 }
     }
 
     companion object {
         /**
-         * Find the well on a game screen whose lower well is empty (a new game, or the countdown before it).
-         * Scans one row across the lower well for the run of background between the frame lines, and one
-         * column down column 0 for the top of the well. Returns null if the screen does not look like that.
+         * Find the well on any game screen, from the well's inner frame line: a thin line in the frame colour
+         * on each side and on top that stays grey even when the outer frame turns red (danger), and that no
+         * piece colour matches. On one row near the top of the well, the two frame-coloured clusters with
+         * the widest gap between them are the left and right inner lines; the cell pitch is that gap / 10,
+         * rounded to whole px (the game sizes cells in whole px, GameLayout.kt). Returns null if the screen
+         * does not show the well.
          */
         fun detect(f: Frame): Calibration? {
-            val y = (f.height * 0.70).toInt()  // well rows ~16 on a phone screen: empty on a new game
-            // Outer frame line on the left.
-            val frameLeft = (0 until f.width / 3).firstOrNull { dist(f.rgb(it, y), Palette.FRAME) < 30 } ?: return null
-            // The longest run of well background on this row is the well's inner width.
-            var bestStart = -1; var bestLen = 0; var start = -1
-            for (x in frameLeft until f.width) {
-                val bg = dist(f.rgb(x, y), Palette.WELL) < 12
-                if (bg && start < 0) start = x
-                if ((!bg || x == f.width - 1) && start >= 0) {
-                    val len = x - start
-                    if (len > bestLen) { bestLen = len; bestStart = start }
-                    start = -1
-                }
+            val y = (f.height * 0.30).toInt()
+            val clusters = frameClusters((0 until (f.width * 0.85).toInt()).map { f.rgb(it, y) })
+            var best: IntArray? = null
+            for (i in 0 until clusters.size - 1) {
+                val gap = clusters[i + 1][0] - clusters[i][1]
+                if (best == null || gap > best[1] - best[0]) best = intArrayOf(clusters[i][1], clusters[i + 1][0])
             }
-            if (bestLen < f.width / 3) return null
-            // The run excludes 1 px of anti-aliasing on each side.
-            val cell = Math.round((bestLen + 1) / 10.0).toDouble()  // the app sizes cells in whole px (GameLayout.kt)
-            val left = bestStart - 0.5
-            // Top of the well: walk up column 0's middle until the background ends.
+            val (leftLine, rightLine) = best?.let { it[0] to it[1] } ?: return null
+            if (rightLine - leftLine < f.width / 2) return null
+            val cell = Math.round((rightLine - leftLine) / 10.0).toDouble()
+            val left = leftLine + 1.5
+            // Top: the lowest frame-coloured cluster above this row, down column 0's middle.
             val cx = (left + cell * 0.5).roundToInt()
-            var top = y
-            while (top > 0 && dist(f.rgb(cx, top - 1), Palette.WELL) < 12) top--
-            val wellTop = top.toDouble()
-            val cal = Calibration(left, wellTop, cell, frameLeft, y)
-            // Sanity: the well must fit on screen with room for the side column.
+            val colClusters = frameClusters((0 until y).map { f.rgb(cx, it) })
+            val topLine = colClusters.lastOrNull()?.get(1) ?: return null
+            val cal = Calibration(left, topLine + 2.0, cell, leftLine, y)
             if (cal.wellBottom > f.height || cal.wellRight + 2.5 * cell > f.width) return null
             return cal
+        }
+
+        /** Runs of frame-coloured pixels along a line: [start, end] pairs. */
+        private fun frameClusters(line: List<Int>): List<IntArray> {
+            val out = ArrayList<IntArray>()
+            line.forEachIndexed { i, c ->
+                if (dist(c, Palette.FRAME) < 20) {
+                    val last = out.lastOrNull()
+                    if (last != null && last[1] == i - 1) last[1] = i else out += intArrayOf(i, i)
+                }
+            }
+            return out
         }
     }
 }
