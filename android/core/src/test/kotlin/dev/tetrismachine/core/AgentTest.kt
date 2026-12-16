@@ -21,6 +21,7 @@ class FakePhone(seed: Long, private val dropTapChance: Double = 0.0) : Device {
     var gameSeed = seed
     var state: Rules.State = newGame()
     var gameOverShowing = false
+    var pausedShowing = false
     var leftGame = false
     var taps = 0
 
@@ -32,6 +33,7 @@ class FakePhone(seed: Long, private val dropTapChance: Double = 0.0) : Device {
     )
     private val tryAgain = Node("Try again", 20, 1830, 1060, 1995)
     private val freePlay = Node("Free play", 20, 2030, 1060, 2170)
+    private val resume = Node("Resume", 20, 1300, 1060, 1400)
 
     fun newGame(): Rules.State = Rules.newGame(Rules.Config(queue = BagQueue(gameSeed++)))
 
@@ -43,11 +45,16 @@ class FakePhone(seed: Long, private val dropTapChance: Double = 0.0) : Device {
     override fun nodes(): List<Node> = when {
         foreground != gamePackage -> emptyList()
         gameOverShowing -> listOf(Node("Run over", 300, 1400, 780, 1480), tryAgain, freePlay)
+        pausedShowing -> listOf(Node("Paused", 18, 111, 162, 255), resume, Node("Restart", 20, 1500, 1060, 1600))
         else -> listOf(Node("Zen", 470, 130, 560, 190)) + keyBounds.values
     }
 
     override fun tap(x: Int, y: Int, durationMs: Long): Boolean {
         taps++
+        if (pausedShowing) {
+            if (y in resume.top..resume.bottom) pausedShowing = false
+            return true
+        }
         if (gameOverShowing) {
             if (y in tryAgain.top..tryAgain.bottom) { gameOverShowing = false; state = newGame() }
             if (y in freePlay.top..freePlay.bottom) { leftGame = true; foreground = "launcher" }
@@ -146,7 +153,7 @@ class AgentTest {
     }
 
     @Test
-    fun recoversFromGameOverAndBackground() {
+    fun recoversFromGameOverButNeverFightsThePerson() {
         val phone = FakePhone(seed = 3)
         phone.gameOverShowing = true
         val agent = Agent(phone, Policy(model), log)
@@ -154,12 +161,29 @@ class AgentTest {
         assertTrue(!phone.gameOverShowing, "pressed Try again")
         assertEquals(1, agent.stats.games)
         repeat(20) { agent.step() }
+
+        // The person leaves the game: the agent waits instead of bringing it back.
         phone.foreground = "launcher"
+        repeat(5) { agent.step() }
+        assertEquals("launcher", phone.foreground, "did not relaunch the game")
+        assertEquals(Agent.Phase.AWAY, agent.phase)
+
+        // They come back; the game paused itself while away, so the agent resumes it and plays on.
+        phone.foreground = phone.gamePackage
+        phone.pausedShowing = true
         agent.step()
-        assertEquals(phone.gamePackage, phone.foreground, "relaunched the game")
+        assertTrue(!phone.pausedShowing, "pressed Resume")
         val before = agent.stats.pieces
         repeat(20) { agent.step() }
         assertTrue(agent.stats.pieces > before)
+
+        // They pause it themselves: the agent leaves it paused.
+        phone.pausedShowing = true
+        val taps = phone.taps
+        repeat(5) { agent.step() }
+        assertTrue(phone.pausedShowing, "left the person's pause alone")
+        assertEquals(taps, phone.taps)
+        assertEquals(Agent.Phase.PAUSED, agent.phase)
     }
 
     /** The uiautomator dump from the S22 while playing (testdata/screens/zen_playing_ui.xml). */

@@ -48,7 +48,7 @@ class Agent(
     private val tapMs: Long = 50,
     private val gapMs: Long = 50,
 ) {
-    enum class Phase { PLAYING, PIECE_LANDING, GAME_OVER, MENU, UNKNOWN, STOPPED }
+    enum class Phase { PLAYING, PIECE_LANDING, GAME_OVER, MENU, PAUSED, AWAY, UNKNOWN, STOPPED }
 
     var phase = Phase.UNKNOWN
         private set
@@ -57,27 +57,45 @@ class Agent(
     private var parseRetries = 0
     private var calibrationFailures = 0
     private var buttons: Buttons? = null
+    private var leftGame = false                    // the game left the screen since the agent last played
+    private var waitingFor: String? = null          // logged once per wait, not on every step
 
+    /** Wait for the person: they left the game, paused it, or went to a menu. */
+    private fun waitFor(p: Phase, note: String) {
+        phase = p
+        expected = null
+        if (waitingFor != note) { log.info(note); waitingFor = note }
+        device.sleep(1000)
+    }
+
+    /**
+     * One step. The agent plays only while the game is in front, and it never fights the person for the phone:
+     * if they leave the game, pause it, or exit to a menu, it waits until they come back to a running game.
+     * The one screen it gets past by itself is "Run over" (Try again), and the pause the game shows after
+     * someone switched away and back (Resume).
+     */
     fun step() {
         if (phase == Phase.STOPPED) return
-        if (device.foregroundPackage() != device.gamePackage) {
-            log.warn("game not in foreground (${device.foregroundPackage()}); relaunching")
-            stats.recoveries++
-            device.launchGame()
-            device.sleep(3000)
-            expected = null
+        val fg = device.foregroundPackage()
+        if (fg != device.gamePackage) {
+            leftGame = true
+            waitFor(Phase.AWAY, "the game is not in front ($fg); waiting until it is opened again")
             return
         }
         val nodes = device.nodes()
         when (val screen = ScreenClassifier.classify(nodes)) {
-            Screen.PLAYING -> play(nodes)
+            Screen.PLAYING -> { leftGame = false; waitingFor = null; play(nodes) }
+            Screen.GAME_OVER -> leave(screen, nodes)
+            Screen.PAUSED ->
+                if (leftGame) { leftGame = false; leave(screen, nodes) }
+                else waitFor(Phase.PAUSED, "the game is paused; waiting for Resume")
+            Screen.MENU -> waitFor(Phase.MENU, "on a menu; waiting for a Zen game to start")
             Screen.UNKNOWN -> {
                 phase = Phase.UNKNOWN
                 stats.unknownScreens++
                 device.sleep(backoffMs)
                 backoffMs = (backoffMs * 2).coerceAtMost(30_000)
             }
-            else -> leave(screen, nodes)
         }
     }
 

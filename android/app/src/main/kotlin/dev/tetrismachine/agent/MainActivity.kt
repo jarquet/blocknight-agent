@@ -16,13 +16,19 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // The "playing" notification (with its Stop buttons) only shows once this is granted (Android 13+).
+        if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
+        }
         val pad = (16 * resources.displayMetrics.density).toInt()
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad, pad, pad) }
 
         root.addView(TextView(this).apply {
             text = "1. Enable \"Tetris Agent\" under Accessibility.\n" +
-                "2. In Block Night: Settings → Controls → Buttons; Free play → Zen, speed 1.\n" +
-                "3. Switch Run on, then start a new Zen game. The agent calibrates on the empty board."
+                "2. In Block Night: Settings → Controls → Buttons; Free play → Zen.\n" +
+                "3. Switch Run on, then start a Zen game.\n\n" +
+                "To stop: tap Stop on the \"Tetris Agent is playing\" notification, or switch Run off here. " +
+                "You can also just leave the game, or pause it: the agent waits and never brings the game back by itself."
         })
         root.addView(Button(this).apply {
             text = "Open accessibility settings"

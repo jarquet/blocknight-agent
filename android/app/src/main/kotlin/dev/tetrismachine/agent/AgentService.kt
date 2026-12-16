@@ -30,9 +30,21 @@ class AgentService : AccessibilityService(), Device {
     private var thread: Thread? = null
     private lateinit var log: AppLog
 
+    /** The notification's buttons. */
+    private val actions = object : android.content.BroadcastReceiver() {
+        override fun onReceive(c: android.content.Context, intent: android.content.Intent) {
+            Prefs.setRunEnabled(this@AgentService, false)
+            stop()
+            log.info("stopped from the notification")
+            if (intent.action == ACTION_STOP_HOME) performGlobalAction(GLOBAL_ACTION_HOME)
+        }
+    }
+
     override fun onServiceConnected() {
         log = AppLog(this)
         instance = this
+        registerReceiver(actions, android.content.IntentFilter().apply { addAction(ACTION_STOP); addAction(ACTION_STOP_HOME) },
+            RECEIVER_NOT_EXPORTED)
         log.info("service connected")
         if (Prefs.runEnabled(this)) start()
     }
@@ -42,6 +54,7 @@ class AgentService : AccessibilityService(), Device {
 
     override fun onDestroy() {
         stop()
+        try { unregisterReceiver(actions) } catch (_: Exception) {}
         instance = null
         super.onDestroy()
     }
@@ -61,6 +74,9 @@ class AgentService : AccessibilityService(), Device {
     }
 
     /** A foreground service is never frozen or idled by the system while it plays. */
+    private fun action(name: String, code: Int) = android.app.PendingIntent.getBroadcast(this, code,
+        android.content.Intent(name).setPackage(packageName), android.app.PendingIntent.FLAG_IMMUTABLE)
+
     private fun goForeground() {
         try {
             val nm = getSystemService(android.app.NotificationManager::class.java)
@@ -71,7 +87,10 @@ class AgentService : AccessibilityService(), Device {
             val n = android.app.Notification.Builder(this, CHANNEL)
                 .setSmallIcon(android.R.drawable.ic_media_play)
                 .setContentTitle("Tetris Agent is playing")
+                .setContentText("Leave the game any time: the agent waits until you come back.")
                 .setContentIntent(open)
+                .addAction(android.app.Notification.Action.Builder(null, "Stop", action(ACTION_STOP, 1)).build())
+                .addAction(android.app.Notification.Action.Builder(null, "Stop and go home", action(ACTION_STOP_HOME, 2)).build())
                 .setOngoing(true)
                 .build()
             startForeground(NOTIFICATION_ID, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
@@ -202,6 +221,8 @@ class AgentService : AccessibilityService(), Device {
         const val GAME_PACKAGE = "pt.tiago.blocknight"
         const val MODEL_ASSET = "value_v1.onnx"
         private const val CHANNEL = "agent"
+        const val ACTION_STOP = "dev.tetrismachine.agent.STOP"
+        const val ACTION_STOP_HOME = "dev.tetrismachine.agent.STOP_HOME"
         private const val NOTIFICATION_ID = 1
         @Volatile var instance: AgentService? = null
     }
