@@ -7,6 +7,12 @@
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 
+    <!-- Run as a foreground service while playing: otherwise Samsung's app freezer (Freecess) freezes the
+         process a few seconds after the user leaves the agent's own screen, and the agent stops. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- Needed on Android 11+ to see and launch the game for the watchdog. -->
     <queries>
         <package android:name="pt.tiago.blocknight" />
@@ -29,6 +35,7 @@
         <service
             android:name=".AgentService"
             android:exported="true"
+            android:foregroundServiceType="specialUse"
             android:label="@string/service_name"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
@@ -37,6 +44,9 @@
             <meta-data
                 android:name="android.accessibilityservice"
                 android:resource="@xml/accessibility_config" />
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps the on-device game-playing agent running while the game is in front." />
         </service>
     </application>
 </manifest>

@@ -126,6 +126,7 @@ class Agent(
             return
         }
         if (!cal.frameMatches(frame)) {
+            if (phase != Phase.UNKNOWN) log.warn("the well is not where calibration put it; waiting")
             phase = Phase.UNKNOWN
             device.sleep(200)
             return

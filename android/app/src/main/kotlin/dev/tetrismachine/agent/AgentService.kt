@@ -49,13 +49,36 @@ class AgentService : AccessibilityService(), Device {
     fun start() {
         if (running) return
         running = true
+        goForeground()
         thread = Thread({ loop() }, "agent").apply { start() }
     }
 
     fun stop() {
         running = false
+        try { stopForeground(STOP_FOREGROUND_REMOVE) } catch (_: Exception) {}
         thread?.interrupt()
         thread = null
+    }
+
+    /** A foreground service is never frozen or idled by the system while it plays. */
+    private fun goForeground() {
+        try {
+            val nm = getSystemService(android.app.NotificationManager::class.java)
+            nm.createNotificationChannel(android.app.NotificationChannel(
+                CHANNEL, "Agent running", android.app.NotificationManager.IMPORTANCE_LOW))
+            val open = android.app.PendingIntent.getActivity(this, 0,
+                android.content.Intent(this, MainActivity::class.java), android.app.PendingIntent.FLAG_IMMUTABLE)
+            val n = android.app.Notification.Builder(this, CHANNEL)
+                .setSmallIcon(android.R.drawable.ic_media_play)
+                .setContentTitle("Tetris Agent is playing")
+                .setContentIntent(open)
+                .setOngoing(true)
+                .build()
+            startForeground(NOTIFICATION_ID, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            log.info("running as a foreground service")
+        } catch (e: Exception) {
+            log.warn("could not run as a foreground service: $e")
+        }
     }
 
     private fun loop() {
@@ -178,6 +201,8 @@ class AgentService : AccessibilityService(), Device {
     companion object {
         const val GAME_PACKAGE = "pt.tiago.blocknight"
         const val MODEL_ASSET = "value_v1.onnx"
+        private const val CHANNEL = "agent"
+        private const val NOTIFICATION_ID = 1
         @Volatile var instance: AgentService? = null
     }
 }
