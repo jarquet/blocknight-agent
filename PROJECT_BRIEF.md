@@ -237,7 +237,6 @@ tetris-agent/
 │   ├── vectors/              # shared JSON rule test vectors (Python ↔ Kotlin)
 │   └── screens/              # golden screenshots from the S22
 ├── android/                  # Kotlin app (Gradle)
-├── docker/                   # Spark training containers
 └── scripts/
 ```
 
@@ -247,7 +246,7 @@ tetris-agent/
 - **PyTorch** (NGC container on Spark) or **JAX**: decide in an ADR during Phase 1.
 - **ONNX** + **ONNX Runtime Android**.
 - **Kotlin**, Android Gradle Plugin, JUnit; `compileSdk`/`targetSdk` 34.
-- **Docker** on the Sparks for reproducible training environments.
+- ~~**Docker** on the Sparks for reproducible training environments.~~ Superseded: training runs in a per-user Python venv, because the training account deliberately has no Docker access (ADR 0002).
 
 ## Risks and mitigations
 
@@ -268,7 +267,7 @@ tetris-agent/
 - Record non-obvious choices as short ADRs in `docs/decisions/`.
 - Write tests alongside code, especially for the rules, the enumerator, the parser, and export parity.
 - Anything needing the physical phone is a **[HUMAN]** step: stop, explain exactly what's needed, and wait.
-- Training jobs run on the Sparks. Keep training scripts runnable headless inside Docker, with configs checked in.
+- Training jobs run on the Sparks. Keep training scripts runnable headless (in a user venv; see ADR 0002), with configs checked in.
 - Keep commits small and messages descriptive.
 
 ## First tasks

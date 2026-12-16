@@ -1,19 +1,76 @@
 # tetris_machine
 
-A Tetris-playing agent trained on DGX Sparks and deployed to an offline Samsung Galaxy S22, where it plays an unmodified open-source Tetris clone through the screen. See [PROJECT_BRIEF.md](PROJECT_BRIEF.md) for the full plan.
+A Tetris-playing agent that runs entirely on an Android phone. It was trained on two NVIDIA DGX Sparks and
+deployed to an offline Samsung Galaxy S22, where it plays an unmodified open-source falling-block game,
+[Block Night](docs/decisions/0001-game-choice.md) (MIT), by reading the screen and tapping the on-screen
+buttons through an Android AccessibilityService. The phone has no network connection while it plays, and
+the app has no INTERNET permission.
 
-## Dev setup
+[PROJECT_BRIEF.md](PROJECT_BRIEF.md) is the original plan. Decisions are recorded as short ADRs in
+[docs/decisions/](docs/decisions/), and measured results in [docs/results/](docs/results/).
 
-```
+## How it works
+
+1. **Rules spec and simulator.** The game's rules were written down from its source
+   ([docs/rules-spec.md](docs/rules-spec.md)) and reimplemented as a pure-Python reference simulator
+   (`sim/reference/`) and a batched GPU simulator (`sim/vectorized/`). The game's own engine, built on the
+   JVM (`tools/oracle/`), generates ground-truth games, and both simulators match it exactly.
+2. **Baseline.** A hand-feature heuristic tuned with the cross-entropy method (`train/baseline_cem/`).
+3. **Learned agent.** A small convolutional value network (215k parameters) scores every possible placement
+   of the current piece (and of the held piece), given the next piece and the hold slot, trained by
+   temporal-difference learning with simulated input noise (`train/value_rl/`, ADR 0004).
+4. **Export.** The network is exported to ONNX (0.88 MB) and checked for parity with PyTorch (`export/`).
+5. **Android app** (`android/`). A plain-Kotlin core ports the rules and the placement search, reads the
+   board from screenshots, and runs the network with ONNX Runtime on the CPU. A thin AccessibilityService
+   takes the screenshots and performs the taps. See [android/README.md](android/README.md).
+
+Python and Kotlin share JSON test vectors (`testdata/vectors/`), so both implementations are checked
+against the same rules, placements, network outputs and move choices.
+
+## Results
+
+Evaluation: 100 fixed seeds, Zen mode, capped at 10,000 pieces per game, with simulated misplays
+(ADR 0003; details in [docs/results/phase3-learned-agent.md](docs/results/phase3-learned-agent.md)).
+
+| Agent | Clean | 5% misplays | 10% misplays (mean lines) |
+|---|---|---|---|
+| Baseline (CEM) | 100/100 reach the cap | 100/100 reach the cap | 770 |
+| Learned v1 (bf16) | 100/100 reach the cap | 100/100 reach the cap | 1,980 |
+| Learned v1 (fp32, as shipped) | 100/100 reach the cap | 100/100 reach the cap | 2,653 |
+
+On the phone, the agent places about one piece per second. Reading the board and choosing a move take
+about 50 ms per piece, and the agent and the game together use about 10% of the phone's CPU.
+
+## Status
+
+Phases 0–5 of the brief are done. Phase 6 (long soak tests on the phone and measuring the sim-to-real gap)
+is in progress.
+
+## Running it
+
+Python (simulator, training, evaluation, export):
+
+```sh
 uv sync
 uv run pytest
 ```
 
+Android (needs JDK 17 and the Android SDK):
+
+```sh
+cd android
+./gradlew :core:test :app:assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+Then follow the on-phone steps in [android/README.md](android/README.md).
+
 ## Layout
 
-- `docs/`: rules spec, calibration notes, ADRs (`docs/decisions/`)
-- `sim/reference/`: pure-Python rules (source of truth); `sim/vectorized/`: batched GPU sim
-- `train/`, `eval/`, `export/`: training, evaluation, ONNX export
-- `testdata/vectors/`: shared JSON rule vectors (Python ↔ Kotlin); `testdata/screens/`: golden screenshots
-- `android/`: Kotlin AccessibilityService app
-- `docker/`, `scripts/`
+- `docs/`: rules spec, ADRs (`docs/decisions/`), results (`docs/results/`), device notes
+- `sim/reference/`: pure-Python rules (source of truth); `sim/vectorized/`: batched GPU simulator
+- `train/`, `eval/`, `export/`: training, evaluation, ONNX export; `train/value_rl/checkpoints/v1.pt` is the shipped model
+- `testdata/vectors/`: shared JSON test vectors (Python ↔ Kotlin); `testdata/screens/`: golden screenshots from the phone
+- `tools/oracle/`: builds the game's own engine on the JVM to generate ground-truth games
+- `android/`: the Kotlin app
+- `scripts/`: benchmarks and test-vector generators
