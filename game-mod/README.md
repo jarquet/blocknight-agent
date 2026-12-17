@@ -15,6 +15,10 @@ separate, optional build. See ADR 0007.
   `pt.tiago.blocknight.permission.AGENT_API`. Build the game and the agent app on the same machine (both
   use the Android debug key), and install the game first so the agent is granted the permission.
 - No network: the API is Android Binder IPC between two apps on the phone.
+- While an agent is connected and a game is running, the game keeps its screen on. Moves sent through
+  the API are not touches, so the phone's screen timeout would otherwise turn the screen off mid-game.
+  (A screen wake lock held by the agent app is cut off by Samsung's wake-lock abuse check after a few
+  minutes; the game window's own FLAG_KEEP_SCREEN_ON is not.)
 
 ## Build and install
 

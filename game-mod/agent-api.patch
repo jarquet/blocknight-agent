@@ -1,5 +1,5 @@
 diff --git a/app/build.gradle.kts b/app/build.gradle.kts
-index cbdc6fe..bf9495e 100644
+index cbdc6fe..0898950 100644
 --- a/app/build.gradle.kts
 +++ b/app/build.gradle.kts
 @@ -7,7 +7,7 @@ android {
@@ -12,7 +12,7 @@ index cbdc6fe..bf9495e 100644
          targetSdk = 36
          versionCode = 13
 diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
-index e6eb8d1..7e0885f 100644
+index e6eb8d1..82c2c63 100644
 --- a/app/src/main/AndroidManifest.xml
 +++ b/app/src/main/AndroidManifest.xml
 @@ -1,6 +1,8 @@
@@ -34,12 +34,14 @@ index e6eb8d1..7e0885f 100644
  </manifest>
 diff --git a/app/src/main/java/pt/tiago/blocknight/agentapi/AgentApiService.kt b/app/src/main/java/pt/tiago/blocknight/agentapi/AgentApiService.kt
 new file mode 100644
-index 0000000..f5f822b
+index 0000000..bc23294
 --- /dev/null
 +++ b/app/src/main/java/pt/tiago/blocknight/agentapi/AgentApiService.kt
-@@ -0,0 +1,102 @@
+@@ -0,0 +1,148 @@
 +package pt.tiago.blocknight.agentapi
 +
++import android.app.Activity
++import android.app.Application
 +import android.app.Service
 +import android.content.Intent
 +import android.os.Bundle
@@ -49,6 +51,7 @@ index 0000000..f5f822b
 +import android.os.Message
 +import android.os.Messenger
 +import android.os.RemoteException
++import android.view.WindowManager
 +import pt.tiago.blocknight.core.model.Command
 +import pt.tiago.blocknight.core.model.GameState
 +import pt.tiago.blocknight.core.random.BagRandomizer
@@ -71,7 +74,16 @@ index 0000000..f5f822b
 +class AgentApiService : Service() {
 +    private val messenger = Messenger(Handler(Looper.getMainLooper()) { msg -> handle(msg); true })
 +
-+    override fun onBind(intent: Intent?): IBinder = messenger.binder
++    override fun onBind(intent: Intent?): IBinder {
++        trackActivities(application)
++        return messenger.binder
++    }
++
++    override fun onUnbind(intent: Intent?): Boolean {
++        client = null
++        updateScreenOn(false)
++        return false
++    }
 +
 +    private fun handle(msg: Message) {
 +        when (msg.what) {
@@ -99,12 +111,46 @@ index 0000000..f5f822b
 +        private var seq = 0L
 +        fun currentSeq() = seq
 +
++        // Moves sent through this API are not touches, so the screen timeout would turn the screen off (and pause
++        // the game) while the agent plays. Keep the game's window on while an agent is connected and a game runs.
++        // (The agent app's own screen wake lock is cut off by Samsung's wake-lock abuse check after a few minutes.)
++        private var tracking = false
++        private var resumed: WeakReference<Activity>? = null
++        private var screenOn = false
++
++        private fun trackActivities(app: Application) {
++            if (tracking) return
++            tracking = true
++            app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
++                override fun onActivityResumed(a: Activity) { resumed = WeakReference(a); applyScreenOn() }
++                override fun onActivityPaused(a: Activity) {}
++                override fun onActivityCreated(a: Activity, b: Bundle?) {}
++                override fun onActivityStarted(a: Activity) {}
++                override fun onActivityStopped(a: Activity) {}
++                override fun onActivitySaveInstanceState(a: Activity, b: Bundle) {}
++                override fun onActivityDestroyed(a: Activity) {}
++            })
++        }
++
++        private fun updateScreenOn(on: Boolean) {
++            if (on == screenOn) return
++            screenOn = on
++            applyScreenOn()
++        }
++
++        private fun applyScreenOn() {
++            val w = resumed?.get()?.window ?: return
++            if (screenOn) w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
++            else w.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
++        }
++
 +        /** Called by every new GameSession. */
 +        fun attach(s: GameSession) { session = WeakReference(s); lastSent = null }
 +
 +        /** Called on the main thread after each frame: publish when a piece spawned or the phase changed. */
 +        fun afterFrame(s: GameSession) {
 +            if (client == null || session?.get() !== s) return
++            updateScreenOn(s.phase == GameSession.Phase.PLAYING || s.phase == GameSession.Phase.COUNTDOWN)
 +            // Once per piece (not on every row it falls) and on every phase change.
 +            val key = Triple(s.phase, s.state.active == null, s.state.pieces)
 +            if (key == lastSent) return
@@ -119,7 +165,7 @@ index 0000000..f5f822b
 +            seq++
 +            val msg = Message.obtain(null, MSG_STATE)
 +            msg.data = stateBundle(s.state, s.phase, seq)
-+            try { c.send(msg) } catch (_: RemoteException) { client = null }
++            try { c.send(msg) } catch (_: RemoteException) { client = null; updateScreenOn(false) }
 +        }
 +
 +        fun stateBundle(st: GameState, phase: GameSession.Phase, seq: Long): Bundle = Bundle().apply {
@@ -141,7 +187,7 @@ index 0000000..f5f822b
 +    }
 +}
 diff --git a/app/src/main/java/pt/tiago/blocknight/game/GameSession.kt b/app/src/main/java/pt/tiago/blocknight/game/GameSession.kt
-index ba9f8fa..8fa12d7 100644
+index ba9f8fa..abea888 100644
 --- a/app/src/main/java/pt/tiago/blocknight/game/GameSession.kt
 +++ b/app/src/main/java/pt/tiago/blocknight/game/GameSession.kt
 @@ -27,6 +27,8 @@ class GameSession(initial: GameState, startPhase: Phase = Phase.COUNTDOWN) {
