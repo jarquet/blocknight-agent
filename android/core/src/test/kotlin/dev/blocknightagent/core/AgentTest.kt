@@ -24,6 +24,7 @@ class FakePhone(seed: Long, private val dropTapChance: Double = 0.0, override va
     var pausedShowing = false
     var leftGame = false
     var taps = 0
+    var hudText: String? = null  // the free-play HUD line, e.g. "Lines 12 · level 2"
 
     private val keyBounds = mapOf(
         Key.LEFT to Node("←", 20, 1868, 212, 2008), Key.RIGHT to Node("→", 232, 1868, 424, 2008),
@@ -44,9 +45,12 @@ class FakePhone(seed: Long, private val dropTapChance: Double = 0.0, override va
 
     override fun nodes(): List<Node> = when {
         foreground != gamePackage -> emptyList()
-        gameOverShowing -> listOf(Node("Run over", 300, 1400, 780, 1480), tryAgain, freePlay)
+        gameOverShowing -> listOf(Node("Run over", 300, 1400, 780, 1480),
+            Node("Score: ${state.score}", 60, 1500, 1020, 1550), Node("Lines: ${state.lines}", 60, 1560, 1020, 1610),
+            Node("Pieces used: ${state.pieces}", 60, 1620, 1020, 1670), tryAgain, freePlay)
         pausedShowing -> listOf(Node("Paused", 18, 111, 162, 255), resume, Node("Restart", 20, 1500, 1060, 1600))
-        else -> listOf(Node("Zen", 470, 130, 560, 190)) + keyBounds.values
+        else -> listOf(Node("Zen", 470, 130, 560, 190)) + listOfNotNull(hudText?.let { Node(it, 300, 1700, 780, 1740) }) +
+            keyBounds.values
     }
 
     override fun tap(x: Int, y: Int, durationMs: Long): Boolean {
@@ -210,6 +214,62 @@ class AgentTest {
         assertTrue(phone.pausedShowing, "left the person's pause alone")
         assertEquals(taps, phone.taps)
         assertEquals(Agent.Phase.PAUSED, agent.phase)
+    }
+
+    @Test
+    fun marathonLossIsLoggedAndTheScoreCardStaysUp() {
+        val phone = FakePhone(seed = 4)
+        phone.hudText = "Lines 0 · level 3"
+        val results = mutableListOf<GameResult>()
+        val agent = Agent(phone, Policy(model), log, onGameOver = { results += it }, playAgain = { false })
+        var steps = 0
+        while (agent.stats.pieces < 30 && steps++ < 2000) agent.step()
+        assertEquals("Marathon", agent.hud?.mode)
+
+        phone.gameOverShowing = true
+        val taps = phone.taps
+        repeat(5) { agent.step() }
+        assertEquals(1, results.size, "logged once")
+        val r = results.single()
+        assertEquals("Marathon", r.mode)
+        assertEquals(3, r.level)
+        assertEquals(phone.state.score, r.score)
+        assertEquals(phone.state.lines, r.lines)
+        assertEquals(phone.state.pieces, r.pieces)
+        assertTrue(phone.gameOverShowing, "left the score card up")
+        assertEquals(taps, phone.taps)
+        assertEquals(Agent.Phase.GAME_OVER, agent.phase)
+        assertEquals(1, agent.stats.games)
+
+        // The person starts the next game: the agent plays it and logs its result too.
+        phone.gameOverShowing = false
+        phone.state = phone.newGame()
+        val before = agent.stats.pieces
+        repeat(30) { agent.step() }
+        assertTrue(agent.stats.pieces > before)
+        phone.gameOverShowing = true
+        agent.step()
+        assertEquals(2, results.size)
+    }
+
+    @Test
+    fun freePlayTextAndHighScores() {
+        fun n(t: String) = Node(t, 0, 0, 1, 1)
+        assertEquals(HudInfo("Marathon", 7), FreePlayText.hud(listOf(n("Hold"), n("Lines 64 · level 7"))))
+        assertEquals(HudInfo("Zen", null), FreePlayText.hud(listOf(n("Pieces 120"))))
+        assertEquals(HudInfo("Ultra", null), FreePlayText.hud(listOf(n("Score 1,200 · lines 9"))))
+        assertEquals(HudInfo("Sprint", null), FreePlayText.hud(listOf(n("12 lines to go"))))
+        assertEquals(null, FreePlayText.hud(listOf(n("Hold"))))
+        val r = FreePlayText.result(listOf(n("Run over"), n("Score: 123456"), n("Lines: 150"), n("Pieces used: 400")),
+            HudInfo("Marathon", 15), 5)!!
+        assertEquals(GameResult("Marathon", 123456, 150, 400, 15, 5), r)
+        assertEquals(null, FreePlayText.result(listOf(n("Run over")), null, 0))
+
+        var list = emptyList<GameResult>()
+        for (i in 1..12) list = HighScores.add(list, GameResult("Marathon", (i * 37 % 13).toLong(), i, i, 1, i.toLong()))
+        assertEquals(10, list.size)
+        assertEquals(list.sortedByDescending { it.score }.map { it.score }, list.map { it.score })
+        assertEquals(12L, list.first().score)
     }
 
     /** The uiautomator dump from the S22 while playing (testdata/screens/zen_playing_ui.xml). */

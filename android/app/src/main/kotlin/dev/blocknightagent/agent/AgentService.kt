@@ -119,7 +119,9 @@ class AgentService : AccessibilityService(), Device {
         val agent = Agent(this, Policy(model), log,
             calibration = Prefs.calibration(this),
             onCalibrated = { Prefs.saveCalibration(this, it) },
-            stats = log.loadStats())
+            stats = log.loadStats(),
+            onGameOver = { r -> if (log.addResult(r)) log.info("a top-10 score: ${r.score}") },
+            playAgain = { Prefs.playAgain(this) })
         val api = ApiClient(this, log)
         val apiAgent = ApiAgent(api, agent.policy, log, agent.stats)
         if (api.bind()) log.info("the modded game is installed: playing through its API when it is in front")
@@ -143,7 +145,7 @@ class AgentService : AccessibilityService(), Device {
                 // One bad frame must not end the session: log it, look again, and give up only on a streak.
                 try {
                     val viaApi = api.connected && apiInFront && api.peek()?.phase == "PLAYING" && apiAgent.step()
-                    if (!viaApi) agent.step()
+                    if (viaApi) api.peek()?.let { agent.noteMode(ApiAgent.hudInfo(it)) } else agent.step()
                     stepErrors = 0
                 } catch (e: InterruptedException) {
                     throw e

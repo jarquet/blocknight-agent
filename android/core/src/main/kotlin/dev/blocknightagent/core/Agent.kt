@@ -61,6 +61,10 @@ class Agent(
     /** Tap timing within one batched gesture when frames are live. Game ticks are 16.7 ms. */
     private val fastTapMs: Long = 30,
     private val fastGapMs: Long = 30,
+    /** Called once for each finished game, with what its "Run over" sheet showed. */
+    private val onGameOver: (GameResult) -> Unit = {},
+    /** After a loss: press "Try again" (true), or leave the score card up and wait for the person (false). */
+    private val playAgain: () -> Boolean = { true },
 ) {
     enum class Phase { PLAYING, PIECE_LANDING, GAME_OVER, MENU, PAUSED, AWAY, UNKNOWN, STOPPED }
 
@@ -77,6 +81,16 @@ class Agent(
     private var buttons: Buttons? = null
     private var leftGame = false                    // the game left the screen since the agent last played
     private var waitingFor: String? = null          // logged once per wait, not on every step
+    /** The mode (and Marathon level) last seen in play, from the HUD or the game API. */
+    var hud: HudInfo? = null
+        private set
+    private var resultRecorded = false              // this game's result sheet has been logged
+
+    /** The game API is driving play: it knows the mode, which the screen agent then never sees. */
+    fun noteMode(info: HudInfo) {
+        hud = info
+        resultRecorded = false
+    }
 
     /** Wait for the person: they left the game, paused it, or went to a menu. */
     private fun waitFor(p: Phase, note: String) {
@@ -102,12 +116,16 @@ class Agent(
         }
         val nodes = device.nodes()
         when (val screen = ScreenClassifier.classify(nodes)) {
-            Screen.PLAYING -> { leftGame = false; waitingFor = null; play(nodes) }
-            Screen.GAME_OVER -> leave(screen, nodes)
+            Screen.PLAYING -> {
+                leftGame = false; waitingFor = null; resultRecorded = false
+                FreePlayText.hud(nodes)?.let { hud = it }
+                play(nodes)
+            }
+            Screen.GAME_OVER -> gameOver(nodes)
             Screen.PAUSED ->
                 if (leftGame) { leftGame = false; leave(screen, nodes) }
                 else waitFor(Phase.PAUSED, "the game is paused; waiting for Resume")
-            Screen.MENU -> waitFor(Phase.MENU, "on a menu; waiting for a Zen game to start")
+            Screen.MENU -> waitFor(Phase.MENU, "on a menu; waiting for a game to start")
             Screen.UNKNOWN -> {
                 phase = Phase.UNKNOWN
                 stats.unknownScreens++
@@ -115,6 +133,25 @@ class Agent(
                 backoffMs = (backoffMs * 2).coerceAtMost(30_000)
             }
         }
+    }
+
+    /** A lost game: log its result once, then start the next one or wait on the score card. */
+    private fun gameOver(nodes: List<Node>) {
+        if (!resultRecorded) {
+            resultRecorded = true
+            stats.games++
+            endEpisode()
+            val r = FreePlayText.result(nodes, hud, System.currentTimeMillis())
+            if (r != null) {
+                log.info("game over: ${r.mode}, score ${r.score}, lines ${r.lines}, pieces ${r.pieces}" +
+                    (r.level?.let { ", level $it" } ?: ""))
+                onGameOver(r)
+            } else {
+                log.warn("game over, but no score on the sheet: ${nodes.map { it.text }}")
+            }
+        }
+        if (playAgain()) leave(Screen.GAME_OVER, nodes)
+        else waitFor(Phase.GAME_OVER, "game over; leaving the score card up until a new game starts")
     }
 
     private fun leave(screen: Screen, nodes: List<Node>) {
@@ -127,10 +164,6 @@ class Agent(
             return
         }
         log.info("$screen: pressing '${target.text}'")
-        if (screen == Screen.GAME_OVER) {
-            stats.games++
-            endEpisode()
-        }
         stats.recoveries++
         device.tap(target.cx, target.cy, tapMs)
         expected = null
@@ -154,7 +187,7 @@ class Agent(
         if (cal == null) {
             calibrationFailures++
             if (calibrationFailures >= 20) {
-                log.warn("calibration failed $calibrationFailures times; stopping. Start a new Zen game and restart the agent.")
+                log.warn("calibration failed $calibrationFailures times; stopping. Start a new game and restart the agent.")
                 phase = Phase.STOPPED
             } else {
                 device.sleep(500)
@@ -198,7 +231,7 @@ class Agent(
         ahead = null
         checkPrediction(obs)
 
-        val state = Rules.observed(Rules.Config(queue = ObservedQueue(queue)), obs.board, obs.active, obs.hold)
+        val state = Rules.observed(Rules.Config(mode = FreePlayText.rulesMode(hud), queue = ObservedQueue(queue)), obs.board, obs.active, obs.hold)
         // A move planned ahead was scored on the same board, piece, hold and next piece. Replay it on the
         // observed state so the result carries the queue as seen now (one more preview than the plan had).
         val replayed = planned?.let { p ->

@@ -19,7 +19,7 @@ class FakeApi(seed: Long, private val dropChance: Double = 0.0) : GameApi {
         if (published <= afterSeq) { published = ++seq }
         val s = state
         val q = s.config.queue
-        return ApiState(published, if (s.outcome == Rules.OUTCOME_PLAYING) "PLAYING" else "RESULT", s.board.copyOf(),
+        return ApiState(published, if (s.outcome == Rules.OUTCOME_PLAYING) "PLAYING" else "RESULT", "ZEN", 1, s.board.copyOf(),
             s.active, s.hold, s.holdUsed, (0..2).map { q.at(s.nextIndex + it)!! }, s.nextIndex, s.lines)
     }
 

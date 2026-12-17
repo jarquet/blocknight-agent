@@ -98,6 +98,8 @@ class ApiClient(private val context: Context, private val log: AppLog) : GameApi
         return ApiState(
             seq = b.getLong("seq"),
             phase = b.getString("phase") ?: "",
+            mode = b.getString("mode") ?: "",
+            level = b.getInt("speed"),
             board = board,
             active = active,
             hold = b.getString("hold")?.let { PieceType.valueOf(it) },

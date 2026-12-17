@@ -4,6 +4,9 @@ import android.content.Context
 import android.util.Log
 import dev.blocknightagent.core.AgentLog
 import dev.blocknightagent.core.Calibration
+import dev.blocknightagent.core.GameResult
+import dev.blocknightagent.core.HighScores
+import org.json.JSONArray
 import dev.blocknightagent.core.Stats
 import org.json.JSONObject
 import java.io.File
@@ -18,6 +21,7 @@ import java.util.Locale
 class AppLog(context: Context) : AgentLog {
     private val dir = File(context.filesDir, "logs").apply { mkdirs() }
     private val statsFile = File(context.filesDir, "stats.json")
+    private val scoresFile = File(context.filesDir, "high_scores.json")
     private val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US)
 
     override fun info(msg: String) = write("I", msg)
@@ -63,6 +67,42 @@ class AppLog(context: Context) : AgentLog {
         Stats()
     }
 
+    /** The top-10 list (files/high_scores.json), best first. */
+    @Synchronized
+    fun highScores(): List<GameResult> = try {
+        val a = JSONArray(scoresFile.readText())
+        (0 until a.length()).map { i ->
+            val j = a.getJSONObject(i)
+            GameResult(j.getString("mode"), j.getLong("score"), j.getInt("lines"), j.getInt("pieces"),
+                if (j.has("level")) j.getInt("level") else null, j.getLong("ended_at_ms"))
+        }
+    } catch (_: Exception) {
+        emptyList()
+    }
+
+    /** Adds a finished game; true if it made the top 10. */
+    @Synchronized
+    fun addResult(r: GameResult): Boolean {
+        val list = HighScores.add(highScores(), r)
+        val a = JSONArray()
+        for (g in list) a.put(JSONObject().put("mode", g.mode).put("score", g.score).put("lines", g.lines)
+            .put("pieces", g.pieces).put("ended_at_ms", g.endedAtMs).apply { g.level?.let { put("level", it) } })
+        val tmp = File(scoresFile.path + ".tmp")
+        tmp.writeText(a.toString(1))
+        tmp.renameTo(scoresFile)
+        return r in list
+    }
+
+    fun highScoresText(): String {
+        val list = highScores()
+        if (list.isEmpty()) return "No finished games yet."
+        val day = SimpleDateFormat("MMM d, HH:mm", Locale.getDefault())
+        return list.mapIndexed { i, g ->
+            "${i + 1}. ${"%,d".format(g.score)} · ${g.mode}${g.level?.let { " (level $it)" } ?: ""} · " +
+                "${g.lines} lines · ${day.format(Date(g.endedAtMs))}"
+        }.joinToString("\n")
+    }
+
     fun statsText(): String = try { statsFile.readText() } catch (_: Exception) { "no stats yet" }
 
     companion object {
@@ -78,6 +118,10 @@ object Prefs {
 
     fun runEnabled(c: Context) = prefs(c).getBoolean("run", false)
     fun setRunEnabled(c: Context, on: Boolean) = prefs(c).edit().putBoolean("run", on).apply()
+
+    /** After a loss: start the next game (true) or leave the score card up (false, the default). */
+    fun playAgain(c: Context) = prefs(c).getBoolean("play_again", false)
+    fun setPlayAgain(c: Context, on: Boolean) = prefs(c).edit().putBoolean("play_again", on).apply()
 
     fun calibration(c: Context): Calibration? {
         val p = prefs(c)

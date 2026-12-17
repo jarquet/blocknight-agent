@@ -25,8 +25,8 @@ class MainActivity : Activity() {
 
         root.addView(TextView(this).apply {
             text = "1. Enable \"Block Night Agent\" under Accessibility.\n" +
-                "2. In Block Night: Settings → Controls → Buttons; Free play → Zen.\n" +
-                "3. Switch Run on, then start a Zen game.\n\n" +
+                "2. In Block Night: Settings → Controls → Buttons; Free play → Marathon or Zen.\n" +
+                "3. Switch Run on, then start a game. Marathon is fastest and safest in Block Night API.\n\n" +
                 "To stop: tap Stop on the \"Block Night Agent is playing\" notification, or switch Run off here. " +
                 "You can also just leave the game, or pause it: the agent waits and never brings the game back by itself."
         })
@@ -45,6 +45,12 @@ class MainActivity : Activity() {
                 AgentService.instance?.let { if (on) it.start() else it.stop() }
                 refresh()
             }
+        })
+        @Suppress("DEPRECATION")
+        root.addView(Switch(this).apply {
+            text = "Start a new game after a loss"
+            isChecked = Prefs.playAgain(this@MainActivity)
+            setOnCheckedChangeListener { _, on -> Prefs.setPlayAgain(this@MainActivity, on) }
         })
         root.addView(Button(this).apply {
             text = "Fast mode: allow screen recording"
@@ -92,7 +98,9 @@ class MainActivity : Activity() {
         val service = if (AgentService.instance != null) "enabled" else "NOT enabled"
         val cal = Prefs.calibration(this)?.let { "cell ${it.cell} px at (${it.wellLeft}, ${it.wellTop})" } ?: "not yet"
         val fast = if (AgentService.instance?.liveFrames == true) "on (screen recording)" else "off (screenshots)"
-        status.text = "Fast mode: $fast\nAccessibility service: $service\nCalibration: $cal\n\nStats:\n${AppLog(this).statsText()}"
+        val log = AppLog(this)
+        status.text = "Top 10 games\n${log.highScoresText()}\n\n" +
+            "Fast mode: $fast\nAccessibility service: $service\nCalibration: $cal\n\nStats:\n${log.statsText()}"
     }
 
     companion object {

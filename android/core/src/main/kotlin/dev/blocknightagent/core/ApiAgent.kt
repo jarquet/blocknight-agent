@@ -4,6 +4,8 @@ package dev.blocknightagent.core
 data class ApiState(
     val seq: Long,
     val phase: String,            // PLAYING, PAUSED, COUNTDOWN, RESULT
+    val mode: String,             // the game's Mode: CAMPAIGN, MARATHON, SPRINT, ULTRA, ZEN
+    val level: Int,               // the current level (Marathon) or speed
     val board: IntArray,          // 10 x 40, bottom-up, 0 = empty, 1..7 = piece codes
     val active: Rules.Piece?,
     val hold: PieceType?,
@@ -53,7 +55,9 @@ class ApiAgent(private val api: GameApi, private val policy: Policy, private val
         if (sinceLast > 600) log.info("API: ${sinceLast} ms since the last move (lines ${s.lines})")
         lastMoveAt = t0
         val queue = listOf(active.type) + s.next
-        val state = Rules.observed(Rules.Config(queue = ObservedQueue(queue)), s.board.copyOf(), active, s.hold)
+        val hud = hudInfo(s)
+        val state = Rules.observed(Rules.Config(mode = FreePlayText.rulesMode(hud), queue = ObservedQueue(queue)),
+            s.board.copyOf(), active, s.hold)
         val planned = ahead.takeIf { matches(s) }
         checkPrediction(s)
         val replayed = planned?.let { p ->
@@ -98,6 +102,12 @@ class ApiAgent(private val api: GameApi, private val policy: Policy, private val
     }
 
     companion object {
+        /** The game's mode as the HUD would name it ("MARATHON" -> Marathon, with its level). */
+        fun hudInfo(s: ApiState): HudInfo {
+            val name = s.mode.lowercase().replaceFirstChar { it.uppercase() }
+            return HudInfo(name, if (s.mode == "MARATHON") s.level else null)
+        }
+
         fun commands(path: String): List<String> = path.map {
             when (it) {
                 'H' -> "HOLD"
