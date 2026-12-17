@@ -39,18 +39,48 @@ class MainActivity : Activity() {
             text = "Run"
             isChecked = Prefs.runEnabled(this@MainActivity)
             setOnCheckedChangeListener { _, on ->
+                if (on && AgentService.instance == null) android.widget.Toast.makeText(this@MainActivity,
+                    "Turn on the Tetris Agent accessibility service too", android.widget.Toast.LENGTH_LONG).show()
                 Prefs.setRunEnabled(this@MainActivity, on)
                 AgentService.instance?.let { if (on) it.start() else it.stop() }
                 refresh()
             }
         })
         root.addView(Button(this).apply {
+            text = "Fast mode: allow screen recording"
+            setOnClickListener {
+                val mpm = getSystemService(android.media.projection.MediaProjectionManager::class.java)
+                @Suppress("DEPRECATION")
+                startActivityForResult(mpm.createScreenCaptureIntent(), REQUEST_RECORD)
+            }
+        })
+        root.addView(TextView(this).apply {
+            text = "Fast mode reads the screen ~60 times a second instead of 3. Choose \"Entire screen\" when asked. " +
+                "Android asks again each time the agent starts, and shows its recording icon while it runs."
+        })
+        root.addView(Button(this).apply {
             text = "Recalibrate on the next empty board"
             setOnClickListener { Prefs.clearCalibration(this@MainActivity); refresh() }
         })
-        status = TextView(this).apply { setTextIsSelectable(true) }
-        root.addView(status)
+        status = TextView(this).apply { setTextIsSelectable(true); textSize = 16f }
+        root.addView(status, 0)  // status first: is the service on, is fast mode on
         setContentView(ScrollView(this).apply { addView(root) })
+    }
+
+    @Deprecated("Activity result API kept simple: no AndroidX in this app")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQUEST_RECORD) return
+        val service = AgentService.instance
+        val msg = when {
+            resultCode != RESULT_OK || data == null -> "Screen recording was not allowed"
+            service == null -> "Turn on the Tetris Agent accessibility service first"
+            !service.isRunning -> "Switch Run on first"
+            else -> { service.startRecording(resultCode, data); if (service.liveFrames) "Fast mode is on" else "Fast mode could not start" }
+        }
+        android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_LONG).show()
+        refresh()
     }
 
     override fun onResume() {
@@ -61,6 +91,11 @@ class MainActivity : Activity() {
     private fun refresh() {
         val service = if (AgentService.instance != null) "enabled" else "NOT enabled"
         val cal = Prefs.calibration(this)?.let { "cell ${it.cell} px at (${it.wellLeft}, ${it.wellTop})" } ?: "not yet"
-        status.text = "Accessibility service: $service\nCalibration: $cal\n\nStats:\n${AppLog(this).statsText()}"
+        val fast = if (AgentService.instance?.liveFrames == true) "on (screen recording)" else "off (screenshots)"
+        status.text = "Fast mode: $fast\nAccessibility service: $service\nCalibration: $cal\n\nStats:\n${AppLog(this).statsText()}"
+    }
+
+    companion object {
+        private const val REQUEST_RECORD = 7
     }
 }

@@ -1,0 +1,82 @@
+package dev.tetrismachine.core
+
+import dev.tetrismachine.core.EngineVectorTest.Companion.ROOT
+import java.io.File
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** The game API simulated with the rules engine: a state per spawn, commands applied in one tick. */
+class FakeApi(seed: Long, private val dropChance: Double = 0.0) : GameApi {
+    var state: Rules.State = Rules.newGame(Rules.Config(queue = BagQueue(seed)))
+    private var seq = 0L
+    private var published = -1L
+    private val rng = java.util.Random(seed)
+    override val connected = true
+
+    override fun await(afterSeq: Long, timeoutMs: Long): ApiState? {
+        if (published <= afterSeq) { published = ++seq }
+        val s = state
+        val q = s.config.queue
+        return ApiState(published, if (s.outcome == Rules.OUTCOME_PLAYING) "PLAYING" else "RESULT", s.board.copyOf(),
+            s.active, s.hold, s.holdUsed, (0..2).map { q.at(s.nextIndex + it)!! }, s.nextIndex, s.lines)
+    }
+
+    override fun send(seq: Long, commands: List<String>) {
+        var s = state
+        for (c in commands) {
+            if (c != "HARD_DROP" && dropChance > 0 && rng.nextDouble() < dropChance) continue
+            s = when (c) {
+                "SHIFT_LEFT" -> Rules.shiftStep(s, -1) ?: s
+                "SHIFT_RIGHT" -> Rules.shiftStep(s, 1) ?: s
+                "ROTATE_CW" -> Rules.rotateStep(s, 1) ?: s
+                "ROTATE_CCW" -> Rules.rotateStep(s, -1) ?: s
+                "HOLD" -> Rules.holdNow(s) ?: s
+                "HARD_DROP" -> Rules.lockAndSpawn(Rules.hardDrop(s))
+                else -> error(c)
+            }
+        }
+        state = s
+    }
+}
+
+class ApiAgentTest {
+    private val model = OnnxValueModel(File(ROOT, "export/value_v1.onnx").readBytes(), threads = 1)
+    private val log = object : AgentLog {
+        val warnings = mutableListOf<String>()
+        override fun info(msg: String) {}
+        override fun warn(msg: String) { warnings += msg }
+    }
+
+    @AfterTest
+    fun close() = model.close()
+
+    @Test
+    fun playsThroughTheApiWithTheSameMovesAsTheScreenAgent() {
+        val api = FakeApi(seed = 1)  // the same game as AgentTest.playsCleanly (FakePhone seed 1)
+        val agent = ApiAgent(api, Policy(model), log, Stats())
+        repeat(300) { agent.step() }
+        println("API: ${agent.stats}")
+        assertEquals(300, agent.stats.pieces)
+        assertEquals(0, agent.stats.mismatchedPieces)
+        assertTrue(agent.stats.plannedAhead >= 290)
+        assertEquals(118, agent.stats.lines)
+        assertEquals(118, api.state.lines)
+    }
+
+    @Test
+    fun noticesLostCommands() {
+        val api = FakeApi(seed = 2, dropChance = 0.05)
+        val agent = ApiAgent(api, Policy(model), log, Stats())
+        repeat(300) { agent.step() }
+        assertEquals(300, agent.stats.pieces)
+        assertTrue(agent.stats.mismatchedPieces > 0)
+    }
+
+    @Test
+    fun commandsForPaths() {
+        assertEquals(listOf("HOLD", "ROTATE_CW", "SHIFT_LEFT", "HARD_DROP"), ApiAgent.commands("HcL"))
+        assertEquals(listOf("HARD_DROP"), ApiAgent.commands(""))
+    }
+}

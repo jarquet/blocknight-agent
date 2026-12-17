@@ -23,6 +23,10 @@ the app has no INTERNET permission.
 5. **Android app** (`android/`). A plain-Kotlin core ports the rules and the placement search, reads the
    board from screenshots, and runs the network with ONNX Runtime on the CPU. A thin AccessibilityService
    takes the screenshots and performs the taps. See [android/README.md](android/README.md).
+6. **Fast modes** (ADR 0007). With screen recording allowed, the agent reads live frames instead of
+   screenshots. Optionally, a ~100-line patch to the game (`game-mod/`) adds a local API that reports the
+   board on every spawn and takes the agent's moves through the game's own input path; that build installs
+   beside the normal one.
 
 Python and Kotlin share JSON test vectors (`testdata/vectors/`), so both implementations are checked
 against the same rules, placements, network outputs and move choices.
@@ -38,8 +42,9 @@ Evaluation: 100 fixed seeds, Zen mode, capped at 10,000 pieces per game, with si
 | Learned v1 (bf16) | 100/100 reach the cap | 100/100 reach the cap | 1,980 |
 | Learned v1 (fp32, as shipped) | 100/100 reach the cap | 100/100 reach the cap | 2,653 |
 
-On the phone, the agent places about one piece per second. Reading the board and choosing a move take
-about 50 ms per piece, and the agent and the game together use about 10% of the phone's CPU.
+On the phone (Galaxy S22, Zen mode), the screenshot agent places about one piece per second. Through the
+game API it places about 4.2 pieces per second; choosing a move takes about 0.13 s, and most of the rest is
+the game's own spawn and line-clear delays.
 
 ## Status
 
@@ -73,4 +78,5 @@ Then follow the on-phone steps in [android/README.md](android/README.md).
 - `testdata/vectors/`: shared JSON test vectors (Python ↔ Kotlin); `testdata/screens/`: golden screenshots from the phone
 - `tools/oracle/`: builds the game's own engine on the JVM to generate ground-truth games
 - `android/`: the Kotlin app
+- `game-mod/`: optional patch adding the agent API to the game, with build steps
 - `scripts/`: benchmarks and test-vector generators

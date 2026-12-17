@@ -1,0 +1,175 @@
+diff --git a/app/build.gradle.kts b/app/build.gradle.kts
+index cbdc6fe..bf9495e 100644
+--- a/app/build.gradle.kts
++++ b/app/build.gradle.kts
+@@ -7,7 +7,7 @@ android {
+     namespace = "pt.tiago.blocknight"
+     compileSdk { version = release(37) { minorApiLevel = 1 } }
+     defaultConfig {
+-        applicationId = "pt.tiago.blocknight"
++        applicationId = "pt.tiago.blocknight.api"  // tetris_machine mod: installs beside the F-Droid build
+         minSdk = 26
+         targetSdk = 36
+         versionCode = 13
+diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
+index e6eb8d1..7e0885f 100644
+--- a/app/src/main/AndroidManifest.xml
++++ b/app/src/main/AndroidManifest.xml
+@@ -1,6 +1,8 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+         <uses-permission android:name="android.permission.VIBRATE" />
++    <!-- tetris_machine agent API: only apps signed with the same key may bind. -->
++    <permission android:name="pt.tiago.blocknight.permission.AGENT_API" android:protectionLevel="signature" />
+     <application android:name=".App" android:allowBackup="false"
+         android:fullBackupContent="false" android:dataExtractionRules="@xml/data_extraction_rules"
+         android:label="@string/app_name" android:icon="@mipmap/ic_launcher"
+@@ -12,5 +14,7 @@
+                 <category android:name="android.intent.category.LAUNCHER" />
+             </intent-filter>
+         </activity>
++        <service android:name=".agentapi.AgentApiService" android:exported="true"
++            android:permission="pt.tiago.blocknight.permission.AGENT_API" />
+     </application>
+ </manifest>
+diff --git a/app/src/main/java/pt/tiago/blocknight/agentapi/AgentApiService.kt b/app/src/main/java/pt/tiago/blocknight/agentapi/AgentApiService.kt
+new file mode 100644
+index 0000000..f5f822b
+--- /dev/null
++++ b/app/src/main/java/pt/tiago/blocknight/agentapi/AgentApiService.kt
+@@ -0,0 +1,102 @@
++package pt.tiago.blocknight.agentapi
++
++import android.app.Service
++import android.content.Intent
++import android.os.Bundle
++import android.os.Handler
++import android.os.IBinder
++import android.os.Looper
++import android.os.Message
++import android.os.Messenger
++import android.os.RemoteException
++import pt.tiago.blocknight.core.model.Command
++import pt.tiago.blocknight.core.model.GameState
++import pt.tiago.blocknight.core.random.BagRandomizer
++import pt.tiago.blocknight.game.GameSession
++import java.lang.ref.WeakReference
++
++/**
++ * Agent API (tetris_machine mod, not part of upstream Block Night).
++ *
++ * A bound service, protected by a signature permission, through which an agent app on the same phone gets
++ * the running game's state each time a piece spawns or the game's phase changes, and sends commands. The
++ * commands go through [GameSession.command], the same path the on-screen buttons use, so the game's rules,
++ * timing and UI are unchanged. Everything runs on the main thread, where the game's frame loop runs.
++ *
++ * Messages (android.os.Messenger):
++ * - client -> game: [MSG_REGISTER] (replyTo = the client's Messenger), [MSG_COMMANDS] (data "commands":
++ *   String[] of [Command] names, applied in order within the next tick, plus "seq": the state seq they answer).
++ * - game -> client: [MSG_STATE] with [stateBundle].
++ */
++class AgentApiService : Service() {
++    private val messenger = Messenger(Handler(Looper.getMainLooper()) { msg -> handle(msg); true })
++
++    override fun onBind(intent: Intent?): IBinder = messenger.binder
++
++    private fun handle(msg: Message) {
++        when (msg.what) {
++            MSG_REGISTER -> { client = msg.replyTo; lastSent = null; publishNow() }
++            MSG_COMMANDS -> {
++                val s = session?.get() ?: return
++                val seq = msg.data.getLong("seq", -1)
++                if (seq != -1L && seq != currentSeq()) return  // an answer to an old state: the piece has moved on
++                for (name in msg.data.getStringArray("commands") ?: return) {
++                    val c = Command.entries.firstOrNull { it.name == name } ?: continue
++                    s.command(c)
++                }
++            }
++        }
++    }
++
++    companion object {
++        const val MSG_REGISTER = 1
++        const val MSG_COMMANDS = 2
++        const val MSG_STATE = 3
++
++        private var session: WeakReference<GameSession>? = null
++        private var client: Messenger? = null
++        private var lastSent: Any? = null
++        private var seq = 0L
++        fun currentSeq() = seq
++
++        /** Called by every new GameSession. */
++        fun attach(s: GameSession) { session = WeakReference(s); lastSent = null }
++
++        /** Called on the main thread after each frame: publish when a piece spawned or the phase changed. */
++        fun afterFrame(s: GameSession) {
++            if (client == null || session?.get() !== s) return
++            // Once per piece (not on every row it falls) and on every phase change.
++            val key = Triple(s.phase, s.state.active == null, s.state.pieces)
++            if (key == lastSent) return
++            lastSent = key
++            publish(s)
++        }
++
++        private fun publishNow() { session?.get()?.let { lastSent = Triple(it.phase, it.state.active == null, it.state.pieces); publish(it) } }
++
++        private fun publish(s: GameSession) {
++            val c = client ?: return
++            seq++
++            val msg = Message.obtain(null, MSG_STATE)
++            msg.data = stateBundle(s.state, s.phase, seq)
++            try { c.send(msg) } catch (_: RemoteException) { client = null }
++        }
++
++        fun stateBundle(st: GameState, phase: GameSession.Phase, seq: Long): Bundle = Bundle().apply {
++            putLong("seq", seq)
++            putString("phase", phase.name)
++            putString("mode", st.rules.mode.name)
++            putInt("speed", st.level)
++            putIntArray("board", st.board.toIntArray())  // 10 x 40, row-major from the bottom, 0 = empty, 1..7 = pieces
++            st.active?.let { putString("active", it.type.name); putIntArray("activePos", intArrayOf(it.rot, it.x, it.y)) }
++            st.hold?.let { putString("hold", it.name) }
++            putBoolean("holdUsed", st.holdUsed)
++            putStringArray("next", Array(st.rules.previewCount) { BagRandomizer.pieceAt(st.rules, st.nextIndex + it).name })
++            putInt("pieces", st.pieces)
++            putInt("lines", st.lines)
++            putInt("zenClears", st.zenClears)
++            putLong("ticks", st.ticks)
++            putString("outcome", st.outcome?.toString())
++        }
++    }
++}
+diff --git a/app/src/main/java/pt/tiago/blocknight/game/GameSession.kt b/app/src/main/java/pt/tiago/blocknight/game/GameSession.kt
+index ba9f8fa..8fa12d7 100644
+--- a/app/src/main/java/pt/tiago/blocknight/game/GameSession.kt
++++ b/app/src/main/java/pt/tiago/blocknight/game/GameSession.kt
+@@ -27,6 +27,8 @@ class GameSession(initial: GameState, startPhase: Phase = Phase.COUNTDOWN) {
+ 
+     enum class Phase { PLAYING, PAUSED, COUNTDOWN, RESULT }
+ 
++    init { pt.tiago.blocknight.agentapi.AgentApiService.attach(this) }  // tetris_machine agent API
++
+     /** Queues [command] for the next tick. Returns false when the match is not running (countdown, pause, result). */
+     fun command(command: Command): Boolean {
+         if (phase != Phase.PLAYING) return false
+@@ -98,6 +100,7 @@ class GameSession(initial: GameState, startPhase: Phase = Phase.COUNTDOWN) {
+             }
+             else -> Unit
+         }
++        pt.tiago.blocknight.agentapi.AgentApiService.afterFrame(this)  // tetris_machine agent API
+         return drain()
+     }
+ 
+diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
+index beb2bab..e31cd1c 100644
+--- a/app/src/main/res/values/strings.xml
++++ b/app/src/main/res/values/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources xmlns:tools="http://schemas.android.com/tools">
+-    <string name="app_name" translatable="false">Block Night</string>
++    <string name="app_name" translatable="false">Block Night API</string>
+     <string name="brand_block">Block</string>
+     <string name="brand_night">Night</string>
+     <string name="tagline">A city, floor by floor</string>

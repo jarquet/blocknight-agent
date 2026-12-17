@@ -1,0 +1,117 @@
+package dev.tetrismachine.agent
+
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.ServiceConnection
+import android.os.Bundle
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.IBinder
+import android.os.Message
+import android.os.Messenger
+import dev.tetrismachine.core.ApiState
+import dev.tetrismachine.core.GameApi
+import dev.tetrismachine.core.PieceType
+import dev.tetrismachine.core.Rules
+
+/**
+ * Client for the modded game's agent API (game-mod/): binds to its AgentApiService, receives a state each
+ * time a piece spawns or the phase changes, and sends commands. Bound only while the agent runs.
+ */
+class ApiClient(private val context: Context, private val log: AppLog) : GameApi {
+    private val thread = HandlerThread("game-api").apply { start() }
+    private val incoming = Messenger(Handler(thread.looper) { msg ->
+        if (msg.what == MSG_STATE) {
+            val s = parse(msg.data)
+            synchronized(lock) { latest = s; (lock as Object).notifyAll() }
+        }
+        true
+    })
+    private val lock = Any()
+    private var latest: ApiState? = null
+    @Volatile private var service: Messenger? = null
+    private var bound = false
+
+    override val connected get() = service != null
+
+    private val connection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
+            val m = Messenger(binder)
+            service = m
+            try {
+                m.send(Message.obtain(null, MSG_REGISTER).apply { replyTo = incoming })
+                log.info("connected to the game API")
+            } catch (e: Exception) { log.warn("game API register failed: $e") }
+        }
+        override fun onServiceDisconnected(name: ComponentName?) {
+            service = null
+            log.info("game API disconnected")
+        }
+    }
+
+    /** Bind if the modded game is installed; false if it is not. */
+    fun bind(): Boolean {
+        if (bound) return true
+        val intent = Intent().setComponent(ComponentName(API_PACKAGE, "pt.tiago.blocknight.agentapi.AgentApiService"))
+        bound = try { context.bindService(intent, connection, Context.BIND_AUTO_CREATE) } catch (e: SecurityException) {
+            log.warn("game API: not allowed to bind ($e)"); false
+        }
+        if (!bound) try { context.unbindService(connection) } catch (_: Exception) {}
+        return bound
+    }
+
+    fun unbind() {
+        if (bound) try { context.unbindService(connection) } catch (_: Exception) {}
+        bound = false
+        service = null
+    }
+
+    override fun await(afterSeq: Long, timeoutMs: Long): ApiState? {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        synchronized(lock) {
+            while (true) {
+                val s = latest
+                if (s != null && s.seq > afterSeq) return s
+                val left = deadline - System.currentTimeMillis()
+                if (left <= 0) return null
+                (lock as Object).wait(left)
+            }
+        }
+    }
+
+    /** The newest state, if any (for deciding which agent drives). */
+    fun peek(): ApiState? = synchronized(lock) { latest }
+
+    override fun send(seq: Long, commands: List<String>) {
+        val m = service ?: return
+        val msg = Message.obtain(null, MSG_COMMANDS)
+        msg.data = Bundle().apply { putLong("seq", seq); putStringArray("commands", commands.toTypedArray()) }
+        try { m.send(msg) } catch (e: Exception) { log.warn("game API send failed: $e") }
+    }
+
+    private fun parse(b: Bundle): ApiState {
+        val pos = b.getIntArray("activePos")
+        val active = b.getString("active")?.let { t -> pos?.let { Rules.Piece(PieceType.valueOf(t), it[0], it[1], it[2]) } }
+        val board = b.getIntArray("board") ?: IntArray(Rules.WIDTH * Rules.HEIGHT)
+        for (i in board.indices) if (board[i] > 7) board[i] = 8  // garbage and special cells: just filled
+        return ApiState(
+            seq = b.getLong("seq"),
+            phase = b.getString("phase") ?: "",
+            board = board,
+            active = active,
+            hold = b.getString("hold")?.let { PieceType.valueOf(it) },
+            holdUsed = b.getBoolean("holdUsed"),
+            next = (b.getStringArray("next") ?: emptyArray()).map { PieceType.valueOf(it) },
+            pieces = b.getInt("pieces"),
+            lines = b.getInt("lines"),
+        )
+    }
+
+    companion object {
+        const val API_PACKAGE = "pt.tiago.blocknight.api"
+        private const val MSG_REGISTER = 1
+        private const val MSG_COMMANDS = 2
+        private const val MSG_STATE = 3
+    }
+}

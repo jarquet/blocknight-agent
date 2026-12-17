@@ -1,0 +1,112 @@
+package dev.tetrismachine.core
+
+/** The game's state as the modded game's agent API reports it (game-mod/README.md). */
+data class ApiState(
+    val seq: Long,
+    val phase: String,            // PLAYING, PAUSED, COUNTDOWN, RESULT
+    val board: IntArray,          // 10 x 40, bottom-up, 0 = empty, 1..7 = piece codes
+    val active: Rules.Piece?,
+    val hold: PieceType?,
+    val holdUsed: Boolean,
+    val next: List<PieceType>,
+    val pieces: Int,
+    val lines: Int,
+)
+
+/** The modded game's API: wait for a newer state, send commands (by Block Night's Command names). */
+interface GameApi {
+    val connected: Boolean
+    fun await(afterSeq: Long, timeoutMs: Long): ApiState?
+    fun send(seq: Long, commands: List<String>)
+}
+
+/**
+ * Plays through the game API instead of the screen: no parsing and no taps. The commands go through the
+ * game's own input path, the one its buttons use, and all of a piece's commands land in one tick.
+ * It handles only the PLAYING phase; [step] returns false otherwise, and the screen agent takes over
+ * (result sheet, pause, menus).
+ */
+class ApiAgent(private val api: GameApi, private val policy: Policy, private val log: AgentLog, val stats: Stats) {
+    private var lastSeq = -1L
+    private var lastHeard = 0L
+    private var lastMoveAt = 0L
+    private fun quietSince() = System.currentTimeMillis() - lastHeard
+    private var actedOnPieces = -1  // the game's piece count when we last sent a move: one move per piece
+    private var expected: Rules.State? = null
+    private var ahead: Policy.Choice? = null
+
+    /** One state from the game. False when the game is not in play (or the API is silent). */
+    fun step(): Boolean {
+        // No news within the wait is normal (a line clear's spawn delay is ~350 ms): stay on the API while the
+        // game was last seen in play, and hand over only when it reports another phase or goes silent for long.
+        val s = api.await(lastSeq, 250) ?: return api.connected && quietSince().let { it < 3000 }
+        lastSeq = s.seq
+        lastHeard = System.currentTimeMillis()
+        val active = s.active
+        if (s.phase != "PLAYING" || active == null || s.holdUsed) {
+            if (s.phase != "PLAYING") { expected = null; ahead = null }
+            return s.phase == "PLAYING"  // between pieces: keep waiting here
+        }
+        if (s.pieces == actedOnPieces) return true  // the same piece again (already answered)
+        val t0 = System.nanoTime()
+        val sinceLast = if (lastMoveAt == 0L) 0 else (t0 - lastMoveAt) / 1_000_000
+        if (sinceLast > 600) log.info("API: ${sinceLast} ms since the last move (lines ${s.lines})")
+        lastMoveAt = t0
+        val queue = listOf(active.type) + s.next
+        val state = Rules.observed(Rules.Config(queue = ObservedQueue(queue)), s.board.copyOf(), active, s.hold)
+        val planned = ahead.takeIf { matches(s) }
+        checkPrediction(s)
+        val replayed = planned?.let { p ->
+            Placements.afterstates(state).firstOrNull { it.placement.path == p.afterstate.placement.path }
+                ?.let { Policy.Choice(it, p.q, p.candidates) }
+        }
+        val choice = replayed ?: policy.choose(state) ?: return true
+        if (replayed != null) stats.plannedAhead++
+        api.send(s.seq, commands(choice.afterstate.placement.path))
+        actedOnPieces = s.pieces
+        val took = (System.nanoTime() - t0) / 1_000_000
+        stats.decisionMs += took
+        if (took > 60) log.info("API: slow move, ${took} ms (${if (replayed != null) "planned" else "chosen now"})")
+        val a = choice.afterstate
+        stats.pieces++
+        stats.lines += a.linesCleared
+        stats.linesSinceClear += a.linesCleared
+        if (a.toppedOut) stats.zenClears++
+        expected = a.state
+        // Work out the next move while the game runs its spawn delay.
+        val t1 = System.nanoTime()
+        ahead = a.state.takeIf { it.active != null && !a.toppedOut }?.let { policy.choose(it) }
+        val plan = (System.nanoTime() - t1) / 1_000_000
+        if (plan > 250) log.info("API: planning ahead took $plan ms")
+        return true
+    }
+
+    private fun matches(s: ApiState): Boolean {
+        val e = expected ?: return false
+        val ea = e.active ?: return false
+        val sa = s.active ?: return false
+        return ea.type == sa.type && ea.rot == sa.rot && ea.x == sa.x && ea.y == sa.y && e.hold == s.hold &&
+            s.next.firstOrNull() == e.config.queue.at(e.nextIndex) &&
+            (0 until 20 * Rules.WIDTH).all { (e.board[it] != 0) == (s.board[it] != 0) }
+    }
+
+    private fun checkPrediction(s: ApiState) {
+        val e = expected ?: return
+        expected = null
+        val diff = (0 until 20 * Rules.WIDTH).count { (e.board[it] != 0) != (s.board[it] != 0) }
+        if (diff > 0) { stats.mismatchedPieces++; log.warn("API: board differs from prediction in $diff cells") }
+    }
+
+    companion object {
+        fun commands(path: String): List<String> = path.map {
+            when (it) {
+                'H' -> "HOLD"
+                'c' -> "ROTATE_CW"
+                'w' -> "ROTATE_CCW"
+                'L' -> "SHIFT_LEFT"
+                'R' -> "SHIFT_RIGHT"
+                else -> error("no command for path token $it")
+            }
+        } + "HARD_DROP"
+    }
+}

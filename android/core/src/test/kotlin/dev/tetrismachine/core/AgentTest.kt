@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
  * goldens), pad buttons as accessibility nodes, and taps mapped back to engine commands. Exercises the whole
  * loop: calibration, parsing, policy, gesture planning, and recovery.
  */
-class FakePhone(seed: Long, private val dropTapChance: Double = 0.0) : Device {
+class FakePhone(seed: Long, private val dropTapChance: Double = 0.0, override val liveFrames: Boolean = false) : Device {
     override val gamePackage = "pt.tiago.blocknight"
     var foreground: String? = gamePackage
     var time = 0L
@@ -97,14 +97,19 @@ class FakePhone(seed: Long, private val dropTapChance: Double = 0.0) : Device {
         s.active?.cells()?.forEach { if (it[1] in 0 until 20) cell(it[0], 19 - it[1], s.active!!.type) }
         fun mini(t: PieceType?, x0: Int, y0: Int, size: Int) {
             if (t == null) return
-            t.cells(0).forEach { c -> fill(x0 + c[0] * size, y0 + (1 - c[1]) * size, x0 + (c[0] + 1) * size - 2, y0 + (2 - c[1]) * size - 2, color(t)) }
+            // Like the game, draw the piece's own bounding box (rotation 0 of I, S, Z, T, J, L sits in its top rows).
+            val top = t.cells(0).maxOf { it[1] }; val left = t.cells(0).minOf { it[0] }
+            t.cells(0).forEach { c ->
+                val cx = c[0] - left; val cy = top - c[1]
+                fill(x0 + cx * size, y0 + cy * size, x0 + (cx + 1) * size - 2, y0 + (cy + 1) * size - 2, color(t))
+            }
         }
         mini(s.hold, 862, 440, 31)
         val q = s.config.queue
         mini(q.at(s.nextIndex), 862, 620, 31)
         mini(q.at(s.nextIndex + 1), 870, 720, 27)
         mini(q.at(s.nextIndex + 2), 870, 800, 27)
-        return Frame(w, h, px)
+        return Frame(w, h, px, if (liveFrames) time else Long.MIN_VALUE)
     }
 
     companion object {
@@ -138,6 +143,27 @@ class AgentTest {
         assertEquals(0, s.parseFailures)
         assertEquals(s.lines.toInt(), phone.state.lines, "predicted lines = the game's own count")
         assertTrue(!phone.leftGame)
+    }
+
+    @Test
+    fun liveFramesPlanAheadAndMakeTheSameMoves() {
+        fun run(live: Boolean): Pair<FakePhone, Stats> {
+            val phone = FakePhone(seed = 1, liveFrames = live)
+            val agent = Agent(phone, Policy(model), log)
+            var steps = 0
+            while (agent.stats.pieces < 300 && steps++ < 20000) agent.step()
+            return phone to agent.stats
+        }
+        val (slowPhone, slow) = run(false)
+        val (fastPhone, fast) = run(true)
+        println("live frames: $fast; simulated time ${fastPhone.time} ms vs ${slowPhone.time} ms")
+        assertEquals(300, fast.pieces)
+        assertEquals(0, fast.mismatchedPieces)
+        assertTrue(fast.plannedAhead >= 290, "planned ahead ${fast.plannedAhead}")
+        // Planning ahead must not change any decision: the same seed gives the same game.
+        assertTrue(slowPhone.state.board.contentEquals(fastPhone.state.board))
+        assertEquals(slow.lines, fast.lines)
+        assertTrue(fastPhone.time < slowPhone.time / 2, "batched taps and no screenshot waits")
     }
 
     @Test

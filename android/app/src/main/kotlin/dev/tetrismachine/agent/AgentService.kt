@@ -10,6 +10,7 @@ import android.view.Display
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import dev.tetrismachine.core.Agent
+import dev.tetrismachine.core.ApiAgent
 import dev.tetrismachine.core.Device
 import dev.tetrismachine.core.Frame
 import dev.tetrismachine.core.Node
@@ -24,9 +25,14 @@ import java.util.concurrent.atomic.AtomicReference
  * its own thread; screenshots and gestures are requested from it and awaited with latches.
  */
 class AgentService : AccessibilityService(), Device {
-    override val gamePackage = GAME_PACKAGE
+    /** Either build of the game: the F-Droid one, or the modded one with the agent API (game-mod/). */
+    override val gamePackage get() =
+        if (foregroundPackage() == ApiClient.API_PACKAGE) ApiClient.API_PACKAGE else GAME_PACKAGE
 
     @Volatile private var running = false
+    val isRunning get() = running
+    private var recorder: ScreenRecorder? = null
+    override val liveFrames get() = recorder?.active == true
     private var thread: Thread? = null
     private lateinit var log: AppLog
 
@@ -43,6 +49,7 @@ class AgentService : AccessibilityService(), Device {
     override fun onServiceConnected() {
         log = AppLog(this)
         instance = this
+        recorder = ScreenRecorder(this, log) { if (running) goForeground() }
         registerReceiver(actions, android.content.IntentFilter().apply { addAction(ACTION_STOP); addAction(ACTION_STOP_HOME) },
             RECEIVER_NOT_EXPORTED)
         log.info("service connected")
@@ -68,6 +75,7 @@ class AgentService : AccessibilityService(), Device {
 
     fun stop() {
         running = false
+        recorder?.stop()
         try { stopForeground(STOP_FOREGROUND_REMOVE) } catch (_: Exception) {}
         thread?.interrupt()
         thread = null
@@ -77,7 +85,7 @@ class AgentService : AccessibilityService(), Device {
     private fun action(name: String, code: Int) = android.app.PendingIntent.getBroadcast(this, code,
         android.content.Intent(name).setPackage(packageName), android.app.PendingIntent.FLAG_IMMUTABLE)
 
-    private fun goForeground() {
+    private fun goForeground(recording: Boolean = false) {
         try {
             val nm = getSystemService(android.app.NotificationManager::class.java)
             nm.createNotificationChannel(android.app.NotificationChannel(
@@ -93,7 +101,9 @@ class AgentService : AccessibilityService(), Device {
                 .addAction(android.app.Notification.Action.Builder(null, "Stop and go home", action(ACTION_STOP_HOME, 2)).build())
                 .setOngoing(true)
                 .build()
-            startForeground(NOTIFICATION_ID, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            val type = android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or
+                (if (recording) android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION else 0)
+            startForeground(NOTIFICATION_ID, n, type)
             log.info("running as a foreground service")
         } catch (e: Exception) {
             log.warn("could not run as a foreground service: $e")
@@ -102,7 +112,7 @@ class AgentService : AccessibilityService(), Device {
 
     private fun loop() {
         val model = try {
-            OnnxValueModel(assets.open(MODEL_ASSET).use { it.readBytes() }, threads = 2)
+            OnnxValueModel(assets.open(MODEL_ASSET).use { it.readBytes() }, threads = 4)
         } catch (e: Exception) {
             log.warn("could not load the model: $e"); running = false; return
         }
@@ -110,11 +120,27 @@ class AgentService : AccessibilityService(), Device {
             calibration = Prefs.calibration(this),
             onCalibrated = { Prefs.saveCalibration(this, it) },
             stats = log.loadStats())
+        val api = ApiClient(this, log)
+        val apiAgent = ApiAgent(api, agent.policy, log, agent.stats)
+        if (api.bind()) log.info("the modded game is installed: playing through its API when it is in front")
         log.info("agent started")
         var lastStats = 0L
+        var fgCheckedAt = 0L
+        var apiInFront = false
         try {
             while (running && agent.phase != Agent.Phase.STOPPED) {
-                agent.step()
+                // Through the API while the modded game is in play and in front; otherwise through the screen
+                // (which also handles the result sheet, pauses and menus, for either build). The foreground
+                // check is slow and can blink to null during animations, so it runs once a second, and a null
+                // keeps the last answer.
+                if (now() - fgCheckedAt > 1000) {
+                    fgCheckedAt = now()
+                    val f0 = now()
+                    foregroundPackage()?.let { apiInFront = it == ApiClient.API_PACKAGE }
+                    if (now() - f0 > 50) log.info("foreground check took ${now() - f0} ms")
+                }
+                val viaApi = api.connected && apiInFront && api.peek()?.phase == "PLAYING" && apiAgent.step()
+                if (!viaApi) agent.step()
                 if (now() - lastStats > 30_000) {
                     log.saveStats(agent.stats, agent.phase.name)
                     val rt = Runtime.getRuntime()
@@ -126,6 +152,7 @@ class AgentService : AccessibilityService(), Device {
         } catch (e: Throwable) {
             log.warn("agent crashed: ${e.stackTraceToString()}")
         } finally {
+            api.unbind()
             log.saveStats(agent.stats, agent.phase.name)
             model.close()
             log.info("agent stopped (${agent.phase})")
@@ -162,7 +189,15 @@ class AgentService : AccessibilityService(), Device {
     /** One pixel buffer, reused for every frame: the agent finishes with a frame before it asks for the next. */
     private var pixels = IntArray(0)
 
+    /** Called with the screen-recording consent result (from MainActivity). */
+    fun startRecording(resultCode: Int, data: android.content.Intent) {
+        if (!running) { log.warn("switch Run on before allowing screen recording"); return }
+        goForeground(recording = true)  // Android 14: be a mediaProjection foreground service first
+        try { recorder?.start(resultCode, data) } catch (e: Exception) { log.warn("screen recording failed: $e"); goForeground() }
+    }
+
     override fun screenshot(): Frame? {
+        recorder?.takeIf { it.active }?.let { return it.latest() }
         val result = AtomicReference<Frame?>(null)
         val done = CountDownLatch(1)
         takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
@@ -215,7 +250,28 @@ class AgentService : AccessibilityService(), Device {
     }
 
     override fun sleep(ms: Long) = Thread.sleep(ms)
-    override fun now(): Long = SystemClock.elapsedRealtime()
+    override fun now(): Long = SystemClock.uptimeMillis()  // the clock screen-recording frames are stamped with
+
+    /** All taps as one gesture: stroke i starts at i * (tap + gap). Split if longer than the system allows. */
+    override fun tapSequence(points: List<Pair<Int, Int>>, tapMs: Long, gapMs: Long): Boolean {
+        for (chunk in points.chunked(GestureDescription.getMaxStrokeCount())) {
+            val b = GestureDescription.Builder()
+            chunk.forEachIndexed { i, (x, y) ->
+                val path = Path().apply { moveTo(x.toFloat(), y.toFloat()) }
+                b.addStroke(GestureDescription.StrokeDescription(path, i * (tapMs + gapMs), tapMs))
+            }
+            val ok = AtomicReference(false)
+            val done = CountDownLatch(1)
+            val dispatched = dispatchGesture(b.build(), object : GestureResultCallback() {
+                override fun onCompleted(g: GestureDescription?) { ok.set(true); done.countDown() }
+                override fun onCancelled(g: GestureDescription?) { done.countDown() }
+            }, null)
+            if (!dispatched) return false
+            done.await(chunk.size * (tapMs + gapMs) + 1000, TimeUnit.MILLISECONDS)
+            if (!ok.get()) return false
+        }
+        return true
+    }
 
     companion object {
         const val GAME_PACKAGE = "pt.tiago.blocknight"

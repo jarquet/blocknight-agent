@@ -10,9 +10,19 @@ interface Device {
     fun screenshot(): Frame?
     /** Tap and wait until the gesture has been dispatched; false if it was cancelled. */
     fun tap(x: Int, y: Int, durationMs: Long): Boolean
+    /** Tap several points in order as one gesture: [tapMs] down, [gapMs] up between taps. False if cancelled. */
+    fun tapSequence(points: List<Pair<Int, Int>>, tapMs: Long, gapMs: Long): Boolean {
+        for ((x, y) in points) { if (!tap(x, y, tapMs)) return false; sleep(gapMs) }
+        return true
+    }
+    /** True when [screenshot] is a live stream (screen recording): no rate limit, fresh frames every ~16 ms. */
+    val liveFrames: Boolean get() = false
     fun sleep(ms: Long)
     fun now(): Long
 }
+
+/** Frames this soon after a gesture may predate it (input is read on the next tick, drawn on the one after). */
+const val FRAME_SETTLE_MS = 40L
 
 interface AgentLog {
     fun info(msg: String)
@@ -32,6 +42,7 @@ data class Stats(
     var decisionMs: Long = 0,    // total time spent parsing + choosing
     var bestLinesBetweenClears: Long = 0,
     var linesSinceClear: Long = 0,
+    var plannedAhead: Long = 0,  // moves worked out before the piece appeared
 )
 
 /**
@@ -40,19 +51,26 @@ data class Stats(
  */
 class Agent(
     private val device: Device,
-    private val policy: Policy,
+    val policy: Policy,
     private val log: AgentLog,
     var calibration: Calibration? = null,
     private val onCalibrated: (Calibration) -> Unit = {},
     val stats: Stats = Stats(),
     private val tapMs: Long = 50,
     private val gapMs: Long = 50,
+    /** Tap timing within one batched gesture when frames are live. Game ticks are 16.7 ms. */
+    private val fastTapMs: Long = 30,
+    private val fastGapMs: Long = 30,
 ) {
     enum class Phase { PLAYING, PIECE_LANDING, GAME_OVER, MENU, PAUSED, AWAY, UNKNOWN, STOPPED }
 
     var phase = Phase.UNKNOWN
         private set
     private var expected: Rules.State? = null      // predicted state after the last placement
+    private var ahead: Policy.Choice? = null        // the move for [expected], worked out while the piece fell
+    private var boardBeforeDrop: IntArray? = null   // to spot frames from before the last drop took effect
+    private var actedAt = Long.MIN_VALUE / 2
+    private var lastKeys = ""            // device.now() when the last gesture finished
     private var backoffMs = 250L
     private var parseRetries = 0
     private var calibrationFailures = 0
@@ -151,42 +169,67 @@ class Agent(
         }
         if (buttons == null) buttons = Buttons.fromNodes(nodes, frame.width, frame.height)
 
+        // A frame from before the last drop took effect shows the old piece again: skip it.
+        // After a second with no change, stop waiting for one (a missed drop leaves the screen as it was).
+        val waited = device.now() - actedAt > 1000
+        if (!waited && frame.timeMs != Long.MIN_VALUE && frame.timeMs < actedAt + FRAME_SETTLE_MS) { device.sleep(4); return }
         val obs = BoardParser.parse(frame, cal, expected?.active?.type)
+        val before = boardBeforeDrop
+        if (before != null && !waited) {
+            if (obs.board.contentEquals(before)) { device.sleep(4); return }
+            boardBeforeDrop = null
+        }
         val queue = obs.queue()
         if (obs.active == null || queue == null || obs.unknownCells > 0) {
             // Between pieces (ARE), the countdown digit, or an animation: look again shortly.
             parseRetries++
-            if (parseRetries == 10) {
+            val limit = if (device.liveFrames) 60 else 10
+            if (parseRetries == limit) {
                 stats.parseFailures++
                 log.warn("no parse after $parseRetries tries: active=${obs.active} next=${obs.next} unknown=${obs.unknownCells}")
                 expected = null
+                ahead = null
             }
-            device.sleep(if (parseRetries < 10) 60 else 500)
+            device.sleep(if (parseRetries < limit) (if (device.liveFrames) 8 else 60) else 500)
             return
         }
         parseRetries = 0
+        val planned = ahead.takeIf { matchesPrediction(obs) }
+        ahead = null
         checkPrediction(obs)
 
         val state = Rules.observed(Rules.Config(queue = ObservedQueue(queue)), obs.board, obs.active, obs.hold)
-        val choice = policy.choose(state) ?: run { device.sleep(200); return }
+        // A move planned ahead was scored on the same board, piece, hold and next piece. Replay it on the
+        // observed state so the result carries the queue as seen now (one more preview than the plan had).
+        val replayed = planned?.let { p ->
+            Placements.afterstates(state).firstOrNull { it.placement.path == p.afterstate.placement.path }
+                ?.let { Policy.Choice(it, p.q, p.candidates) }
+        }
+        val choice = replayed ?: policy.choose(state) ?: run { device.sleep(200); return }
+        if (replayed != null) stats.plannedAhead++
         stats.decisionMs += device.now() - t0
         val keys = GesturePlanner.keys(choice.afterstate.placement.path)
 
         // Confirm the game is still in front right before acting: a late Drop tap on the result sheet would
-        // press "Free play" (rules-spec §13).
+        // press "Free play" (rules-spec §13). A hold can end the run (block-out), so it goes on its own first.
         if (ScreenClassifier.classify(device.nodes()) != Screen.PLAYING) return
         phase = Phase.PIECE_LANDING
         val b = buttons!!
-        for ((i, k) in keys.withIndex()) {
-            if (k == Key.DROP && i > 0 && ScreenClassifier.classify(device.nodes()) != Screen.PLAYING) return
-            val (x, y) = b[k]
-            if (!device.tap(x, y, tapMs)) {
-                log.warn("tap $k cancelled")
+        val batches = if (keys.first() == Key.HOLD && keys.size > 1) listOf(keys.take(1), keys.drop(1)) else listOf(keys)
+        val boardNow = obs.board.copyOf()
+        for ((i, batch) in batches.withIndex()) {
+            if (i > 0 && ScreenClassifier.classify(device.nodes()) != Screen.PLAYING) return
+            // One tap per gesture: multi-stroke gestures lost taps on the S22.
+            val (down, up) = if (device.liveFrames) fastTapMs to fastGapMs else tapMs to gapMs
+            val ok = batch.all { k -> val (x, y) = b[k]; device.tap(x, y, down).also { device.sleep(up) } }
+            if (!ok) {
+                log.warn("taps $batch cancelled")
                 expected = null
                 return
             }
-            device.sleep(gapMs)
         }
+        actedAt = device.now()
+        lastKeys = keys.joinToString("") { it.name.take(2) }
         val a = choice.afterstate
         stats.pieces++
         stats.lines += a.linesCleared
@@ -196,8 +239,26 @@ class Agent(
             endEpisode()
         }
         expected = a.state
+        boardBeforeDrop = boardNow
         phase = Phase.PLAYING
-        device.sleep(if (a.linesCleared > 0) 400 else 150)  // ARE: 6 ticks, +15 with a line clear
+        if (device.liveFrames) {
+            // Work out the next move during the spawn delay; it is used if the next frame matches the prediction.
+            ahead = a.state.takeIf { it.active != null && !a.toppedOut }?.let { policy.choose(it) }
+        } else {
+            device.sleep(if (a.linesCleared > 0) 400 else 150)  // ARE: 6 ticks, +15 with a line clear
+        }
+    }
+
+    /** The frame shows exactly the predicted board, piece, hold and next piece. */
+    private fun matchesPrediction(obs: Observation): Boolean {
+        val e = expected ?: return false
+        val act = obs.active ?: return false
+        val ea = e.active ?: return false
+        if (act.type != ea.type || act.rot != ea.rot || act.x != ea.x || act.y < ea.y - 2 || act.y > ea.y) return false
+        if (obs.hold != e.hold) return false
+        if (obs.next.firstOrNull() != e.config.queue.at(e.nextIndex)) return false
+        for (i in 0 until 20 * Rules.WIDTH) if ((e.board[i] != 0) != (obs.board[i] != 0)) return false
+        return true
     }
 
     /** Compare what we see with what we predicted after the last placement (input or parse errors). */
@@ -208,7 +269,7 @@ class Agent(
         for (i in 0 until 20 * Rules.WIDTH) if ((e.board[i] != 0) != (obs.board[i] != 0)) diff++
         if (diff > 0) {
             stats.mismatchedPieces++
-            log.warn("board differs from prediction in $diff cells")
+            log.warn("board differs from prediction in $diff cells (after keys $lastKeys)")
         }
     }
 }

@@ -4,7 +4,8 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /** A screenshot as packed ARGB pixels (Android Bitmap.getPixels layout). */
-class Frame(val width: Int, val height: Int, val argb: IntArray) {
+/** One screen image; [timeMs] is when it was drawn, on the Device.now() clock, or Long.MIN_VALUE if unknown. */
+class Frame(val width: Int, val height: Int, val argb: IntArray, val timeMs: Long = Long.MIN_VALUE) {
     fun rgb(x: Int, y: Int): Int = argb[y * width + x]
 }
 

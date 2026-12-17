@@ -11,11 +11,18 @@
          process a few seconds after the user leaves the agent's own screen, and the agent stops. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- Fast mode: live frames from screen recording (with the person's consent each time). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- The modded game's agent API (game-mod/): a signature permission, granted because both are built with
+         the same key. -->
+    <uses-permission android:name="pt.tiago.blocknight.permission.AGENT_API" />
 
     <!-- Needed on Android 11+ to see and launch the game for the watchdog. -->
     <queries>
         <package android:name="pt.tiago.blocknight" />
+        <package android:name="pt.tiago.blocknight.api" />
     </queries>
 
     <application
@@ -35,7 +42,7 @@
         <service
             android:name=".AgentService"
             android:exported="true"
-            android:foregroundServiceType="specialUse"
+            android:foregroundServiceType="specialUse|mediaProjection"
             android:label="@string/service_name"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>

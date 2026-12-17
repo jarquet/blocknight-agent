@@ -19,3 +19,6 @@ android/build/
 android/app/build/
 android/local.properties
 *.apk
+
+# Block Night checkout for the optional agent-API build (game-mod/README.md)
+game-mod/upstream/
