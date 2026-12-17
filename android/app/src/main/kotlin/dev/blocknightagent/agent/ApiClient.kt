@@ -1,4 +1,4 @@
-package dev.tetrismachine.agent
+package dev.blocknightagent.agent
 
 import android.content.ComponentName
 import android.content.Context
@@ -10,10 +10,10 @@ import android.os.HandlerThread
 import android.os.IBinder
 import android.os.Message
 import android.os.Messenger
-import dev.tetrismachine.core.ApiState
-import dev.tetrismachine.core.GameApi
-import dev.tetrismachine.core.PieceType
-import dev.tetrismachine.core.Rules
+import dev.blocknightagent.core.ApiState
+import dev.blocknightagent.core.GameApi
+import dev.blocknightagent.core.PieceType
+import dev.blocknightagent.core.Rules
 
 /**
  * Client for the modded game's agent API (game-mod/): binds to its AgentApiService, receives a state each

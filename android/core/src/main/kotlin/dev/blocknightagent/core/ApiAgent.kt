@@ -1,4 +1,4 @@
-package dev.tetrismachine.core
+package dev.blocknightagent.core
 
 /** The game's state as the modded game's agent API reports it (game-mod/README.md). */
 data class ApiState(

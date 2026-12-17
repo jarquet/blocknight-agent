@@ -1,4 +1,4 @@
-package dev.tetrismachine.agent
+package dev.blocknightagent.agent
 
 import android.app.Activity
 import android.content.Intent

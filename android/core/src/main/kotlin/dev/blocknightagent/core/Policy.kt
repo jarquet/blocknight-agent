@@ -1,4 +1,4 @@
-package dev.tetrismachine.core
+package dev.blocknightagent.core
 
 import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment

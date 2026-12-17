@@ -29,6 +29,6 @@ Logs and stats:
 
 ```sh
 adb logcat -s BlockNightAgent
-adb shell run-as dev.tetrismachine.agent cat files/stats.json
-adb shell run-as dev.tetrismachine.agent cat files/logs/agent.log
+adb shell run-as dev.blocknightagent.agent cat files/stats.json
+adb shell run-as dev.blocknightagent.agent cat files/logs/agent.log
 ```

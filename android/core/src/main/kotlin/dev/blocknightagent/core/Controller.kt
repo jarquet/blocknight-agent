@@ -1,4 +1,4 @@
-package dev.tetrismachine.core
+package dev.blocknightagent.core
 
 import kotlin.math.roundToInt
 

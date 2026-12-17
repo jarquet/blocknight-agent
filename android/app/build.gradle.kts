@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "dev.tetrismachine.agent"
+    namespace = "dev.blocknightagent.agent"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "dev.tetrismachine.agent"
+        applicationId = "dev.blocknightagent.agent"
         minSdk = 30        // AccessibilityService.takeScreenshot
         targetSdk = 36
         versionCode = 1

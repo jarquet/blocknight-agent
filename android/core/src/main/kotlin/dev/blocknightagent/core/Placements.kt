@@ -1,7 +1,7 @@
-package dev.tetrismachine.core
+package dev.blocknightagent.core
 
-import dev.tetrismachine.core.Rules.Piece
-import dev.tetrismachine.core.Rules.State
+import dev.blocknightagent.core.Rules.Piece
+import dev.blocknightagent.core.Rules.State
 
 /**
  * The agent's action set: optional hold, then 0–2 rotations at the spawn height, then shifts, then a hard

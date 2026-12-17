@@ -1,4 +1,4 @@
-package dev.tetrismachine.agent
+package dev.blocknightagent.agent
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
@@ -9,13 +9,13 @@ import android.os.SystemClock
 import android.view.Display
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
-import dev.tetrismachine.core.Agent
-import dev.tetrismachine.core.ApiAgent
-import dev.tetrismachine.core.Device
-import dev.tetrismachine.core.Frame
-import dev.tetrismachine.core.Node
-import dev.tetrismachine.core.OnnxValueModel
-import dev.tetrismachine.core.Policy
+import dev.blocknightagent.core.Agent
+import dev.blocknightagent.core.ApiAgent
+import dev.blocknightagent.core.Device
+import dev.blocknightagent.core.Frame
+import dev.blocknightagent.core.Node
+import dev.blocknightagent.core.OnnxValueModel
+import dev.blocknightagent.core.Policy
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
@@ -277,8 +277,8 @@ class AgentService : AccessibilityService(), Device {
         const val GAME_PACKAGE = "pt.tiago.blocknight"
         const val MODEL_ASSET = "value_v1.onnx"
         private const val CHANNEL = "agent"
-        const val ACTION_STOP = "dev.tetrismachine.agent.STOP"
-        const val ACTION_STOP_HOME = "dev.tetrismachine.agent.STOP_HOME"
+        const val ACTION_STOP = "dev.blocknightagent.agent.STOP"
+        const val ACTION_STOP_HOME = "dev.blocknightagent.agent.STOP_HOME"
         private const val NOTIFICATION_ID = 1
         @Volatile var instance: AgentService? = null
     }

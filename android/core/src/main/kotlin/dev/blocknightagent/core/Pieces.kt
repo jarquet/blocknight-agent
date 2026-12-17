@@ -1,4 +1,4 @@
-package dev.tetrismachine.core
+package dev.blocknightagent.core
 
 /**
  * Tetromino shapes, SRS kicks and spawn positions (docs/rules-spec.md §2–3).

@@ -1,4 +1,4 @@
-package dev.tetrismachine.agent
+package dev.blocknightagent.agent
 
 import android.content.Context
 import android.content.Intent
@@ -12,7 +12,7 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.SystemClock
 import android.view.WindowManager
-import dev.tetrismachine.core.Frame
+import dev.blocknightagent.core.Frame
 import java.nio.ByteOrder
 
 /**

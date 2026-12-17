@@ -1,10 +1,10 @@
-package dev.tetrismachine.agent
+package dev.blocknightagent.agent
 
 import android.content.Context
 import android.util.Log
-import dev.tetrismachine.core.AgentLog
-import dev.tetrismachine.core.Calibration
-import dev.tetrismachine.core.Stats
+import dev.blocknightagent.core.AgentLog
+import dev.blocknightagent.core.Calibration
+import dev.blocknightagent.core.Stats
 import org.json.JSONObject
 import java.io.File
 import java.text.SimpleDateFormat
@@ -13,7 +13,7 @@ import java.util.Locale
 
 /**
  * Local logging: rotating text logs (files/logs/agent.log, then .1 .. .4, 1 MB each) and a stats file
- * (files/stats.json). Read them with `adb shell run-as dev.tetrismachine.agent cat files/stats.json`.
+ * (files/stats.json). Read them with `adb shell run-as dev.blocknightagent.agent cat files/stats.json`.
  */
 class AppLog(context: Context) : AgentLog {
     private val dir = File(context.filesDir, "logs").apply { mkdirs() }

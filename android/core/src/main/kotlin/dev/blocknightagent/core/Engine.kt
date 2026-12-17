@@ -1,4 +1,4 @@
-package dev.tetrismachine.core
+package dev.blocknightagent.core
 
 /**
  * Step-mode rules engine: a port of the parts of `sim/reference/engine.py` that placement-level play

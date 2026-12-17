@@ -1,4 +1,4 @@
-package dev.tetrismachine.core
+package dev.blocknightagent.core
 
 /** Where pieces come from: index 0 is the first piece of the game (or of the observed window). */
 fun interface PieceQueue {

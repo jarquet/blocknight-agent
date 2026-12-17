@@ -1,4 +1,4 @@
-package dev.tetrismachine.core
+package dev.blocknightagent.core
 
 /** What the agent needs from the phone. The app implements it with an AccessibilityService. */
 interface Device {

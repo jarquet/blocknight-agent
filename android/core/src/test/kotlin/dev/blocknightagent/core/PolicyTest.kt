@@ -1,8 +1,8 @@
-package dev.tetrismachine.core
+package dev.blocknightagent.core
 
-import dev.tetrismachine.core.EngineVectorTest.Companion.ROOT
-import dev.tetrismachine.core.EngineVectorTest.Companion.parseBoard
-import dev.tetrismachine.core.EngineVectorTest.Companion.pieceOf
+import dev.blocknightagent.core.EngineVectorTest.Companion.ROOT
+import dev.blocknightagent.core.EngineVectorTest.Companion.parseBoard
+import dev.blocknightagent.core.EngineVectorTest.Companion.pieceOf
 import org.json.JSONObject
 import java.io.File
 import kotlin.math.abs
