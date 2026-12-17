@@ -1,7 +1,7 @@
 """Hand-crafted afterstate features for the linear baseline (batched, torch).
 
 Computed on the visible 10x20 field plus anything stacked above it. Features follow the classic
-Tetris-evaluation literature (Dellacherie, Thiery & Scherrer's BCTS set):
+falling-block evaluation literature (Dellacherie, Thiery & Scherrer's BCTS set):
 
     0 landing_height   height of the placed piece (mean of its cell rows, 1-based)
     1 eroded_cells     rows cleared x cells of the placed piece in those rows

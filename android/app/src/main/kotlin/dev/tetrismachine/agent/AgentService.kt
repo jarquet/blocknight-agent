@@ -94,7 +94,7 @@ class AgentService : AccessibilityService(), Device {
                 android.content.Intent(this, MainActivity::class.java), android.app.PendingIntent.FLAG_IMMUTABLE)
             val n = android.app.Notification.Builder(this, CHANNEL)
                 .setSmallIcon(android.R.drawable.ic_media_play)
-                .setContentTitle("Tetris Agent is playing")
+                .setContentTitle("Block Night Agent is playing")
                 .setContentText("Leave the game any time: the agent waits until you come back.")
                 .setContentIntent(open)
                 .addAction(android.app.Notification.Action.Builder(null, "Stop", action(ACTION_STOP, 1)).build())

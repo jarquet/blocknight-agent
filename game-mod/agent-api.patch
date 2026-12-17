@@ -7,7 +7,7 @@ index cbdc6fe..bf9495e 100644
      compileSdk { version = release(37) { minorApiLevel = 1 } }
      defaultConfig {
 -        applicationId = "pt.tiago.blocknight"
-+        applicationId = "pt.tiago.blocknight.api"  // tetris_machine mod: installs beside the F-Droid build
++        applicationId = "pt.tiago.blocknight.api"  // blocknight-agent mod: installs beside the F-Droid build
          minSdk = 26
          targetSdk = 36
          versionCode = 13
@@ -19,7 +19,7 @@ index e6eb8d1..7e0885f 100644
  <?xml version="1.0" encoding="utf-8"?>
  <manifest xmlns:android="http://schemas.android.com/apk/res/android">
          <uses-permission android:name="android.permission.VIBRATE" />
-+    <!-- tetris_machine agent API: only apps signed with the same key may bind. -->
++    <!-- blocknight-agent API: only apps signed with the same key may bind. -->
 +    <permission android:name="pt.tiago.blocknight.permission.AGENT_API" android:protectionLevel="signature" />
      <application android:name=".App" android:allowBackup="false"
          android:fullBackupContent="false" android:dataExtractionRules="@xml/data_extraction_rules"
@@ -56,7 +56,7 @@ index 0000000..f5f822b
 +import java.lang.ref.WeakReference
 +
 +/**
-+ * Agent API (tetris_machine mod, not part of upstream Block Night).
++ * Agent API (blocknight-agent mod, not part of upstream Block Night).
 + *
 + * A bound service, protected by a signature permission, through which an agent app on the same phone gets
 + * the running game's state each time a piece spawns or the game's phase changes, and sends commands. The
@@ -148,7 +148,7 @@ index ba9f8fa..8fa12d7 100644
  
      enum class Phase { PLAYING, PAUSED, COUNTDOWN, RESULT }
  
-+    init { pt.tiago.blocknight.agentapi.AgentApiService.attach(this) }  // tetris_machine agent API
++    init { pt.tiago.blocknight.agentapi.AgentApiService.attach(this) }  // blocknight-agent API
 +
      /** Queues [command] for the next tick. Returns false when the match is not running (countdown, pause, result). */
      fun command(command: Command): Boolean {
@@ -157,7 +157,7 @@ index ba9f8fa..8fa12d7 100644
              }
              else -> Unit
          }
-+        pt.tiago.blocknight.agentapi.AgentApiService.afterFrame(this)  // tetris_machine agent API
++        pt.tiago.blocknight.agentapi.AgentApiService.afterFrame(this)  // blocknight-agent API
          return drain()
      }
  

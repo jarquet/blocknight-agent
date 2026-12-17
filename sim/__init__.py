@@ -1,1 +1,1 @@
-"""Tetris simulators: `reference` (pure Python, source of truth) and `vectorized` (batched GPU)."""
+"""Block Night simulators: `reference` (pure Python, source of truth) and `vectorized` (batched GPU)."""

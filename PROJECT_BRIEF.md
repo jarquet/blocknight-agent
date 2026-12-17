@@ -1,8 +1,8 @@
-# Project Brief: Offline Tetris Agent on an Old Phone
+# Project Brief: Offline Game-Playing Agent on an Old Phone
 
 ## One-line summary
 
-Train a Tetris-playing agent on two NVIDIA DGX Sparks. Deploy it to an old Samsung Galaxy S22, where it plays an **unmodified, off-the-shelf open-source Tetris clone from F-Droid**, fully offline, unattended, indefinitely.
+Train a game-playing agent on two NVIDIA DGX Sparks. Deploy it to an old Samsung Galaxy S22, where it plays an **unmodified, off-the-shelf open-source falling-block game from F-Droid**, fully offline, unattended, indefinitely.
 
 The phone is not controlled by the Sparks and is not networked to anything at runtime. Everything the agent needs (screen reading, decision-making, touch input) runs on the phone.
 
@@ -54,7 +54,7 @@ The phone is not controlled by the Sparks and is not networked to anything at ru
 │                                   │                             │
 │                          ONNX Runtime: score afterstates        │
 │                                   │                             │
-│                 gesture controller ─► F-Droid Tetris clone      │
+│                 gesture controller ─► F-Droid block game        │
 │   state machine (playing / game over / menu / unknown)          │
 │   watchdog · local stats + logs                                 │
 └─────────────────────────────────────────────────────────────────┘
@@ -217,7 +217,7 @@ Manifest constraint: **no `INTERNET` permission.** This enforces "offline" at th
 ## Suggested repo layout
 
 ```
-tetris-agent/
+blocknight-agent/
 ├── PROJECT_BRIEF.md          # this file
 ├── README.md
 ├── docs/

@@ -1,6 +1,6 @@
-# tetris_machine
+# blocknight-agent
 
-A Tetris-playing agent that runs entirely on an Android phone. It was trained on two NVIDIA DGX Sparks and
+A game-playing agent that runs entirely on an Android phone. It was trained on two NVIDIA DGX Sparks and
 deployed to an offline Samsung Galaxy S22, where it plays an unmodified open-source falling-block game,
 [Block Night](docs/decisions/0001-game-choice.md) (MIT), by reading the screen and tapping the on-screen
 buttons through an Android AccessibilityService. The phone has no network connection while it plays, and

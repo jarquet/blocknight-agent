@@ -4,5 +4,5 @@ pluginManagement {
 dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
-rootProject.name = "tetris-agent"
+rootProject.name = "blocknight-agent"
 include(":core", ":app")

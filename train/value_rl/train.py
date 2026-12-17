@@ -12,7 +12,7 @@ That one forward pass serves two purposes:
   network regresses on them. The target network tracks the online one by Polyak averaging
   (target_tau per update), or by a hard copy every `target_sync` updates when target_tau is 0.
 
-Fitted TD on Tetris is noisy: a policy can be strong at one checkpoint and weaker a few thousand steps
+Fitted TD on this game is noisy: a policy can be strong at one checkpoint and weaker a few thousand steps
 later. So every `val_every` steps the trainer plays `val_games` validation games at the hardest misplay
 level and keeps the best network as best.pt. Validation seeds are drawn from the training seed stream's
 own generator, never from the evaluation seeds (asserted).

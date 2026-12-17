@@ -66,7 +66,7 @@ class AppLog(context: Context) : AgentLog {
     fun statsText(): String = try { statsFile.readText() } catch (_: Exception) { "no stats yet" }
 
     companion object {
-        const val TAG = "TetrisAgent"
+        const val TAG = "BlockNightAgent"
         private const val MAX_BYTES = 1_000_000L
         private const val KEEP = 5
     }

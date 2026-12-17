@@ -21,14 +21,14 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 On the phone:
 
 1. Block Night: Settings → Controls → **Buttons**. Free play → Zen, speed 1.
-2. Settings → Accessibility → Installed apps → **Tetris Agent** → on.
-3. Open Tetris Agent, switch **Run** on, then start a new Zen game. The agent calibrates on the empty
+2. Settings → Accessibility → Installed apps → **Block Night Agent** → on.
+3. Open Block Night Agent, switch **Run** on, then start a new Zen game. The agent calibrates on the empty
    board, then plays.
 
 Logs and stats:
 
 ```sh
-adb logcat -s TetrisAgent
+adb logcat -s BlockNightAgent
 adb shell run-as dev.tetrismachine.agent cat files/stats.json
 adb shell run-as dev.tetrismachine.agent cat files/logs/agent.log
 ```

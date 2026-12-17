@@ -50,7 +50,7 @@ class ScreenRecorder(private val context: Context, private val log: AppLog, priv
         val w = bounds.width(); val h = bounds.height()
         val r = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 3)
         r.setOnImageAvailableListener({ arrivedAt = SystemClock.uptimeMillis() }, handler)
-        display = p.createVirtualDisplay("tetris-agent", w, h, context.resources.displayMetrics.densityDpi,
+        display = p.createVirtualDisplay("blocknight-agent", w, h, context.resources.displayMetrics.densityDpi,
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, r.surface, null, handler)
         projection = p
         reader = r

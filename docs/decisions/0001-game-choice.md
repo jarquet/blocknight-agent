@@ -5,7 +5,7 @@
 
 ## Context
 
-The brief (Phase 0) asks us to pick an unmodified F-Droid Tetris clone that the agent will play through the screen, forever, offline. Candidates were BlockDrop and Block Night (Blockinger was pre-excluded as unmaintained). Both sources were read at the versions F-Droid currently ships.
+The brief (Phase 0) asks us to pick an unmodified F-Droid falling-block game that the agent will play through the screen, forever, offline. Candidates were BlockDrop and Block Night (Blockinger was pre-excluded as unmaintained). Both sources were read at the versions F-Droid currently ships.
 
 | | BlockDrop | Block Night |
 |---|---|---|
@@ -45,7 +45,7 @@ Fallback: **BlockDrop 1.0.82** with "Speed per Level" = 0, if Block Night fails 
 - **Zen removes the riskiest unattended path.** A normal Zen top-out never shows a game-over screen, so the restart flow is reduced to one rare case (a hold swap into a blocked spawn), which the agent can avoid by not holding near the top. A top-out shows up as a `ZenCleared` event: the bottom 10 rows vanish. We count those as "deaths" for metrics.
 - **Three previews** allow deeper lookahead than the brief's one-ply baseline, if we want it later.
 - **No network permission** fits the offline goal.
-- Standard SRS and a standard 7-bag mean the learned policy transfers to "normal" Tetris knowledge. BlockDrop's custom rotation offsets would need extra parity work.
+- Standard SRS and a standard 7-bag mean the learned policy plays by the same rules as most modern falling-block games. BlockDrop's custom rotation offsets would need extra parity work.
 
 ## Consequences
 

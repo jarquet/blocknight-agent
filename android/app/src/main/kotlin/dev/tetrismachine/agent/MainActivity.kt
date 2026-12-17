@@ -24,10 +24,10 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad, pad, pad) }
 
         root.addView(TextView(this).apply {
-            text = "1. Enable \"Tetris Agent\" under Accessibility.\n" +
+            text = "1. Enable \"Block Night Agent\" under Accessibility.\n" +
                 "2. In Block Night: Settings → Controls → Buttons; Free play → Zen.\n" +
                 "3. Switch Run on, then start a Zen game.\n\n" +
-                "To stop: tap Stop on the \"Tetris Agent is playing\" notification, or switch Run off here. " +
+                "To stop: tap Stop on the \"Block Night Agent is playing\" notification, or switch Run off here. " +
                 "You can also just leave the game, or pause it: the agent waits and never brings the game back by itself."
         })
         root.addView(Button(this).apply {
@@ -40,7 +40,7 @@ class MainActivity : Activity() {
             isChecked = Prefs.runEnabled(this@MainActivity)
             setOnCheckedChangeListener { _, on ->
                 if (on && AgentService.instance == null) android.widget.Toast.makeText(this@MainActivity,
-                    "Turn on the Tetris Agent accessibility service too", android.widget.Toast.LENGTH_LONG).show()
+                    "Turn on the Block Night Agent accessibility service too", android.widget.Toast.LENGTH_LONG).show()
                 Prefs.setRunEnabled(this@MainActivity, on)
                 AgentService.instance?.let { if (on) it.start() else it.stop() }
                 refresh()
@@ -75,7 +75,7 @@ class MainActivity : Activity() {
         val service = AgentService.instance
         val msg = when {
             resultCode != RESULT_OK || data == null -> "Screen recording was not allowed"
-            service == null -> "Turn on the Tetris Agent accessibility service first"
+            service == null -> "Turn on the Block Night Agent accessibility service first"
             !service.isRunning -> "Switch Run on first"
             else -> { service.startRecording(resultCode, data); if (service.liveFrames) "Fast mode is on" else "Fast mode could not start" }
         }
