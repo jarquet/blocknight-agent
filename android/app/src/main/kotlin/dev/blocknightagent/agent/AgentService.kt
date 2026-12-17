@@ -33,7 +33,7 @@ class AgentService : AccessibilityService(), Device {
     val isRunning get() = running
     private var recorder: ScreenRecorder? = null
     override val liveFrames get() = recorder?.active == true
-    private var thread: Thread? = null
+    @Volatile private var thread: Thread? = null
     private lateinit var log: AppLog
 
     /** The notification's buttons. */
@@ -127,6 +127,7 @@ class AgentService : AccessibilityService(), Device {
         var lastStats = 0L
         var fgCheckedAt = 0L
         var apiInFront = false
+        var stepErrors = 0
         try {
             while (running && agent.phase != Agent.Phase.STOPPED) {
                 // Through the API while the modded game is in play and in front; otherwise through the screen
@@ -139,8 +140,18 @@ class AgentService : AccessibilityService(), Device {
                     foregroundPackage()?.let { apiInFront = it == ApiClient.API_PACKAGE }
                     if (now() - f0 > 50) log.info("foreground check took ${now() - f0} ms")
                 }
-                val viaApi = api.connected && apiInFront && api.peek()?.phase == "PLAYING" && apiAgent.step()
-                if (!viaApi) agent.step()
+                // One bad frame must not end the session: log it, look again, and give up only on a streak.
+                try {
+                    val viaApi = api.connected && apiInFront && api.peek()?.phase == "PLAYING" && apiAgent.step()
+                    if (!viaApi) agent.step()
+                    stepErrors = 0
+                } catch (e: InterruptedException) {
+                    throw e
+                } catch (e: Exception) {
+                    if (++stepErrors >= MAX_STEP_ERRORS) throw e
+                    log.warn("step failed ($stepErrors in a row), retrying: ${e.stackTraceToString()}")
+                    sleep(200)
+                }
                 if (now() - lastStats > 30_000) {
                     log.saveStats(agent.stats, agent.phase.name)
                     val rt = Runtime.getRuntime()
@@ -156,6 +167,14 @@ class AgentService : AccessibilityService(), Device {
             log.saveStats(agent.stats, agent.phase.name)
             model.close()
             log.info("agent stopped (${agent.phase})")
+            // Only this thread's own exit resets the service: a stale "running" flag would make start() (the Run
+            // switch, a reconnect) a no-op while nothing plays. A newer thread may already have replaced this one.
+            if (thread === Thread.currentThread()) {
+                running = false
+                recorder?.stop()
+                try { stopForeground(STOP_FOREGROUND_REMOVE) } catch (_: Exception) {}
+                thread = null
+            }
         }
     }
 
@@ -280,6 +299,7 @@ class AgentService : AccessibilityService(), Device {
         const val ACTION_STOP = "dev.blocknightagent.agent.STOP"
         const val ACTION_STOP_HOME = "dev.blocknightagent.agent.STOP_HOME"
         private const val NOTIFICATION_ID = 1
+        private const val MAX_STEP_ERRORS = 5
         @Volatile var instance: AgentService? = null
     }
 }

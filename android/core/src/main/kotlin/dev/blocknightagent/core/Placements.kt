@@ -57,6 +57,9 @@ object Placements {
                 }
             }
             for (c in columns) {
+                // A misread board can put the observed piece where it cannot be (overlapping cells, or partly
+                // off the well): dropping it would lock cells outside the board, so skip it.
+                if (!Rules.canPlace(board, c.p)) continue
                 val rows = Rules.dropDistance(board, c.p)
                 val final = c.p.copy(y = c.p.y - rows)
                 val (lastRot, lastKick) = if (rows > 0) false to -1 else c.lastRot to c.lastKick
