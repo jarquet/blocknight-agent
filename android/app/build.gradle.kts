@@ -23,21 +23,23 @@ android {
     }
 }
 
-// Ship the exported model from the repo's export/ folder instead of keeping a second copy.
+// Ship every exported model (export/<name>.onnx and its <name>.json) as assets/models/, instead of keeping a
+// second copy. The app lets you pick one (ModelStore).
 abstract class CopyModel : DefaultTask() {
-    @get:InputFile abstract val model: RegularFileProperty
+    @get:InputFiles abstract val models: ConfigurableFileCollection
     @get:OutputDirectory abstract val outDir: DirectoryProperty
 
     @TaskAction
     fun copy() {
-        val out = outDir.get().asFile
+        val out = outDir.get().asFile.resolve("models")
+        out.deleteRecursively()
         out.mkdirs()
-        model.get().asFile.copyTo(out.resolve(model.get().asFile.name), overwrite = true)
+        models.files.forEach { it.copyTo(out.resolve(it.name), overwrite = true) }
     }
 }
 
 val copyModel = tasks.register<CopyModel>("copyModel") {
-    model.set(rootDir.parentFile.resolve("export/value_v1.onnx"))
+    models.from(rootDir.parentFile.resolve("export").listFiles { f -> f.extension == "onnx" || f.extension == "json" })
 }
 
 androidComponents {

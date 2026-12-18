@@ -1,0 +1,8 @@
+{
+ "name": "value_v1",
+ "context": 16,
+ "reward": "lines",
+ "gamma": 0.99,
+ "mode": "zen",
+ "checkpoint": "train/value_rl/checkpoints/v1.pt"
+}

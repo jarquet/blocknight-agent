@@ -70,12 +70,22 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 Then follow the on-phone steps in [android/README.md](android/README.md).
 
+Choosing the model the phone plays (also in the app's Model menu; see ADR 0008):
+
+```sh
+python tools/phone_model.py list
+python -m export.export_onnx --checkpoint runs/<run>/best.pt --out export/<name>.onnx
+python tools/phone_model.py install export/<name>.onnx --use   # swaps within a few seconds, even mid-game
+python tools/phone_model.py use value_v1
+```
+
 ## Layout
 
 - `docs/`: rules spec, ADRs (`docs/decisions/`), results (`docs/results/`), device notes
 - `sim/reference/`: pure-Python rules (source of truth); `sim/vectorized/`: batched GPU simulator
 - `train/`, `eval/`, `export/`: training, evaluation, ONNX export; `train/value_rl/checkpoints/v1.pt` is the shipped model
 - `testdata/vectors/`: shared JSON test vectors (Python ↔ Kotlin); `testdata/screens/`: golden screenshots from the phone
+- `tools/phone_model.py`: lists, installs and switches the models on the phone over adb
 - `tools/oracle/`: builds the game's own engine on the JVM to generate ground-truth games
 - `android/`: the Kotlin app
 - `game-mod/`: optional patch adding the agent API to the game, with build steps

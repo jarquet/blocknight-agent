@@ -32,7 +32,7 @@ class PolicyTest {
                 boards[i * Encoder.ROWS * Rules.WIDTH + y * Rules.WIDTH + x] = if (ch == '#') 1f else 0f
             }
             val cx = c.getJSONArray("ctx")
-            for (k in 0 until Encoder.CONTEXT) ctx[i * Encoder.CONTEXT + k] = cx.getInt(k).toFloat()
+            for (k in 0 until Encoder.CONTEXT) ctx[i * Encoder.CONTEXT + k] = cx.getDouble(k).toFloat()
         }
         val got = model.values(boards, ctx, n)
         val tol = data.getDouble("tolerance")
@@ -45,7 +45,7 @@ class PolicyTest {
     @Test
     fun policyPicksTheSamePlacementAsTraining() {
         val data = JSONObject(File(ROOT, "testdata/vectors/policy_v1.json").readText())
-        val policy = Policy(model, data.getDouble("gamma").toFloat())
+        val policy = Policy(model, ModelSpec("value_v1", gamma = data.getDouble("gamma").toFloat()))
         val cases = data.getJSONArray("cases")
         var same = 0
         for (i in 0 until cases.length()) {

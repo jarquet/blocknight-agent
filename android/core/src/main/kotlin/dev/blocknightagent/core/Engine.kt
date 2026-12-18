@@ -142,8 +142,10 @@ object Rules {
         spawn(State(config, board.copyOf(), null))
 
     /** A state for a position seen on the phone: [active] already spawned, with no gravity applied. */
-    fun observed(config: Config, board: IntArray, active: Piece, hold: PieceType?, holdUsed: Boolean = false) =
-        State(config, board.copyOf(), active, nextIndex = 1, hold = hold, holdUsed = holdUsed)
+    fun observed(config: Config, board: IntArray, active: Piece, hold: PieceType?, holdUsed: Boolean = false,
+                 backToBack: Boolean = false, combo: Int = -1) =
+        State(config, board.copyOf(), active, nextIndex = 1, hold = hold, holdUsed = holdUsed,
+            backToBack = backToBack, combo = combo)
 
     private fun spawn(state: State): State {
         var s = state

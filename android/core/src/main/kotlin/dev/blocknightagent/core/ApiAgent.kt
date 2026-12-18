@@ -13,6 +13,8 @@ data class ApiState(
     val next: List<PieceType>,
     val pieces: Int,
     val lines: Int,
+    val backToBack: Boolean? = null,  // null from a game build that does not send them
+    val combo: Int? = null,
 )
 
 /** The modded game's API: wait for a newer state, send commands (by Block Night's Command names). */
@@ -28,7 +30,7 @@ interface GameApi {
  * It handles only the PLAYING phase; [step] returns false otherwise, and the screen agent takes over
  * (result sheet, pause, menus).
  */
-class ApiAgent(private val api: GameApi, private val policy: Policy, private val log: AgentLog, val stats: Stats) {
+class ApiAgent(private val api: GameApi, @Volatile var policy: Policy, private val log: AgentLog, val stats: Stats) {
     private var lastSeq = -1L
     private var lastHeard = 0L
     private var lastMoveAt = 0L
@@ -56,8 +58,12 @@ class ApiAgent(private val api: GameApi, private val policy: Policy, private val
         lastMoveAt = t0
         val queue = listOf(active.type) + s.next
         val hud = hudInfo(s)
+        // Back-to-back and combo change what a clear is worth: from the game if it sends them, else carried
+        // from the last prediction.
+        val prior = expected
         val state = Rules.observed(Rules.Config(mode = FreePlayText.rulesMode(hud), queue = ObservedQueue(queue)),
-            s.board.copyOf(), active, s.hold)
+            s.board.copyOf(), active, s.hold,
+            backToBack = s.backToBack ?: prior?.backToBack ?: false, combo = s.combo ?: prior?.combo ?: -1)
         val planned = ahead.takeIf { matches(s) }
         checkPrediction(s)
         val replayed = planned?.let { p ->

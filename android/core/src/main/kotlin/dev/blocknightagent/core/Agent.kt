@@ -53,7 +53,8 @@ data class Stats(
  */
 class Agent(
     private val device: Device,
-    val policy: Policy,
+    /** Swappable between pieces (the app switches models without restarting). */
+    @Volatile var policy: Policy,
     private val log: AgentLog,
     var calibration: Calibration? = null,
     private val onCalibrated: (Calibration) -> Unit = {},
@@ -236,9 +237,13 @@ class Agent(
         parseRetries = 0
         val planned = ahead.takeIf { matchesPrediction(obs) }
         ahead = null
+        // The screen does not show back-to-back or the combo: carry them from the last prediction.
+        val prior = expected
         checkPrediction(obs)
 
-        val state = Rules.observed(Rules.Config(mode = FreePlayText.rulesMode(hud), queue = ObservedQueue(queue)), obs.board, obs.active, obs.hold)
+        val state = Rules.observed(Rules.Config(mode = FreePlayText.rulesMode(hud), queue = ObservedQueue(queue)),
+            obs.board, obs.active, obs.hold,
+            backToBack = prior?.backToBack ?: false, combo = prior?.combo ?: -1)
         // A move planned ahead was scored on the same board, piece, hold and next piece. Replay it on the
         // observed state so the result carries the queue as seen now (one more preview than the plan had).
         val replayed = planned?.let { p ->

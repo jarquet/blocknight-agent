@@ -46,6 +46,22 @@ class MainActivity : Activity() {
                 refresh()
             }
         })
+        // The trained model to play (ModelStore). Claude Code can switch it too: tools/phone_model.py use <name>.
+        val store = ModelStore(this)
+        val models = store.list()
+        root.addView(TextView(this).apply { text = "Model" })
+        root.addView(android.widget.Spinner(this).apply {
+            adapter = android.widget.ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item,
+                models.map { ModelStore.describe(it.spec) + if (it.bundled) "" else " · installed" })
+            setSelection(models.indexOfFirst { it.spec.name == store.activeName() }.coerceAtLeast(0))
+            onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(p: android.widget.AdapterView<*>?, v: android.view.View?, pos: Int, id: Long) {
+                    val name = models[pos].spec.name
+                    if (name != store.activeName()) { store.setActive(name); refresh() }
+                }
+                override fun onNothingSelected(p: android.widget.AdapterView<*>?) {}
+            }
+        })
         @Suppress("DEPRECATION")
         root.addView(Switch(this).apply {
             text = "Start a new game after a loss"
@@ -100,6 +116,7 @@ class MainActivity : Activity() {
         val fast = if (AgentService.instance?.liveFrames == true) "on (screen recording)" else "off (screenshots)"
         val log = AppLog(this)
         status.text = "Top 10 games\n${log.highScoresText()}\n\n" +
+            "Model: ${ModelStore(this).activeName()}\n" +
             "Fast mode: $fast\nAccessibility service: $service\nCalibration: $cal\n\nStats:\n${log.statsText()}"
     }
 

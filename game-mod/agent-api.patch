@@ -34,10 +34,10 @@ index e6eb8d1..82c2c63 100644
  </manifest>
 diff --git a/app/src/main/java/pt/tiago/blocknight/agentapi/AgentApiService.kt b/app/src/main/java/pt/tiago/blocknight/agentapi/AgentApiService.kt
 new file mode 100644
-index 0000000..bc23294
+index 0000000..2cef4d7
 --- /dev/null
 +++ b/app/src/main/java/pt/tiago/blocknight/agentapi/AgentApiService.kt
-@@ -0,0 +1,148 @@
+@@ -0,0 +1,150 @@
 +package pt.tiago.blocknight.agentapi
 +
 +import android.app.Activity
@@ -181,6 +181,8 @@ index 0000000..bc23294
 +            putInt("pieces", st.pieces)
 +            putInt("lines", st.lines)
 +            putInt("zenClears", st.zenClears)
++            putBoolean("b2b", st.backToBack)
++            putInt("combo", st.combo)
 +            putLong("ticks", st.ticks)
 +            putString("outcome", st.outcome?.toString())
 +        }

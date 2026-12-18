@@ -111,12 +111,20 @@ class AgentService : AccessibilityService(), Device {
     }
 
     private fun loop() {
-        val model = try {
-            OnnxValueModel(assets.open(MODEL_ASSET).use { it.readBytes() }, threads = 4)
+        val store = ModelStore(this)
+        var modelName = store.activeName()
+        var model: OnnxValueModel
+        val firstPolicy = try {
+            val (spec, bytes) = store.load(modelName)
+            model = OnnxValueModel(bytes, threads = 4, context = spec.context)
+            log.info("model ${ModelStore.describe(spec)}")
+            Policy(model, spec)
         } catch (e: Exception) {
-            log.warn("could not load the model: $e"); running = false; return
+            log.warn("could not load the model $modelName: $e"); running = false; return
         }
-        val agent = Agent(this, Policy(model), log,
+        var modelStamp = store.stamp()
+        var modelCheckedAt = 0L
+        val agent = Agent(this, firstPolicy, log,
             calibration = Prefs.calibration(this),
             onCalibrated = { Prefs.saveCalibration(this, it) },
             stats = log.loadStats(),
@@ -157,6 +165,27 @@ class AgentService : AccessibilityService(), Device {
                     if (++stepErrors >= MAX_STEP_ERRORS) throw e
                     log.warn("step failed ($stepErrors in a row), retrying: ${e.stackTraceToString()}")
                     sleep(200)
+                }
+                // A different model chosen (in the app, or over adb): switch between pieces.
+                if (now() - modelCheckedAt > 3000) {
+                    modelCheckedAt = now()
+                    if (store.stamp() != modelStamp) {
+                        modelStamp = store.stamp()
+                        val wanted = store.activeName()
+                        if (wanted != modelName) try {
+                            val (spec, bytes) = store.load(wanted)
+                            val next = OnnxValueModel(bytes, threads = 4, context = spec.context)
+                            val policy = Policy(next, spec)
+                            agent.policy = policy
+                            apiAgent.policy = policy
+                            model.close()
+                            model = next
+                            modelName = wanted
+                            log.info("switched to model ${ModelStore.describe(spec)}")
+                        } catch (e: Exception) {
+                            log.warn("could not switch to model $wanted: $e")
+                        }
+                    }
                 }
                 if (now() - lastStats > 30_000) {
                     log.saveStats(agent.stats, agent.phase.name)
@@ -308,7 +337,6 @@ class AgentService : AccessibilityService(), Device {
 
     companion object {
         const val GAME_PACKAGE = "pt.tiago.blocknight"
-        const val MODEL_ASSET = "value_v1.onnx"
         private const val CHANNEL = "agent"
         const val ACTION_STOP = "dev.blocknightagent.agent.STOP"
         const val ACTION_STOP_HOME = "dev.blocknightagent.agent.STOP_HOME"

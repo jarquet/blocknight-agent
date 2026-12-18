@@ -100,6 +100,8 @@ class ApiClient(private val context: Context, private val log: AppLog) : GameApi
             phase = b.getString("phase") ?: "",
             mode = b.getString("mode") ?: "",
             level = b.getInt("speed"),
+            backToBack = if (b.containsKey("b2b")) b.getBoolean("b2b") else null,
+            combo = if (b.containsKey("combo")) b.getInt("combo") else null,
             board = board,
             active = active,
             hold = b.getString("hold")?.let { PieceType.valueOf(it) },
