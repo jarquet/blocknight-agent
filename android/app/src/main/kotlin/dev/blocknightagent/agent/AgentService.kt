@@ -127,6 +127,10 @@ class AgentService : AccessibilityService(), Device {
         if (api.bind()) log.info("the modded game is installed: playing through its API when it is in front")
         log.info("agent started")
         var lastStats = 0L
+        val health = DeviceHealth(this, log).also { it.start() }
+        var lastPieces = agent.stats.pieces
+        var lastDecisionMs = agent.stats.decisionMs
+        var lastSlow = agent.stats.slowMoves
         var fgCheckedAt = 0L
         var apiInFront = false
         var stepErrors = 0
@@ -158,6 +162,13 @@ class AgentService : AccessibilityService(), Device {
                     log.saveStats(agent.stats, agent.phase.name)
                     val rt = Runtime.getRuntime()
                     log.info("pieces ${agent.stats.pieces}, lines ${agent.stats.lines}, heap ${(rt.totalMemory() - rt.freeMemory()) shr 20} MB")
+                    // Move times in this window beside the phone's heat, to see whether slowdowns follow throttling.
+                    val s = agent.stats
+                    val moves = s.pieces - lastPieces
+                    if (moves > 0) log.info("moves ${moves}: avg ${(s.decisionMs - lastDecisionMs) / moves} ms, " +
+                        "max ${s.maxMoveMs} ms, ${s.slowMoves - lastSlow} slow; ${health.summary()}")
+                    else log.info(health.summary())
+                    lastPieces = s.pieces; lastDecisionMs = s.decisionMs; lastSlow = s.slowMoves; s.maxMoveMs = 0
                     lastStats = now()
                 }
             }
@@ -165,6 +176,7 @@ class AgentService : AccessibilityService(), Device {
         } catch (e: Throwable) {
             log.warn("agent crashed: ${e.stackTraceToString()}")
         } finally {
+            health.stop()
             api.unbind()
             log.saveStats(agent.stats, agent.phase.name)
             model.close()

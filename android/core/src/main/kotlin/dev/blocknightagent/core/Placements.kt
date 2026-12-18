@@ -83,5 +83,12 @@ object Placements {
         return Afterstate(placement, next.lines - state.lines, topped, next)
     }
 
+    /**
+     * A move planned while the previous piece fell, replayed on the state seen now. The piece may have fallen
+     * since (fast gravity): the plan stands only if the same keys still put it exactly where planned.
+     */
+    fun replay(state: State, planned: Placement): Afterstate? =
+        afterstates(state).firstOrNull { it.placement.path == planned.path && it.placement.piece == planned.piece }
+
     fun afterstates(state: State): List<Afterstate> = hardDrop(state).map { afterstate(state, it) }
 }

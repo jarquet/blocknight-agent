@@ -43,6 +43,8 @@ data class Stats(
     var bestLinesBetweenClears: Long = 0,
     var linesSinceClear: Long = 0,
     var plannedAhead: Long = 0,  // moves worked out before the piece appeared
+    var slowMoves: Long = 0,     // API moves that took 100 ms or more to send
+    var maxMoveMs: Long = 0,     // the slowest API move since the service last reset it (for the periodic log)
 )
 
 /**
@@ -240,7 +242,7 @@ class Agent(
         // A move planned ahead was scored on the same board, piece, hold and next piece. Replay it on the
         // observed state so the result carries the queue as seen now (one more preview than the plan had).
         val replayed = planned?.let { p ->
-            Placements.afterstates(state).firstOrNull { it.placement.path == p.afterstate.placement.path }
+            Placements.replay(state, p.afterstate.placement)
                 ?.let { Policy.Choice(it, p.q, p.candidates) }
         }
         val choice = replayed ?: policy.choose(state) ?: run { device.sleep(200); return }
@@ -292,7 +294,7 @@ class Agent(
         val e = expected ?: return false
         val act = obs.active ?: return false
         val ea = e.active ?: return false
-        if (act.type != ea.type || act.rot != ea.rot || act.x != ea.x || act.y < ea.y - 2 || act.y > ea.y) return false
+        if (act.type != ea.type || act.rot != ea.rot || act.x != ea.x || act.y > ea.y) return false  // it may have fallen any distance
         if (obs.hold != e.hold) return false
         if (obs.next.firstOrNull() != e.config.queue.at(e.nextIndex)) return false
         for (i in 0 until 20 * Rules.WIDTH) if ((e.board[i] != 0) != (obs.board[i] != 0)) return false

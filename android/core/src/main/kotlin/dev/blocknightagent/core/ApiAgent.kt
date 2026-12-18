@@ -61,7 +61,7 @@ class ApiAgent(private val api: GameApi, private val policy: Policy, private val
         val planned = ahead.takeIf { matches(s) }
         checkPrediction(s)
         val replayed = planned?.let { p ->
-            Placements.afterstates(state).firstOrNull { it.placement.path == p.afterstate.placement.path }
+            Placements.replay(state, p.afterstate.placement)
                 ?.let { Policy.Choice(it, p.q, p.candidates) }
         }
         val choice = replayed ?: policy.choose(state) ?: return true
@@ -70,6 +70,8 @@ class ApiAgent(private val api: GameApi, private val policy: Policy, private val
         actedOnPieces = s.pieces
         val took = (System.nanoTime() - t0) / 1_000_000
         stats.decisionMs += took
+        if (took >= 100) stats.slowMoves++
+        stats.maxMoveMs = maxOf(stats.maxMoveMs, took)
         if (took > 60) log.info("API: slow move, ${took} ms (${if (replayed != null) "planned" else "chosen now"})")
         val a = choice.afterstate
         stats.pieces++
@@ -89,7 +91,7 @@ class ApiAgent(private val api: GameApi, private val policy: Policy, private val
         val e = expected ?: return false
         val ea = e.active ?: return false
         val sa = s.active ?: return false
-        return ea.type == sa.type && ea.rot == sa.rot && ea.x == sa.x && ea.y == sa.y && e.hold == s.hold &&
+        return ea.type == sa.type && ea.rot == sa.rot && ea.x == sa.x && sa.y <= ea.y && e.hold == s.hold &&  // at high levels it has fallen by now
             s.next.firstOrNull() == e.config.queue.at(e.nextIndex) &&
             (0 until 20 * Rules.WIDTH).all { (e.board[it] != 0) == (s.board[it] != 0) }
     }
