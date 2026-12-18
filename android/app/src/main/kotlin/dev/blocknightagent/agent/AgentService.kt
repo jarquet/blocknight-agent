@@ -139,24 +139,45 @@ class AgentService : AccessibilityService(), Device {
         var lastPieces = agent.stats.pieces
         var lastDecisionMs = agent.stats.decisionMs
         var lastSlow = agent.stats.slowMoves
-        var fgCheckedAt = 0L
-        var apiInFront = false
+        val apiInFront = java.util.concurrent.atomic.AtomicBoolean(false)
         var stepErrors = 0
+        // Housekeeping on its own thread, off the move path: on a hot phone the foreground check alone took
+        // 110+ ms, and a piece arriving meanwhile fell all that time (ADR 0009). The foreground check can
+        // blink to null during animations, so it runs once a second and a null keeps the last answer.
+        val housekeeping = Thread({
+            try {
+                while (true) {
+                    val f0 = now()
+                    foregroundPackage()?.let { apiInFront.set(it == ApiClient.API_PACKAGE) }
+                    if (now() - f0 > 50) log.info("foreground check took ${now() - f0} ms")
+                    if (now() - lastStats > 30_000) {
+                        log.saveStats(agent.stats, agent.phase.name)
+                        val rt = Runtime.getRuntime()
+                        log.info("pieces ${agent.stats.pieces}, lines ${agent.stats.lines}, heap ${(rt.totalMemory() - rt.freeMemory()) shr 20} MB")
+                        // Move times in this window beside the phone's heat, to see whether slowdowns follow throttling.
+                        val s = agent.stats
+                        val moves = s.pieces - lastPieces
+                        if (moves > 0) log.info("moves ${moves}: avg ${(s.decisionMs - lastDecisionMs) / moves} ms, " +
+                            "max ${s.maxMoveMs} ms, ${s.slowMoves - lastSlow} slow; ${health.summary()}")
+                        else log.info(health.summary())
+                        apiAgent.searchTimes.summary()?.let { log.info("searches: $it") }
+                        lastPieces = s.pieces; lastDecisionMs = s.decisionMs; lastSlow = s.slowMoves; s.maxMoveMs = 0
+                        lastStats = now()
+                    }
+                    Thread.sleep(1000)
+                }
+            } catch (_: InterruptedException) {
+            } catch (e: Exception) {
+                log.warn("housekeeping stopped: $e")
+            }
+        }, "agent-housekeeping").apply { isDaemon = true; start() }
         try {
             while (running && agent.phase != Agent.Phase.STOPPED) {
                 // Through the API while the modded game is in play and in front; otherwise through the screen
-                // (which also handles the result sheet, pauses and menus, for either build). The foreground
-                // check is slow and can blink to null during animations, so it runs once a second, and a null
-                // keeps the last answer.
-                if (now() - fgCheckedAt > 1000) {
-                    fgCheckedAt = now()
-                    val f0 = now()
-                    foregroundPackage()?.let { apiInFront = it == ApiClient.API_PACKAGE }
-                    if (now() - f0 > 50) log.info("foreground check took ${now() - f0} ms")
-                }
+                // (which also handles the result sheet, pauses and menus, for either build).
                 // One bad frame must not end the session: log it, look again, and give up only on a streak.
                 try {
-                    val viaApi = api.connected && apiInFront && api.peek()?.phase == "PLAYING" && apiAgent.step()
+                    val viaApi = api.connected && apiInFront.get() && api.peek()?.phase == "PLAYING" && apiAgent.step()
                     if (viaApi) api.peek()?.let { agent.noteMode(ApiAgent.hudInfo(it)) } else agent.step()
                     stepErrors = 0
                 } catch (e: InterruptedException) {
@@ -187,25 +208,13 @@ class AgentService : AccessibilityService(), Device {
                         }
                     }
                 }
-                if (now() - lastStats > 30_000) {
-                    log.saveStats(agent.stats, agent.phase.name)
-                    val rt = Runtime.getRuntime()
-                    log.info("pieces ${agent.stats.pieces}, lines ${agent.stats.lines}, heap ${(rt.totalMemory() - rt.freeMemory()) shr 20} MB")
-                    // Move times in this window beside the phone's heat, to see whether slowdowns follow throttling.
-                    val s = agent.stats
-                    val moves = s.pieces - lastPieces
-                    if (moves > 0) log.info("moves ${moves}: avg ${(s.decisionMs - lastDecisionMs) / moves} ms, " +
-                        "max ${s.maxMoveMs} ms, ${s.slowMoves - lastSlow} slow; ${health.summary()}")
-                    else log.info(health.summary())
-                    apiAgent.searchTimes.summary()?.let { log.info("searches: $it") }
-                    lastPieces = s.pieces; lastDecisionMs = s.decisionMs; lastSlow = s.slowMoves; s.maxMoveMs = 0
-                    lastStats = now()
-                }
             }
         } catch (_: InterruptedException) {
         } catch (e: Throwable) {
             log.warn("agent crashed: ${e.stackTraceToString()}")
         } finally {
+            housekeeping.interrupt()
+            housekeeping.join(2000)
             health.stop()
             api.unbind()
             log.saveStats(agent.stats, agent.phase.name)

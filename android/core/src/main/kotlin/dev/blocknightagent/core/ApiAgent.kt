@@ -43,10 +43,10 @@ class ApiAgent(private val api: GameApi, @Volatile var policy: Policy, private v
     /** [Policy.choose] with its time recorded under [kind]. */
     private fun search(p: Policy, state: Rules.State, kind: String): Policy.Choice? {
         val t = System.nanoTime()
-        val c = if (kind == "quick") p.chooseQuick(state) else p.choose(state)
+        val c = if (kind.startsWith("quick")) p.chooseQuick(state) else p.choose(state)
         val ms = (System.nanoTime() - t) / 1e6
         searchTimes.record(kind, ms, p.lastPlacementsMs, p.lastModelMs)
-        if (kind != "ahead") log.info("API: $kind search in ${ms.toLong()} ms (placements ${p.lastPlacementsMs.toLong()}, " +
+        if (kind == "now" || kind == "quick") log.info("API: $kind search in ${ms.toLong()} ms (placements ${p.lastPlacementsMs.toLong()}, " +
             "model ${p.lastModelMs.toLong()})")
         return c
     }
@@ -101,10 +101,38 @@ class ApiAgent(private val api: GameApi, @Volatile var policy: Policy, private v
         expected = a.state
         // Work out the next move while the game runs its spawn delay.
         val t1 = System.nanoTime()
-        ahead = a.state.takeIf { it.active != null && !a.toppedOut }?.let { search(policy, it, "ahead") }
-        val plan = (System.nanoTime() - t1) / 1_000_000
-        if (plan > 250) log.info("API: planning ahead took $plan ms")
+        val kind = planKind(s.level)
+        ahead = a.state.takeIf { it.active != null && !a.toppedOut }?.let { search(policy, it, kind) }
+        val planMs = (System.nanoTime() - t1) / 1e6
+        if (kind == "ahead") notePlanTime(planMs, s.level)
+        if (planMs > 250) log.info("API: planning ahead ($kind) took ${planMs.toLong()} ms")
         return true
+    }
+
+    // Planning ahead only helps if it finishes before the next piece appears. When the phone throttles, a full
+    // search can take 200-300 ms, so at high levels planning switches to the quick search while full searches
+    // average over PLAN_BUDGET_MS, and tries a full one again every PLAN_PROBE_EVERY moves (ADR 0009).
+    private var planAvgMs = 0.0
+    private var quickPlanning = false
+    private var sinceProbe = 0
+
+    private fun planKind(level: Int): String {
+        if (level < QUICK_FROM_LEVEL || !quickPlanning) return "ahead"
+        if (++sinceProbe >= PLAN_PROBE_EVERY) { sinceProbe = 0; return "ahead" }
+        return "quick ahead"
+    }
+
+    private fun notePlanTime(ms: Double, level: Int) {
+        // While planning quick, each full search is a probe and counts on its own.
+        planAvgMs = if (planAvgMs == 0.0 || quickPlanning) ms else planAvgMs * 0.5 + ms * 0.5
+        if (level < QUICK_FROM_LEVEL) return
+        if (!quickPlanning && planAvgMs > PLAN_BUDGET_MS) {
+            quickPlanning = true
+            log.info("API: full searches average ${planAvgMs.toLong()} ms, so planning ahead with the quick search")
+        } else if (quickPlanning && planAvgMs < PLAN_BUDGET_MS * 0.7) {
+            quickPlanning = false
+            log.info("API: full searches are back to ${planAvgMs.toLong()} ms, so planning ahead with the full search")
+        }
     }
 
     private fun matches(s: ApiState): Boolean {
@@ -126,6 +154,8 @@ class ApiAgent(private val api: GameApi, @Volatile var policy: Policy, private v
     companion object {
         /** From this level (or Zen speed) up, an off-plan move uses the quick search (ADR 0009). */
         const val QUICK_FROM_LEVEL = 10
+        const val PLAN_BUDGET_MS = 120.0
+        const val PLAN_PROBE_EVERY = 20
 
         /** The game's mode as the HUD would name it ("MARATHON" -> Marathon, with its level). */
         fun hudInfo(s: ApiState): HudInfo {

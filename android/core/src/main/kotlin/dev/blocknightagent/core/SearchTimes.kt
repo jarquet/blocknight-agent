@@ -2,8 +2,9 @@ package dev.blocknightagent.core
 
 /**
  * How long each move search took, by kind, for the periodic log: "ahead" (worked out while the last piece
- * was still falling), "now" (the board did not match the plan, so the search ran with the piece in play)
- * and "fallback" (the quick search used when there was no time for the model). Thread-safe; [summary]
+ * was still falling), "quick ahead" (the same, with the quick search, while full searches are too slow),
+ * "now" (the board did not match the plan, so the search ran with the piece in play) and "quick" (the same,
+ * with the quick search, at high levels). Thread-safe; [summary]
  * reports and resets the window.
  */
 class SearchTimes {

@@ -20,6 +20,12 @@ the well during the search, landed wrong again, and the stack topped out within 
 - The features match `features.py` on 5,258 placements (`testdata/vectors/heuristic.json`,
   `scripts/make_heuristic_vectors.py`). On those positions the quick search picks the full search's move
   in 90 of 120.
+- **Planning ahead adapts too.** On a hot phone the full search grew to 130–300 ms, longer than the gap
+  between pieces, so the plan itself came late. At level 10+ planning switches to the quick search while
+  full searches average over 120 ms, and tries a full one every 20 moves to switch back.
+- **Housekeeping left the move thread.** Once a second the agent asked Android which app is in front; on a
+  hot phone that took 110–210 ms, and a piece that appeared meanwhile fell all that time. The check and
+  the 30 s stats log now run on a background thread.
 - Every search is timed. Every 30 s the log gives the count, average, split (placements vs model), maximum
   and number over 50 ms for each kind (ahead, now, quick), and each off-plan search is logged on its own.
 
@@ -29,5 +35,8 @@ the well during the search, landed wrong again, and the stack topped out within 
   against 70–110 ms for the full search at the same time.
 - About a quarter of off-plan moves differ from what the full search would pick. Those moves are rare
   (a few per hour), so the cost in points is small next to losing the game.
+- Test games on the S22 after 75 minutes of continuous play (thermal status light to moderate, battery
+  39–41 °C) still topped out within minutes (2,153, 440 and 331 lines), with pieces landing off plan even
+  when searches took 25–45 ms. Heat slows more than the search; see the follow-ups in the thread.
 - The search still starts from where the piece was seen; it does not yet allow for the rows the piece
   falls during the search.

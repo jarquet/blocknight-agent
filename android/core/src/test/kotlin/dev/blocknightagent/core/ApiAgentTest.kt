@@ -90,6 +90,28 @@ class ApiAgentTest {
     }
 
     @Test
+    fun plansWithTheQuickSearchWhileFullSearchesAreSlow() {
+        var slow = true
+        val slowModel = object : ValueModel {  // full searches (more than a shortlist) take 150 ms while slow
+            override fun values(boards: FloatArray, ctx: FloatArray, n: Int): FloatArray {
+                if (slow && n > Policy.QUICK_SHORTLIST) Thread.sleep(150)
+                return model.values(boards, ctx, n)
+            }
+            override fun close() {}
+        }
+        log.infos.clear()
+        val api = FakeApi(seed = 3, level = 15)
+        val agent = ApiAgent(api, Policy(slowModel), log, Stats())
+        repeat(30) { agent.step() }
+        assertTrue(log.infos.any { "planning ahead with the quick search" in it }, "${log.infos}")
+        assertTrue(agent.searchTimes.summary()!!.contains("quick ahead "))
+        slow = false
+        repeat(3 * ApiAgent.PLAN_PROBE_EVERY) { agent.step() }
+        assertTrue(log.infos.any { "planning ahead with the full search" in it }, "${log.infos}")
+        assertEquals(0, agent.stats.mismatchedPieces)
+    }
+
+    @Test
     fun commandsForPaths() {
         assertEquals(listOf("HOLD", "ROTATE_CW", "SHIFT_LEFT", "HARD_DROP"), ApiAgent.commands("HcL"))
         assertEquals(listOf("HARD_DROP"), ApiAgent.commands(""))
