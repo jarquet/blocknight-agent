@@ -84,8 +84,15 @@ class Policy(private val model: ValueModel, private val spec: ModelSpec = ModelS
 
     data class Choice(val afterstate: Placements.Afterstate, val q: Float, val candidates: Int)
 
+    /** How long the last [choose] spent finding placements, and in the model (ms, for the timing log). */
+    var lastPlacementsMs = 0.0; private set
+    var lastModelMs = 0.0; private set
+
     fun choose(state: Rules.State): Choice? {
+        val t0 = System.nanoTime()
         val after = Placements.afterstates(state)
+        lastPlacementsMs = (System.nanoTime() - t0) / 1e6
+        lastModelMs = 0.0
         if (after.isEmpty()) return null
         val n = after.size
         val boards = FloatArray(n * Encoder.ROWS * Rules.WIDTH)
@@ -95,7 +102,9 @@ class Policy(private val model: ValueModel, private val spec: ModelSpec = ModelS
             Encoder.board(a.state, boards, i * Encoder.ROWS * Rules.WIDTH)
             Encoder.context(a.state, ctx, i * c, c)
         }
+        val t1 = System.nanoTime()
         val v = model.values(boards, ctx, n)
+        lastModelMs = (System.nanoTime() - t1) / 1e6
         var best = 0
         var bestQ = Float.NEGATIVE_INFINITY
         after.forEachIndexed { i, a ->
@@ -103,5 +112,40 @@ class Policy(private val model: ValueModel, private val spec: ModelSpec = ModelS
             if (q > bestQ) { bestQ = q; best = i }  // first maximum wins, like torch.argmax
         }
         return Choice(after[best], bestQ, n)
+    }
+
+    /**
+     * The quick search, for when the piece is already falling fast: the baseline heuristic shortlists the
+     * [shortlist] best placements in microseconds, and the model chooses among those (ADR 0009).
+     */
+    fun chooseQuick(state: Rules.State, shortlist: Int = QUICK_SHORTLIST): Choice? {
+        val t0 = System.nanoTime()
+        val all = Placements.afterstates(state)
+        if (all.isEmpty()) { lastPlacementsMs = (System.nanoTime() - t0) / 1e6; lastModelMs = 0.0; return null }
+        val scores = FloatArray(all.size) { Heuristic.score(Heuristic.features(state, all[it])) }  // once each
+        val after = all.indices.sortedByDescending { scores[it] }.take(shortlist).map { all[it] }
+        lastPlacementsMs = (System.nanoTime() - t0) / 1e6
+        val n = after.size
+        val boards = FloatArray(n * Encoder.ROWS * Rules.WIDTH)
+        val c = spec.context
+        val ctx = FloatArray(n * c)
+        after.forEachIndexed { i, a ->
+            Encoder.board(a.state, boards, i * Encoder.ROWS * Rules.WIDTH)
+            Encoder.context(a.state, ctx, i * c, c)
+        }
+        val t1 = System.nanoTime()
+        val v = model.values(boards, ctx, n)
+        lastModelMs = (System.nanoTime() - t1) / 1e6
+        var best = 0
+        var bestQ = Float.NEGATIVE_INFINITY
+        after.forEachIndexed { i, a ->
+            val q = reward(state, a) + if (a.toppedOut) 0f else gamma * v[i]
+            if (q > bestQ) { bestQ = q; best = i }
+        }
+        return Choice(after[best], bestQ, all.size)
+    }
+
+    companion object {
+        const val QUICK_SHORTLIST = 6
     }
 }

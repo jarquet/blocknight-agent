@@ -8,7 +8,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** The game API simulated with the rules engine: a state per spawn, commands applied in one tick. */
-class FakeApi(seed: Long, private val dropChance: Double = 0.0) : GameApi {
+class FakeApi(seed: Long, private val dropChance: Double = 0.0, private val level: Int = 1) : GameApi {
     var state: Rules.State = Rules.newGame(Rules.Config(queue = BagQueue(seed)))
     private var seq = 0L
     private var published = -1L
@@ -19,7 +19,7 @@ class FakeApi(seed: Long, private val dropChance: Double = 0.0) : GameApi {
         if (published <= afterSeq) { published = ++seq }
         val s = state
         val q = s.config.queue
-        return ApiState(published, if (s.outcome == Rules.OUTCOME_PLAYING) "PLAYING" else "RESULT", "ZEN", 1, s.board.copyOf(),
+        return ApiState(published, if (s.outcome == Rules.OUTCOME_PLAYING) "PLAYING" else "RESULT", "ZEN", level, s.board.copyOf(),
             s.active, s.hold, s.holdUsed, (0..2).map { q.at(s.nextIndex + it)!! }, s.nextIndex, s.lines)
     }
 
@@ -45,7 +45,8 @@ class ApiAgentTest {
     private val model = OnnxValueModel(File(ROOT, "export/value_v1.onnx").readBytes(), threads = 1)
     private val log = object : AgentLog {
         val warnings = mutableListOf<String>()
-        override fun info(msg: String) {}
+        val infos = mutableListOf<String>()
+        override fun info(msg: String) { infos += msg }
         override fun warn(msg: String) { warnings += msg }
     }
 
@@ -72,6 +73,20 @@ class ApiAgentTest {
         repeat(300) { agent.step() }
         assertEquals(300, agent.stats.pieces)
         assertTrue(agent.stats.mismatchedPieces > 0)
+    }
+
+    @Test
+    fun offPlanMovesUseTheQuickSearchAtHighLevels() {
+        for ((level, kind) in listOf(1 to "now", ApiAgent.QUICK_FROM_LEVEL to "quick")) {
+            log.infos.clear()
+            val api = FakeApi(seed = 2, dropChance = 0.05, level = level)
+            val agent = ApiAgent(api, Policy(model), log, Stats())
+            repeat(200) { agent.step() }
+            assertEquals(200, agent.stats.pieces)
+            val searches = log.infos.filter { " search in " in it }
+            assertTrue(searches.isNotEmpty() && searches.all { it.startsWith("API: $kind search") }, "level $level: $searches")
+            assertTrue(agent.searchTimes.summary()!!.contains("$kind "), "level $level")
+        }
     }
 
     @Test

@@ -13,3 +13,5 @@ empty, a digit is a cell code (1–7 = I O T S Z J L), and `#` is garbage (8).
   with the final pose, the spin kind, and the state after lock.
 - `topout.json`: lock out (Zen clears 10 rows, Marathon loses), block out at spawn (Zen clears and
   retries, Marathon loses), and a hold swap into a blocked spawn (a loss even in Zen).
+- `heuristic.json` (from `scripts/make_heuristic_vectors.py`): the linear baseline's 13 features for every
+  placement in 120 positions, and the baseline's choice. The phone's quick search uses them (ADR 0009).

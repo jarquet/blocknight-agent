@@ -38,6 +38,18 @@ class ApiAgent(private val api: GameApi, @Volatile var policy: Policy, private v
     private var actedOnPieces = -1  // the game's piece count when we last sent a move: one move per piece
     private var expected: Rules.State? = null
     private var ahead: Policy.Choice? = null
+    val searchTimes = SearchTimes()
+
+    /** [Policy.choose] with its time recorded under [kind]. */
+    private fun search(p: Policy, state: Rules.State, kind: String): Policy.Choice? {
+        val t = System.nanoTime()
+        val c = if (kind == "quick") p.chooseQuick(state) else p.choose(state)
+        val ms = (System.nanoTime() - t) / 1e6
+        searchTimes.record(kind, ms, p.lastPlacementsMs, p.lastModelMs)
+        if (kind != "ahead") log.info("API: $kind search in ${ms.toLong()} ms (placements ${p.lastPlacementsMs.toLong()}, " +
+            "model ${p.lastModelMs.toLong()})")
+        return c
+    }
 
     /** One state from the game. False when the game is not in play (or the API is silent). */
     fun step(): Boolean {
@@ -70,7 +82,9 @@ class ApiAgent(private val api: GameApi, @Volatile var policy: Policy, private v
             Placements.replay(state, p.afterstate.placement)
                 ?.let { Policy.Choice(it, p.q, p.candidates) }
         }
-        val choice = replayed ?: policy.choose(state) ?: return true
+        // Off plan: the piece is already falling. At high levels a full search lets it fall too far, so
+        // shortlist with the heuristic and ask the model about the few best (ADR 0009).
+        val choice = replayed ?: search(policy, state, if (s.level >= QUICK_FROM_LEVEL) "quick" else "now") ?: return true
         if (replayed != null) stats.plannedAhead++
         api.send(s.seq, commands(choice.afterstate.placement.path))
         actedOnPieces = s.pieces
@@ -87,7 +101,7 @@ class ApiAgent(private val api: GameApi, @Volatile var policy: Policy, private v
         expected = a.state
         // Work out the next move while the game runs its spawn delay.
         val t1 = System.nanoTime()
-        ahead = a.state.takeIf { it.active != null && !a.toppedOut }?.let { policy.choose(it) }
+        ahead = a.state.takeIf { it.active != null && !a.toppedOut }?.let { search(policy, it, "ahead") }
         val plan = (System.nanoTime() - t1) / 1_000_000
         if (plan > 250) log.info("API: planning ahead took $plan ms")
         return true
@@ -110,6 +124,9 @@ class ApiAgent(private val api: GameApi, @Volatile var policy: Policy, private v
     }
 
     companion object {
+        /** From this level (or Zen speed) up, an off-plan move uses the quick search (ADR 0009). */
+        const val QUICK_FROM_LEVEL = 10
+
         /** The game's mode as the HUD would name it ("MARATHON" -> Marathon, with its level). */
         fun hudInfo(s: ApiState): HudInfo {
             val name = s.mode.lowercase().replaceFirstChar { it.uppercase() }

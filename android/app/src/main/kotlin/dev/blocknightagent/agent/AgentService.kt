@@ -197,6 +197,7 @@ class AgentService : AccessibilityService(), Device {
                     if (moves > 0) log.info("moves ${moves}: avg ${(s.decisionMs - lastDecisionMs) / moves} ms, " +
                         "max ${s.maxMoveMs} ms, ${s.slowMoves - lastSlow} slow; ${health.summary()}")
                     else log.info(health.summary())
+                    apiAgent.searchTimes.summary()?.let { log.info("searches: $it") }
                     lastPieces = s.pieces; lastDecisionMs = s.decisionMs; lastSlow = s.slowMoves; s.maxMoveMs = 0
                     lastStats = now()
                 }
