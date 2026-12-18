@@ -11,6 +11,7 @@ import android.os.IBinder
 import android.os.Message
 import android.os.Messenger
 import dev.blocknightagent.core.ApiState
+import dev.blocknightagent.core.GameTiming
 import dev.blocknightagent.core.GameApi
 import dev.blocknightagent.core.PieceType
 import dev.blocknightagent.core.Rules
@@ -20,10 +21,11 @@ import dev.blocknightagent.core.Rules
  * time a piece spawns or the phase changes, and sends commands. Bound only while the agent runs.
  */
 class ApiClient(private val context: Context, private val log: AppLog) : GameApi {
-    private val thread = HandlerThread("game-api").apply { start() }
+    // The game's messages must not wait behind the model's threads: a high priority, as for display work.
+    private val thread = HandlerThread("game-api", android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY).apply { start() }
     private val incoming = Messenger(Handler(thread.looper) { msg ->
         if (msg.what == MSG_STATE) {
-            val s = parse(msg.data)
+            val s = parse(msg.data).copy(receivedAt = android.os.SystemClock.uptimeMillis())
             synchronized(lock) { latest = s; (lock as Object).notifyAll() }
         }
         true
@@ -109,6 +111,10 @@ class ApiClient(private val context: Context, private val log: AppLog) : GameApi
             next = (b.getStringArray("next") ?: emptyArray()).map { PieceType.valueOf(it) },
             pieces = b.getInt("pieces"),
             lines = b.getInt("lines"),
+            timing = if (b.containsKey("lastAnswerMs")) GameTiming(b.getDouble("frameMs"), b.getLong("lastAnswerMs"),
+                b.getLong("lastAnswerTicks"), b.getInt("lastPublishedY"), b.getInt("lastAnsweredY"),
+                b.getLong("lastAnswerAt", 0)) else null,
+            publishedAt = b.getLong("publishedAt", 0),
         )
     }
 

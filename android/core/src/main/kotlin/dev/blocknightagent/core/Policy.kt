@@ -43,7 +43,12 @@ class OnnxValueModel(modelBytes: ByteArray, threads: Int = 2, private val contex
     private val env = OrtEnvironment.getEnvironment()
     private val session: OrtSession = env.createSession(
         modelBytes,
-        OrtSession.SessionOptions().apply { setIntraOpNumThreads(threads) },
+        OrtSession.SessionOptions().apply {
+            setIntraOpNumThreads(threads)
+            // By default ONNX Runtime's worker threads spin between runs, holding cores the game and this app's
+            // message thread need; on a throttled phone that delayed the game's messages by ~200 ms (ADR 0009).
+            addConfigEntry("session.intra_op.allow_spinning", "0")
+        },
     )
 
     override fun values(boards: FloatArray, ctx: FloatArray, n: Int): FloatArray {

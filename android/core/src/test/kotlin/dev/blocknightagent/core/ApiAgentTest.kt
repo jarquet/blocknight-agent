@@ -50,13 +50,19 @@ class ApiAgentTest {
         override fun warn(msg: String) { warnings += msg }
     }
 
+    private val agents = mutableListOf<ApiAgent>()
+    private fun agent(api: FakeApi, policy: Policy) = ApiAgent(api, policy, log, Stats()).also { agents += it }
+
     @AfterTest
-    fun close() = model.close()
+    fun close() {
+        agents.forEach { it.close() }  // the planner thread may still be using the model
+        model.close()
+    }
 
     @Test
     fun playsThroughTheApiWithTheSameMovesAsTheScreenAgent() {
         val api = FakeApi(seed = 1)  // the same game as AgentTest.playsCleanly (FakePhone seed 1)
-        val agent = ApiAgent(api, Policy(model), log, Stats())
+        val agent = agent(api, Policy(model))
         repeat(300) { agent.step() }
         println("API: ${agent.stats}")
         assertEquals(300, agent.stats.pieces)
@@ -69,7 +75,7 @@ class ApiAgentTest {
     @Test
     fun noticesLostCommands() {
         val api = FakeApi(seed = 2, dropChance = 0.05)
-        val agent = ApiAgent(api, Policy(model), log, Stats())
+        val agent = agent(api, Policy(model))
         repeat(300) { agent.step() }
         assertEquals(300, agent.stats.pieces)
         assertTrue(agent.stats.mismatchedPieces > 0)
@@ -80,7 +86,7 @@ class ApiAgentTest {
         for ((level, kind) in listOf(1 to "now", ApiAgent.QUICK_FROM_LEVEL to "quick")) {
             log.infos.clear()
             val api = FakeApi(seed = 2, dropChance = 0.05, level = level)
-            val agent = ApiAgent(api, Policy(model), log, Stats())
+            val agent = agent(api, Policy(model))
             repeat(200) { agent.step() }
             assertEquals(200, agent.stats.pieces)
             val searches = log.infos.filter { " search in " in it }
@@ -101,7 +107,7 @@ class ApiAgentTest {
         }
         log.infos.clear()
         val api = FakeApi(seed = 3, level = 15)
-        val agent = ApiAgent(api, Policy(slowModel), log, Stats())
+        val agent = agent(api, Policy(slowModel))
         repeat(30) { agent.step() }
         assertTrue(log.infos.any { "planning ahead with the quick search" in it }, "${log.infos}")
         assertTrue(agent.searchTimes.summary()!!.contains("quick ahead "))

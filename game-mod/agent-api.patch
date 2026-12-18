@@ -34,10 +34,10 @@ index e6eb8d1..82c2c63 100644
  </manifest>
 diff --git a/app/src/main/java/pt/tiago/blocknight/agentapi/AgentApiService.kt b/app/src/main/java/pt/tiago/blocknight/agentapi/AgentApiService.kt
 new file mode 100644
-index 0000000..2cef4d7
+index 0000000..ca58c49
 --- /dev/null
 +++ b/app/src/main/java/pt/tiago/blocknight/agentapi/AgentApiService.kt
-@@ -0,0 +1,150 @@
+@@ -0,0 +1,184 @@
 +package pt.tiago.blocknight.agentapi
 +
 +import android.app.Activity
@@ -92,6 +92,12 @@ index 0000000..2cef4d7
 +                val s = session?.get() ?: return
 +                val seq = msg.data.getLong("seq", -1)
 +                if (seq != -1L && seq != currentSeq()) return  // an answer to an old state: the piece has moved on
++                // Timing for the agent's log: how long the answer took and how far the piece fell meanwhile.
++                rxAt = android.os.SystemClock.uptimeMillis()
++                rxMs = rxAt - pubMs
++                rxTicks = s.state.ticks - pubTicks
++                rxY = s.state.active?.y ?: Int.MIN_VALUE
++                answeredY = pubY
 +                for (name in msg.data.getStringArray("commands") ?: return) {
 +                    val c = Command.entries.firstOrNull { it.name == name } ?: continue
 +                    s.command(c)
@@ -110,6 +116,19 @@ index 0000000..2cef4d7
 +        private var lastSent: Any? = null
 +        private var seq = 0L
 +        fun currentSeq() = seq
++
++        // Timing (sent with each state, about the previous answer): when and where the last piece was
++        // published, and where it was when the agent's commands arrived. frameMs: recent frame interval.
++        private var pubMs = 0L
++        private var pubTicks = 0L
++        private var pubY = Int.MIN_VALUE
++        private var answeredY = Int.MIN_VALUE
++        private var rxMs = -1L
++        private var rxAt = 0L
++        private var rxTicks = -1L
++        private var rxY = Int.MIN_VALUE
++        private var lastFrameMs = 0L
++        private var frameMs = 0.0
 +
 +        // Moves sent through this API are not touches, so the screen timeout would turn the screen off (and pause
 +        // the game) while the agent plays. Keep the game's window on while an agent is connected and a game runs.
@@ -150,6 +169,9 @@ index 0000000..2cef4d7
 +        /** Called on the main thread after each frame: publish when a piece spawned or the phase changed. */
 +        fun afterFrame(s: GameSession) {
 +            if (client == null || session?.get() !== s) return
++            val now = android.os.SystemClock.uptimeMillis()
++            if (lastFrameMs != 0L) frameMs = if (frameMs == 0.0) (now - lastFrameMs).toDouble() else frameMs * 0.9 + (now - lastFrameMs) * 0.1
++            lastFrameMs = now
 +            updateScreenOn(s.phase == GameSession.Phase.PLAYING || s.phase == GameSession.Phase.COUNTDOWN)
 +            // Once per piece (not on every row it falls) and on every phase change.
 +            val key = Triple(s.phase, s.state.active == null, s.state.pieces)
@@ -163,6 +185,9 @@ index 0000000..2cef4d7
 +        private fun publish(s: GameSession) {
 +            val c = client ?: return
 +            seq++
++            pubMs = android.os.SystemClock.uptimeMillis()
++            pubTicks = s.state.ticks
++            pubY = s.state.active?.y ?: Int.MIN_VALUE
 +            val msg = Message.obtain(null, MSG_STATE)
 +            msg.data = stateBundle(s.state, s.phase, seq)
 +            try { c.send(msg) } catch (_: RemoteException) { client = null; updateScreenOn(false) }
@@ -185,6 +210,15 @@ index 0000000..2cef4d7
 +            putInt("combo", st.combo)
 +            putLong("ticks", st.ticks)
 +            putString("outcome", st.outcome?.toString())
++            putDouble("frameMs", frameMs)
++            putLong("publishedAt", pubMs)  // SystemClock.uptimeMillis, the same clock in every app
++            if (rxMs >= 0) {
++                putLong("lastAnswerMs", rxMs)        // publish -> commands received, wall time
++                putLong("lastAnswerAt", rxAt)
++                putLong("lastAnswerTicks", rxTicks)  // the same, in game ticks (60 Hz)
++                putInt("lastPublishedY", answeredY)  // the piece's row when published, and when the answer came
++                putInt("lastAnsweredY", rxY)
++            }
 +        }
 +    }
 +}

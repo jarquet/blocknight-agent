@@ -26,6 +26,15 @@ the well during the search, landed wrong again, and the stack topped out within 
 - **Housekeeping left the move thread.** Once a second the agent asked Android which app is in front; on a
   hot phone that took 110–210 ms, and a piece that appeared meanwhile fell all that time. The check and
   the 30 s stats log now run on a background thread.
+- **Planning runs on a background thread.** Game-side timing showed that at level 15 the next piece
+  appears almost as soon as the last one locks, so planning ahead sat on the critical path: the next state
+  waited behind it (up to 300 ms when hot). The plan now runs on its own thread; a move uses it if it is
+  ready within 15 ms (any time below level 10) and otherwise searches quickly at once, cancelling the plan.
+- **No spinning, higher priorities.** ONNX Runtime's worker threads no longer spin between runs, the thread
+  that receives the game's messages runs at display priority, and the playing thread just below it.
+- **The game reports timing.** Each state carries the game's frame interval, when it was published, and for
+  the previous piece when the agent's commands arrived and how far the piece had fallen. The agent logs
+  every 30 s where the time went (game to agent, waiting to start, agent, agent to game).
 - Every search is timed. Every 30 s the log gives the count, average, split (placements vs model), maximum
   and number over 50 ms for each kind (ahead, now, quick), and each off-plan search is logged on its own.
 
@@ -38,5 +47,8 @@ the well during the search, landed wrong again, and the stack topped out within 
 - Test games on the S22 after 75 minutes of continuous play (thermal status light to moderate, battery
   39–41 °C) still topped out within minutes (2,153, 440 and 331 lines), with pieces landing off plan even
   when searches took 25–45 ms. Heat slows more than the search; see the follow-ups in the thread.
+- At "severe" heat (battery 44.5 °C) Samsung moves the agent's process into its "abnormal" CPU group:
+  only the 4 slow cores and a background CPU share, while the game stays in "top-app". The game's message
+  then takes about 180 ms to reach the agent (5 ms otherwise), which no change inside the app can undo.
 - The search still starts from where the piece was seen; it does not yet allow for the rows the piece
   falls during the search.

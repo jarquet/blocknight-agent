@@ -70,7 +70,10 @@ class AgentService : AccessibilityService(), Device {
         if (running) return
         running = true
         goForeground()
-        thread = Thread({ loop() }, "agent").apply { start() }
+        thread = Thread({
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DISPLAY)  // ahead of background work
+            loop()
+        }, "agent").apply { start() }
     }
 
     fun stop() {
@@ -131,7 +134,7 @@ class AgentService : AccessibilityService(), Device {
             onGameOver = { r -> if (log.addResult(r)) log.info("a top-10 score: ${r.score}") },
             playAgain = { Prefs.playAgain(this) })
         val api = ApiClient(this, log)
-        val apiAgent = ApiAgent(api, agent.policy, log, agent.stats)
+        val apiAgent = ApiAgent(api, agent.policy, log, agent.stats).apply { clock = { android.os.SystemClock.uptimeMillis() } }
         if (api.bind()) log.info("the modded game is installed: playing through its API when it is in front")
         log.info("agent started")
         var lastStats = 0L
@@ -139,6 +142,7 @@ class AgentService : AccessibilityService(), Device {
         var lastPieces = agent.stats.pieces
         var lastDecisionMs = agent.stats.decisionMs
         var lastSlow = agent.stats.slowMoves
+        var lastLate = agent.stats.latePlans
         val apiInFront = java.util.concurrent.atomic.AtomicBoolean(false)
         var stepErrors = 0
         // Housekeeping on its own thread, off the move path: on a hot phone the foreground check alone took
@@ -158,10 +162,12 @@ class AgentService : AccessibilityService(), Device {
                         val s = agent.stats
                         val moves = s.pieces - lastPieces
                         if (moves > 0) log.info("moves ${moves}: avg ${(s.decisionMs - lastDecisionMs) / moves} ms, " +
-                            "max ${s.maxMoveMs} ms, ${s.slowMoves - lastSlow} slow; ${health.summary()}")
+                            "max ${s.maxMoveMs} ms, ${s.slowMoves - lastSlow} slow, ${s.latePlans - lastLate} plans late; " +
+                            health.summary())
                         else log.info(health.summary())
                         apiAgent.searchTimes.summary()?.let { log.info("searches: $it") }
-                        lastPieces = s.pieces; lastDecisionMs = s.decisionMs; lastSlow = s.slowMoves; s.maxMoveMs = 0
+                        apiAgent.answerTimes.summary()?.let { log.info("game timing: $it") }
+                        lastPieces = s.pieces; lastDecisionMs = s.decisionMs; lastSlow = s.slowMoves; lastLate = s.latePlans; s.maxMoveMs = 0
                         lastStats = now()
                     }
                     Thread.sleep(1000)
@@ -199,6 +205,7 @@ class AgentService : AccessibilityService(), Device {
                             val policy = Policy(next, spec)
                             agent.policy = policy
                             apiAgent.policy = policy
+                            apiAgent.waitForPlanner()  // a plan may still be using the old model
                             model.close()
                             model = next
                             modelName = wanted
@@ -213,6 +220,7 @@ class AgentService : AccessibilityService(), Device {
         } catch (e: Throwable) {
             log.warn("agent crashed: ${e.stackTraceToString()}")
         } finally {
+            apiAgent.close()
             housekeeping.interrupt()
             housekeeping.join(2000)
             health.stop()

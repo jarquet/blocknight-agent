@@ -15,7 +15,17 @@ data class ApiState(
     val lines: Int,
     val backToBack: Boolean? = null,  // null from a game build that does not send them
     val combo: Int? = null,
+    val timing: GameTiming? = null,   // from a game build that reports it
+    val publishedAt: Long = 0,        // SystemClock.uptimeMillis when the game sent it (0: not reported)
+    val receivedAt: Long = 0,         // and when this app received it
 )
+
+/**
+ * The game's own timing of the previous answer: from publishing that piece's state to receiving the agent's
+ * commands, in ms and 60 Hz ticks, the piece's row at both moments, and the game's recent frame interval.
+ */
+data class GameTiming(val frameMs: Double, val answerMs: Long, val answerTicks: Long, val publishedY: Int, val answeredY: Int,
+                      val answeredAt: Long = 0)
 
 /** The modded game's API: wait for a newer state, send commands (by Block Night's Command names). */
 interface GameApi {
@@ -37,8 +47,47 @@ class ApiAgent(private val api: GameApi, @Volatile var policy: Policy, private v
     private fun quietSince() = System.currentTimeMillis() - lastHeard
     private var actedOnPieces = -1  // the game's piece count when we last sent a move: one move per piece
     private var expected: Rules.State? = null
-    private var ahead: Policy.Choice? = null
+    // The next move is worked out on a background thread while the game runs. The search can take longer
+    // than the gap between pieces on a throttled phone, so a move never waits on it for long (ADR 0009).
+    private var ahead: java.util.concurrent.Future<Policy.Choice?>? = null
+    private val planner = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+        Thread(r, "agent-planner").apply { isDaemon = true }
+    }
+
+    /** The plan for this piece: at once if ready; at low levels after waiting for it; else after [PLAN_GRACE_MS]. */
+    private fun takePlan(level: Int): Policy.Choice? {
+        val f = ahead ?: return null
+        ahead = null
+        return try {
+            if (level < QUICK_FROM_LEVEL) f.get()
+            else f.get(PLAN_GRACE_MS, java.util.concurrent.TimeUnit.MILLISECONDS)
+        } catch (_: java.util.concurrent.TimeoutException) {
+            stats.latePlans++
+            f.cancel(false)  // not queued behind the next plan: a running search finishes, unused
+            null
+        }
+    }
+
+    private fun dropPlan() { ahead?.cancel(false); ahead = null }
+
+    /** Wait until no plan is running (before closing a model the planner may be using). */
+    fun waitForPlanner() {
+        try { planner.submit {}.get(5, java.util.concurrent.TimeUnit.SECONDS) } catch (_: Exception) {}
+    }
+
+    fun close() {
+        planner.shutdown()
+        planner.awaitTermination(5, java.util.concurrent.TimeUnit.SECONDS)
+    }
     val searchTimes = SearchTimes()
+    val answerTimes = AnswerTimes()
+    private var answeredType: PieceType? = null  // the piece the last commands moved
+    private var answeredTookMs = 0.0             // and how long this agent took to send them
+    private var answeredDelivered = -1L          // where the time went before sending: game -> this app,
+    private var answeredWaited = -1L             // and received -> this agent started on it
+    private var answeredSentAt = 0L               // uptime when sent
+    /** The device's shared clock (SystemClock.uptimeMillis on the phone); 0 where there is none (tests). */
+    var clock: () -> Long = { 0L }
 
     /** [Policy.choose] with its time recorded under [kind]. */
     private fun search(p: Policy, state: Rules.State, kind: String): Policy.Choice? {
@@ -60,11 +109,12 @@ class ApiAgent(private val api: GameApi, @Volatile var policy: Policy, private v
         lastHeard = System.currentTimeMillis()
         val active = s.active
         if (s.phase != "PLAYING" || active == null || s.holdUsed) {
-            if (s.phase != "PLAYING") { expected = null; ahead = null }
+            if (s.phase != "PLAYING") { expected = null; dropPlan() }
             return s.phase == "PLAYING"  // between pieces: keep waiting here
         }
         if (s.pieces == actedOnPieces) return true  // the same piece again (already answered)
         val t0 = System.nanoTime()
+        val pickedUpAt = clock()
         val sinceLast = if (lastMoveAt == 0L) 0 else (t0 - lastMoveAt) / 1_000_000
         if (sinceLast > 600) log.info("API: ${sinceLast} ms since the last move (lines ${s.lines})")
         lastMoveAt = t0
@@ -76,8 +126,18 @@ class ApiAgent(private val api: GameApi, @Volatile var policy: Policy, private v
         val state = Rules.observed(Rules.Config(mode = FreePlayText.rulesMode(hud), queue = ObservedQueue(queue)),
             s.board.copyOf(), active, s.hold,
             backToBack = s.backToBack ?: prior?.backToBack ?: false, combo = s.combo ?: prior?.combo ?: -1)
-        val planned = ahead.takeIf { matches(s) }
-        checkPrediction(s)
+        val planned = if (matches(s)) takePlan(s.level) else { dropPlan(); null }
+        val t = s.timing
+        val type = answeredType
+        val timingNote = if (t != null && type != null && t.answeredY != Int.MIN_VALUE) {
+            answerTimes.record(t.frameMs, type.spawnY - t.publishedY, type.spawnY - t.answeredY, t.answerMs, answeredTookMs)
+            val back = if (t.answeredAt > 0 && answeredSentAt > 0) t.answeredAt - answeredSentAt else -1
+            answerTimes.recordHops(answeredDelivered, answeredWaited, back)
+            " (last piece: published ${type.spawnY - t.publishedY} rows down, commands arrived after ${t.answerMs} ms " +
+                "(${t.answerTicks} ticks; delivered in $answeredDelivered ms, waited $answeredWaited ms to start, this agent ${answeredTookMs.toLong()} ms, back to the game $back ms) " +
+                "at ${type.spawnY - t.answeredY} rows down; frames ${t.frameMs.toLong()} ms)"
+        } else ""
+        checkPrediction(s, timingNote)
         val replayed = planned?.let { p ->
             Placements.replay(state, p.afterstate.placement)
                 ?.let { Policy.Choice(it, p.q, p.candidates) }
@@ -88,6 +148,11 @@ class ApiAgent(private val api: GameApi, @Volatile var policy: Policy, private v
         if (replayed != null) stats.plannedAhead++
         api.send(s.seq, commands(choice.afterstate.placement.path))
         actedOnPieces = s.pieces
+        answeredType = choice.afterstate.placement.piece.type
+        answeredTookMs = (System.nanoTime() - t0) / 1e6
+        answeredSentAt = clock()
+        answeredDelivered = if (s.publishedAt > 0 && s.receivedAt > 0) s.receivedAt - s.publishedAt else -1
+        answeredWaited = if (s.receivedAt > 0 && pickedUpAt > 0) pickedUpAt - s.receivedAt else -1
         val took = (System.nanoTime() - t0) / 1_000_000
         stats.decisionMs += took
         if (took >= 100) stats.slowMoves++
@@ -99,21 +164,29 @@ class ApiAgent(private val api: GameApi, @Volatile var policy: Policy, private v
         stats.linesSinceClear += a.linesCleared
         if (a.toppedOut) stats.zenClears++
         expected = a.state
-        // Work out the next move while the game runs its spawn delay.
-        val t1 = System.nanoTime()
+        // Work out the next move on the planner thread while this piece locks and the next one spawns.
+        val next = a.state.takeIf { it.active != null && !a.toppedOut }
         val kind = planKind(s.level)
-        ahead = a.state.takeIf { it.active != null && !a.toppedOut }?.let { search(policy, it, kind) }
-        val planMs = (System.nanoTime() - t1) / 1e6
-        if (kind == "ahead") notePlanTime(planMs, s.level)
-        if (planMs > 250) log.info("API: planning ahead ($kind) took ${planMs.toLong()} ms")
+        val p = policy
+        val level = s.level
+        ahead = next?.let { st ->
+            planner.submit(java.util.concurrent.Callable {
+                val t1 = System.nanoTime()
+                val c = search(p, st, kind)
+                val planMs = (System.nanoTime() - t1) / 1e6
+                if (kind == "ahead") notePlanTime(planMs, level)
+                if (planMs > 250) log.info("API: planning ahead ($kind) took ${planMs.toLong()} ms")
+                c
+            })
+        }
         return true
     }
 
     // Planning ahead only helps if it finishes before the next piece appears. When the phone throttles, a full
     // search can take 200-300 ms, so at high levels planning switches to the quick search while full searches
     // average over PLAN_BUDGET_MS, and tries a full one again every PLAN_PROBE_EVERY moves (ADR 0009).
-    private var planAvgMs = 0.0
-    private var quickPlanning = false
+    @Volatile private var planAvgMs = 0.0
+    @Volatile private var quickPlanning = false
     private var sinceProbe = 0
 
     private fun planKind(level: Int): String {
@@ -144,11 +217,11 @@ class ApiAgent(private val api: GameApi, @Volatile var policy: Policy, private v
             (0 until 20 * Rules.WIDTH).all { (e.board[it] != 0) == (s.board[it] != 0) }
     }
 
-    private fun checkPrediction(s: ApiState) {
+    private fun checkPrediction(s: ApiState, note: String = "") {
         val e = expected ?: return
         expected = null
         val diff = (0 until 20 * Rules.WIDTH).count { (e.board[it] != 0) != (s.board[it] != 0) }
-        if (diff > 0) { stats.mismatchedPieces++; log.warn("API: board differs from prediction in $diff cells") }
+        if (diff > 0) { stats.mismatchedPieces++; log.warn("API: board differs from prediction in $diff cells$note") }
     }
 
     companion object {
@@ -156,6 +229,7 @@ class ApiAgent(private val api: GameApi, @Volatile var policy: Policy, private v
         const val QUICK_FROM_LEVEL = 10
         const val PLAN_BUDGET_MS = 120.0
         const val PLAN_PROBE_EVERY = 20
+        const val PLAN_GRACE_MS = 15L
 
         /** The game's mode as the HUD would name it ("MARATHON" -> Marathon, with its level). */
         fun hudInfo(s: ApiState): HudInfo {

@@ -44,6 +44,7 @@ data class Stats(
     var linesSinceClear: Long = 0,
     var plannedAhead: Long = 0,  // moves worked out before the piece appeared
     var slowMoves: Long = 0,     // API moves that took 100 ms or more to send
+    var latePlans: Long = 0,     // API moves whose background plan was not ready in time
     var maxMoveMs: Long = 0,     // the slowest API move since the service last reset it (for the periodic log)
 )
 
