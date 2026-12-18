@@ -31,13 +31,17 @@ object FreePlayText {
         return null
     }
 
-    /** "Score: 1234" and the like on the result sheet; null without a score. */
-    fun result(nodes: List<Node>, hud: HudInfo?, now: Long): GameResult? {
+    /**
+     * "Score: 1234" and the like on the result sheet; null without a score. With [complete], also null until
+     * the lines and pieces show too (the sheet slides in, and its lower rows can arrive a moment later).
+     */
+    fun result(nodes: List<Node>, hud: HudInfo?, now: Long, complete: Boolean = false): GameResult? {
         fun value(label: String): Long? = nodes.firstNotNullOfOrNull { n ->
             Regex("""^$label:\s*([\d,]+)$""", RegexOption.IGNORE_CASE).find(n.text.trim())
                 ?.groupValues?.get(1)?.replace(",", "")?.toLongOrNull()
         }
         val score = value("Score") ?: return null
+        if (complete && (value("Lines") == null || value("Pieces used") == null)) return null
         return GameResult(
             mode = hud?.mode ?: "Unknown",
             score = score,

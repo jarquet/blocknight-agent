@@ -85,6 +85,7 @@ class Agent(
     var hud: HudInfo? = null
         private set
     private var resultRecorded = false              // this game's result sheet has been logged
+    private var resultTries = 0
 
     /** The game API is driving play: it knows the mode, which the screen agent then never sees. */
     fun noteMode(info: HudInfo) {
@@ -138,10 +139,14 @@ class Agent(
     /** A lost game: log its result once, then start the next one or wait on the score card. */
     private fun gameOver(nodes: List<Node>) {
         if (!resultRecorded) {
+            // Wait up to ~3 s for the whole sheet, then take what it shows.
+            val whole = FreePlayText.result(nodes, hud, System.currentTimeMillis(), complete = true)
+            if (whole == null && ++resultTries < 10) { device.sleep(300); return }
+            resultTries = 0
             resultRecorded = true
             stats.games++
             endEpisode()
-            val r = FreePlayText.result(nodes, hud, System.currentTimeMillis())
+            val r = whole ?: FreePlayText.result(nodes, hud, System.currentTimeMillis())
             if (r != null) {
                 log.info("game over: ${r.mode}, score ${r.score}, lines ${r.lines}, pieces ${r.pieces}" +
                     (r.level?.let { ", level $it" } ?: ""))

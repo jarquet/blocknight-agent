@@ -264,6 +264,7 @@ class AgentTest {
             HudInfo("Marathon", 15), 5)!!
         assertEquals(GameResult("Marathon", 123456, 150, 400, 15, 5), r)
         assertEquals(null, FreePlayText.result(listOf(n("Run over")), null, 0))
+        assertEquals(null, FreePlayText.result(listOf(n("Score: 5")), null, 0, complete = true), "lines and pieces not shown yet")
 
         var list = emptyList<GameResult>()
         for (i in 1..12) list = HighScores.add(list, GameResult("Marathon", (i * 37 % 13).toLong(), i, i, 1, i.toLong()))
