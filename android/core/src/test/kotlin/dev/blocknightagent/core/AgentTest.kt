@@ -271,6 +271,10 @@ class AgentTest {
         assertEquals(10, list.size)
         assertEquals(list.sortedByDescending { it.score }.map { it.score }, list.map { it.score })
         assertEquals(12L, list.first().score)
+
+        // The same score card read again later (Run turned off and on in front of it) is not a new game.
+        val again = list.first().copy(mode = "Unknown", endedAtMs = 99)
+        assertEquals(list, HighScores.add(list, again))
     }
 
     /** The uiautomator dump from the S22 while playing (testdata/screens/zen_playing_ui.xml). */

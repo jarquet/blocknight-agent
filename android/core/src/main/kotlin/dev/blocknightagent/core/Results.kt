@@ -59,9 +59,14 @@ object FreePlayText {
 object HighScores {
     const val SIZE = 10
 
-    /** The best [SIZE] games by score (then lines; the earlier game first on a tie). */
+    /** True if [result] is a game already on the list: the same score card read again (the sheet stays up
+     *  until a new game starts, so turning Run off and on in front of it shows it twice). */
+    fun isRepeat(list: List<GameResult>, result: GameResult): Boolean =
+        list.any { it.score == result.score && it.lines == result.lines && it.pieces == result.pieces }
+
+    /** The best [SIZE] games by score (then lines; the earlier game first on a tie). A repeat is left out. */
     fun add(list: List<GameResult>, result: GameResult): List<GameResult> =
-        (list + result).sortedWith(
+        if (isRepeat(list, result)) list else (list + result).sortedWith(
             compareByDescending<GameResult> { it.score }.thenByDescending { it.lines }.thenBy { it.endedAtMs }
         ).take(SIZE)
 }
