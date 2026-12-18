@@ -1,0 +1,9 @@
+{
+ "name": "value_marathon_points",
+ "context": 18,
+ "reward": "points",
+ "gamma": 0.99,
+ "mode": "marathon",
+ "checkpoint": "runs/marathon_points/best.pt",
+ "sha256": "609c4c48d4e8c075ec499960a2cc8ea887d54f1134b747438b200f2c213e73fb"
+}
