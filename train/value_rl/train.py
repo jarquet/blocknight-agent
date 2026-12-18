@@ -22,6 +22,12 @@ pass serves both acting and targets, so the targets carry the same mild noise. T
 inputs stay clean.
 
     python -m train.value_rl.train --config train/configs/value_small.json
+
+Marathon points (`"mode": "marathon", "reward": "points"`): games are Marathon from level 1, a top-out is
+terminal, and the reward is points / (100 x level): 1 for a single, 3, 5, 8 for a Tetris, x1.5 back-to-back,
+plus combo bonuses. `"context": 18` adds back-to-back and the combo count to the network's inputs, since they
+change what the next clear is worth. Validation then scores mean points, scaled by survival at a milder
+noise level.
 """
 
 from __future__ import annotations
@@ -36,11 +42,11 @@ from pathlib import Path
 import torch
 import torch.nn.functional as Fn
 
-from eval.harness import eval_seeds, play, value_policy_from_net, zen_rules
+from eval.harness import eval_seeds, marathon_rules, play, step_reward, value_policy_from_net, zen_rules
 from sim.reference.rng import to_i64
 from sim.vectorized import env as V
 
-from .model import CONTEXT, ROWS, ValueNet, encode, param_bytes
+from .model import ROWS, ValueNet, encode, load_widened, param_bytes
 
 DEFAULTS = dict(
     name="value_small", envs=1024, steps=200_000, gamma=0.99, lr=3e-4, batch=1024,
@@ -49,13 +55,14 @@ DEFAULTS = dict(
     piece_reward=0.0, eps_start=0.1, eps_end=0.005, eps_decay_steps=50_000,
     misplay=[0.0, 0.05, 0.1], col_off=0.0, misread=0.0,
     channels=32, hidden=128, log_every=500, save_every=10_000, seed=0, device="cuda",
+    mode="zen", reward="lines", context=16, val_misplay=None,
 )
 
 
 class Buffer:
-    def __init__(self, size: int, device: torch.device):
+    def __init__(self, size: int, device: torch.device, context: int):
         self.board = torch.zeros(size, ROWS, V.W, dtype=torch.bool, device=device)
-        self.ctx = torch.zeros(size, CONTEXT, dtype=torch.float16, device=device)
+        self.ctx = torch.zeros(size, context, dtype=torch.float16, device=device)
         self.y = torch.zeros(size, device=device)
         self.size, self.pos, self.full = size, 0, False
 
@@ -133,31 +140,35 @@ def train(cfg: dict, run_dir: Path) -> None:
         return (hi << 32) | lo
 
     torch.backends.cudnn.benchmark = True
-    net = ValueNet(cfg["channels"], cfg["hidden"]).to(device).to(memory_format=torch.channels_last)
-    if cfg.get("init"):  # fine-tune from an earlier checkpoint
-        net.load_state_dict(torch.load(cfg["init"], map_location=device, weights_only=False)["model"])
+    ctx_n = cfg["context"]
+    rules_fn = marathon_rules if cfg["mode"] == "marathon" else zen_rules
+    net = ValueNet(cfg["channels"], cfg["hidden"], ctx_n).to(device).to(memory_format=torch.channels_last)
+    if cfg.get("init"):  # fine-tune from an earlier checkpoint (a smaller context is widened with zeros)
+        load_widened(net, torch.load(cfg["init"], map_location=device, weights_only=False)["model"])
     target = copy.deepcopy(net).eval()
     opt = torch.optim.Adam(net.parameters(), lr=cfg["lr"])
-    buf = Buffer(cfg["buffer"], device)
+    buf = Buffer(cfg["buffer"], device, ctx_n)
     print(f"value net: {param_bytes(net) / 1e6:.2f} MB fp32", flush=True)
 
     val_seeds = new_seeds(cfg["val_games"])
     assert not set(val_seeds) & set(eval_seeds(1000)), "validation seeds overlap the evaluation seeds"
     best_val = float("-inf")
     n = cfg["envs"]
-    b = V.reset(zen_rules(new_seeds(n)), device)  # initial games; restarts use reset_rows
+    b = V.reset(rules_fn(new_seeds(n)), device)  # initial games; restarts use reset_rows (same rules)
     levels = torch.tensor(cfg["misplay"], device=device)
     p_env = levels[torch.arange(n, device=device) % len(levels)]
     prev_board = torch.zeros(n, 1, ROWS, V.W, device=device)
-    prev_ctx = torch.zeros(n, CONTEXT, device=device)
+    prev_ctx = torch.zeros(n, ctx_n, device=device)
     prev_ok = torch.zeros(n, dtype=torch.bool, device=device)
     ep_lines = torch.zeros(n, device=device)
     ep_pieces = torch.zeros(n, device=device)
+    ep_reward = torch.zeros(n, device=device)
     level_of = torch.arange(n, device=device) % len(levels)
     # Recent finished episodes per misplay level: exponential moving sums (on device, no syncs).
     fin_count = torch.zeros(len(levels), device=device)
     fin_lines = torch.zeros(len(levels), device=device)
     fin_pieces = torch.zeros(len(levels), device=device)
+    fin_reward = torch.zeros(len(levels), device=device)
     episodes = torch.zeros((), device=device)
     updates, losses = 0, []
     t0 = time.perf_counter()
@@ -166,8 +177,9 @@ def train(cfg: dict, run_dir: Path) -> None:
     for step in range(1, cfg["steps"] + 1):
         s, aft = V.valid_afterstates(b)
         game = aft.game
-        board, ctx = encode(aft.after)
-        reward = (aft.after.lines - b.lines[game]).float() + cfg["piece_reward"]
+        board, ctx = encode(aft.after, ctx_n)
+        gained = (aft.after.lines - b.lines[game]).float()
+        reward = step_reward(b, aft, cfg["reward"]) + cfg["piece_reward"]
         done = (aft.after.zen_clears > b.zen_clears[game]) | (aft.after.outcome >= 10)
         seen = board
         if cfg["misread"] > 0:  # what the agent believes it sees
@@ -204,7 +216,8 @@ def train(cfg: dict, run_dir: Path) -> None:
         prev_board, prev_ctx = board[k], ctx[k]
         chosen_done = done[k]
         prev_ok = ~chosen_done
-        ep_lines += reward[k] - cfg["piece_reward"]
+        ep_lines += gained[k]
+        ep_reward += reward[k] - cfg["piece_reward"]
         ep_pieces += 1
         b = V.step(b, action, s)
 
@@ -214,10 +227,12 @@ def train(cfg: dict, run_dir: Path) -> None:
         fin_count.mul_(decay).index_add_(0, level_of, d)
         fin_lines.mul_(decay).index_add_(0, level_of, d * ep_lines)
         fin_pieces.mul_(decay).index_add_(0, level_of, d * ep_pieces)
+        fin_reward.mul_(decay).index_add_(0, level_of, d * ep_reward)
         episodes += d.sum()
         b = V.reset_rows(b, chosen_done, gpu_seeds(n))
         ep_lines = ep_lines * (1 - d)
         ep_pieces = ep_pieces * (1 - d)
+        ep_reward = ep_reward * (1 - d)
 
         # Learn.
         if len(buf) >= cfg["warmup"]:
@@ -248,24 +263,36 @@ def train(cfg: dict, run_dir: Path) -> None:
                 c = float(fin_count[i])
                 entry[f"lines@{p}"] = round(float(fin_lines[i]) / c, 1) if c > 0.5 else None
                 entry[f"pieces@{p}"] = round(float(fin_pieces[i]) / c, 1) if c > 0.5 else None
+                if cfg["reward"] == "points":
+                    entry[f"reward@{p}"] = round(float(fin_reward[i]) / c, 1) if c > 0.5 else None
             # Games still running count too: report the mean length of current episodes.
             entry["alive_pieces_mean"] = float(ep_pieces.mean())
+            if cfg["reward"] == "points":  # line-equivalents per line: 1 = all singles, 2 = all Tetrises
+                entry["alive_reward_per_line"] = round(float(ep_reward.sum() / ep_lines.sum().clamp(min=1)), 3)
             losses = []
             print(json.dumps(entry), flush=True)
             log.write(json.dumps(entry) + "\n")
             log.flush()
         if cfg["val_every"] and step % cfg["val_every"] == 0 and updates > 0:
             net.eval()
-            pol = value_policy_from_net(net, cfg["gamma"])
-            res = play(pol, val_seeds, cfg["val_cap"], device, misplay=max(cfg["misplay"]), noise_seed=step)
+            pol = value_policy_from_net(net, cfg["gamma"], reward_kind=cfg["reward"])
+            vm = cfg["val_misplay"] if cfg["val_misplay"] is not None else max(cfg["misplay"])
+            res = play(pol, val_seeds, cfg["val_cap"], device, misplay=vm, noise_seed=step, rules=rules_fn)
             val = sum(res["lines"]) / len(res["lines"])
             entry = {"step": step, "val_lines": round(val, 1), "val_capped": sum(res["capped"])}
+            if cfg["reward"] == "points":
+                val = sum(res["score"]) / len(res["score"])
+                entry["val_score"] = round(val)
+                entry["val_points_per_line"] = round(val / max(1, sum(res["lines"]) / len(res["lines"])), 1)
             if cfg.get("val_survival_misplay"):  # also require survival at a milder noise level
                 res2 = play(pol, val_seeds, cfg["val_cap"], device, misplay=cfg["val_survival_misplay"],
-                            noise_seed=step + 1)
+                            noise_seed=step + 1, rules=rules_fn)
                 lost = len(res2["capped"]) - sum(res2["capped"])
                 entry["val_lost_at_mild"] = lost
-                val -= cfg["val_cap"] * lost  # a lost game at mild noise outweighs any line gain
+                if cfg["reward"] == "points":  # points only count if the agent also survives
+                    val *= (1 - lost / len(res2["capped"])) ** 2
+                else:
+                    val -= cfg["val_cap"] * lost  # a lost game at mild noise outweighs any line gain
             net.train()
             entry["score"] = round(val, 1)
             entry["best"] = round(max(best_val, val), 1)

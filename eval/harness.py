@@ -40,16 +40,36 @@ def zen_rules(seeds: list[int]) -> list[E.Rules]:
     return [E.Rules(mode=E.Mode.ZEN, speed_level=1, allow_hold=True, seed=s) for s in seeds]
 
 
+def marathon_rules(seeds: list[int], level: int = 1) -> list[E.Rules]:
+    """Free play Marathon from [level]: +1 level per 10 lines up to 15, no end; a top-out ends the game."""
+    return [E.Rules(mode=E.Mode.MARATHON, speed_level=level, allow_hold=True, seed=s) for s in seeds]
+
+
+def lock_level(b: V.Batch) -> torch.Tensor:
+    """The level the next lock scores at (Engine: Marathon = start level + lines / 10, at most 15)."""
+    return torch.where(b.mode == V.MARATHON, torch.clamp(b.speed + b.lines // 10, max=15), b.speed)
+
+
+def step_reward(before: V.Batch, aft: V.Afterstates, kind: str) -> torch.Tensor:
+    """Per-placement reward: lines cleared, or points / (100 x level), so a single is 1 and a Tetris 8 at
+    any level (the level only scales points, and the phone's long games sit at level 15 anyway)."""
+    g = aft.game
+    if kind == "points":
+        return (aft.after.score - before.score[g]).float() / (100.0 * lock_level(before)[g].float())
+    return (aft.after.lines - before.lines[g]).float()
+
+
 def play(policy: Policy, seeds: list[int], cap: int, device: str | torch.device = "cpu",
          env_ids: torch.Tensor | None = None, progress: bool = False, misplay: float = 0.0,
-         noise_seed: int = 0) -> dict[str, list[int]]:
+         noise_seed: int = 0, rules=zen_rules) -> dict[str, list[int]]:
     """Run one episode per seed. `policy(before, slots, after, ids)` returns (N,) slot indices, where
     ids are the original game indices of the rows (games are compacted as they end)."""
     device = torch.device(device)
     n = len(seeds)
-    b = V.reset(zen_rules(seeds), device)
+    b = V.reset(rules(seeds), device)
     ids = torch.arange(n, device=device) if env_ids is None else env_ids.to(device)
     lines = torch.zeros(n, dtype=torch.int64)
+    score = torch.zeros(n, dtype=torch.int64)
     pieces = torch.zeros(n, dtype=torch.int64)
     capped = torch.zeros(n, dtype=torch.bool)
     row = torch.arange(n, device=device)  # position of each live row in the output arrays
@@ -72,13 +92,14 @@ def play(policy: Policy, seeds: list[int], cap: int, device: str | torch.device 
             # Lines and pieces before the top-out: the top-out placement itself counts as a piece.
             lines[row[done].cpu()] = b.lines[done].cpu()
             pieces[row[done].cpu()] = b.pieces[done].cpu()
+            score[row[done].cpu()] = b.score[done].cpu()
             keep = (~ended).nonzero().flatten()
             if len(keep) == 0:
                 break
             b, ids, row = b.take(keep), ids[keep], row[keep]
         if progress and p % 1000 == 0:
             print(f"  piece {p}: {b.n} games alive, {time.perf_counter() - t0:.0f}s", flush=True)
-    return {"lines": lines.tolist(), "pieces": pieces.tolist(), "capped": capped.tolist()}
+    return {"lines": lines.tolist(), "pieces": pieces.tolist(), "capped": capped.tolist(), "score": score.tolist()}
 
 
 def summarize(result: dict[str, list[int]], cap: int) -> dict:
@@ -122,21 +143,21 @@ def value_policy(checkpoint: str | Path, device: str | torch.device = "cpu", bf1
 
     ckpt = torch.load(checkpoint, map_location=device, weights_only=False)
     cfg = ckpt["config"]
-    net = ValueNet(cfg["channels"], cfg["hidden"]).to(device).eval()
+    net = ValueNet(cfg["channels"], cfg["hidden"], cfg.get("context", 16)).to(device).eval()
     net.load_state_dict(ckpt["model"])
-    return value_policy_from_net(net, cfg["gamma"], bf16)
+    return value_policy_from_net(net, cfg["gamma"], bf16, cfg.get("reward", "lines"))
 
 
-def value_policy_from_net(net: torch.nn.Module, gamma: float, bf16: bool = True) -> Policy:
+def value_policy_from_net(net: torch.nn.Module, gamma: float, bf16: bool = True, reward_kind: str = "lines") -> Policy:
     from train.value_rl.model import encode  # noqa: PLC0415
 
     @torch.no_grad()
     def act(before: V.Batch, s: V.Slots, aft: V.Afterstates, ids: torch.Tensor) -> torch.Tensor:
-        board, ctx = encode(aft.after)
+        board, ctx = encode(aft.after, getattr(net, "context", 16))
         dev = board.device
         with torch.autocast(dev.type, dtype=torch.bfloat16, enabled=bf16 and dev.type == "cuda"):
             v = net(board, ctx).float()
-        reward = (aft.after.lines - before.lines[aft.game]).float()
+        reward = step_reward(before, aft, reward_kind)
         done = (aft.after.zen_clears > before.zen_clears[aft.game]) | (aft.after.outcome >= 10)
         q = reward + gamma * (~done).float() * v
         dense = torch.full(s.valid.shape, float("-inf"), device=dev)
