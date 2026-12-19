@@ -66,6 +66,22 @@ def _tables():
 
 
 DX, DY, OK, SPAWN_X, SPAWN_Y = _tables()
+
+
+def _distinct() -> torch.Tensor:
+    """(12, 4): False for a rotation whose cells are a translation of a lower rotation's (no new placements)."""
+    out = torch.ones(N_PIECES, 4, dtype=torch.bool)
+    for i in range(N_PIECES):
+        seen = []
+        for r in range(4):
+            cs = sorted((int(DX[i, r, c]), int(DY[i, r, c])) for c in range(4) if OK[i, r, c])
+            norm = tuple((x - cs[0][0], y - cs[0][1]) for x, y in cs)
+            out[i, r] = norm not in seen
+            seen.append(norm)
+    return out
+
+
+DISTINCT = _distinct()
 XS = torch.arange(-2, W)  # candidate origins: pieces whose cells start at dx = 2 can sit at x = -2
 SLOTS = 2 * 4 * len(XS)   # hold or not, rotation, x
 
@@ -229,7 +245,8 @@ def _slot_grid(b: Batch):
             right = torch.where(idx >= si.unsqueeze(1), f, torch.ones_like(f)).cumprod(1).bool()
             left = torch.where(idx <= si.unsqueeze(1), f, torch.ones_like(f)).flip(1).cumprod(1).flip(1).bool()
             path = torch.where(idx >= si.unsqueeze(1), right, left)
-            reach[:, h, r] = path & (rot_ok[r] & spawn_ok[:, h]).unsqueeze(1)
+            distinct = DISTINCT.to(d)[piece[:, h], r]
+            reach[:, h, r] = path & (rot_ok[r] & spawn_ok[:, h] & distinct).unsqueeze(1)
     # A rotation already at the piece's rotation: only the active piece can be mid-rotation (never, at spawn).
     return piece, sx, sy, reach
 

@@ -47,10 +47,12 @@ class MarqueeNet(nn.Module):
         super().__init__()
         c = channels
         self.context, self.rows, self.width, self.planes = context, rows, width, planes
+        # Only the first layer runs at full resolution: on 44 x 20 boards and ~100 placements a move, a
+        # full-size second layer would cost the phone (and training) about four times as much.
         self.conv = nn.Sequential(
             nn.Conv2d(planes, c, 3, padding=1), nn.ReLU(),
-            nn.Conv2d(c, c, 3, padding=1), nn.ReLU(),
             nn.Conv2d(c, 2 * c, 3, stride=2, padding=1), nn.ReLU(),      # 22 x 10
+            nn.Conv2d(2 * c, 2 * c, 3, padding=1), nn.ReLU(),
             nn.Conv2d(2 * c, 2 * c, 3, stride=2, padding=1), nn.ReLU(),  # 11 x 5
         )
         h, w = -(-(-(-rows // 2)) // 2), -(-(-(-width // 2)) // 2)
