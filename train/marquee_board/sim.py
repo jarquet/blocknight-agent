@@ -1,7 +1,7 @@
 """Batched Marquee Board simulator on torch, for training (ADR 0011).
 
-It plays the game's Marquee Board rules (game-mod/agent-api.patch) with hard drops only: a placement is a
-choice of hold or not, a rotation reached at the spawn position without a wall kick, a run of shifts at
+It plays the game's Marquee Board rules (game-mod/block-night, the agent-api branch of the Block Night
+fork) with hard drops only: a placement is a choice of hold or not, a rotation reached at the spawn position without a wall kick, a run of shifts at
 the spawn row, and a hard drop. Every cell of a piece's path must be free, as in the game. The board is
 20 wide and 80 tall (40 visible), and topping out removes the bottom 7 rows instead of ending the game:
 

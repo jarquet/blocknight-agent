@@ -1,0 +1,4 @@
+[submodule "game-mod/block-night"]
+	path = game-mod/block-night
+	url = https://github.com/jarquet/block-night
+	branch = agent-api
