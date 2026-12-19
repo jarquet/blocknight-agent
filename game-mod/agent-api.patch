@@ -34,10 +34,10 @@ index e6eb8d1..82c2c63 100644
  </manifest>
 diff --git a/app/src/main/java/pt/tiago/blocknight/agentapi/AgentApiService.kt b/app/src/main/java/pt/tiago/blocknight/agentapi/AgentApiService.kt
 new file mode 100644
-index 0000000..ca58c49
+index 0000000..d59577b
 --- /dev/null
 +++ b/app/src/main/java/pt/tiago/blocknight/agentapi/AgentApiService.kt
-@@ -0,0 +1,184 @@
+@@ -0,0 +1,188 @@
 +package pt.tiago.blocknight.agentapi
 +
 +import android.app.Activity
@@ -198,7 +198,11 @@ index 0000000..ca58c49
 +            putString("phase", phase.name)
 +            putString("mode", st.rules.mode.name)
 +            putInt("speed", st.level)
-+            putIntArray("board", st.board.toIntArray())  // 10 x 40, row-major from the bottom, 0 = empty, 1..7 = pieces
++            putIntArray("board", st.board.toIntArray())  // width x height, row-major from the bottom, 0 = empty, 1..7 = pieces
++            // 10 x 40 (20 visible) except Marquee Board, 20 x 80 (40 visible), whose small pieces are 11..15.
++            putInt("width", st.board.width)
++            putInt("height", st.board.height)
++            putInt("visible", st.board.visible)
 +            st.active?.let { putString("active", it.type.name); putIntArray("activePos", intArrayOf(it.rot, it.x, it.y)) }
 +            st.hold?.let { putString("hold", it.name) }
 +            putBoolean("holdUsed", st.holdUsed)
@@ -222,6 +226,51 @@ index 0000000..ca58c49
 +        }
 +    }
 +}
+diff --git a/app/src/main/java/pt/tiago/blocknight/game/GameLayout.kt b/app/src/main/java/pt/tiago/blocknight/game/GameLayout.kt
+index 422ab69..63296b0 100644
+--- a/app/src/main/java/pt/tiago/blocknight/game/GameLayout.kt
++++ b/app/src/main/java/pt/tiago/blocknight/game/GameLayout.kt
+@@ -27,24 +27,24 @@ object GameLayout {
+      * Board cell size in whole pixels for the play area (side column, gap and frame included in the width).
+      * Never below 1 px; the result always fits the area.
+      */
+-    fun cellPx(areaWidthPx: Float, areaHeightPx: Float, density: Float): Int {
+-        val byWidth = (areaWidthPx - (SIDE_DP + GAP_DP + 2 * FRAME_DP) * density) / Board.WIDTH
+-        val byHeight = (areaHeightPx - 2 * FRAME_DP * density) / Board.VISIBLE
++    fun cellPx(areaWidthPx: Float, areaHeightPx: Float, density: Float, cols: Int = Board.WIDTH, rows: Int = Board.VISIBLE): Int {
++        val byWidth = (areaWidthPx - (SIDE_DP + GAP_DP + 2 * FRAME_DP) * density) / cols
++        val byHeight = (areaHeightPx - 2 * FRAME_DP * density) / rows
+         return floor(min(byWidth, byHeight)).toInt().coerceAtLeast(1)
+     }
+ 
+     /** Width of the board row (framed board, gap and side column) in pixels. */
+-    fun rowWidthPx(cellPx: Int, density: Float): Float =
+-        cellPx * Board.WIDTH + (2 * FRAME_DP + GAP_DP + SIDE_DP) * density
++    fun rowWidthPx(cellPx: Int, density: Float, cols: Int = Board.WIDTH): Float =
++        cellPx * cols + (2 * FRAME_DP + GAP_DP + SIDE_DP) * density
+ 
+     /**
+      * Horizontal centre of the board in play-area coordinates, with the row centred in the area. The whole
+      * play area takes gestures, so a tap is read against the board's centre, not the area's.
+      */
+-    fun boardCenterX(areaWidthPx: Float, cellPx: Int, density: Float, leftHanded: Boolean): Float {
+-        val rowLeft = (areaWidthPx - rowWidthPx(cellPx, density)) / 2f
++    fun boardCenterX(areaWidthPx: Float, cellPx: Int, density: Float, leftHanded: Boolean, cols: Int = Board.WIDTH): Float {
++        val rowLeft = (areaWidthPx - rowWidthPx(cellPx, density, cols)) / 2f
+         val boardLeft = rowLeft + (if (leftHanded) (SIDE_DP + GAP_DP) * density else 0f) + FRAME_DP * density
+-        return boardLeft + cellPx * Board.WIDTH / 2f
++        return boardLeft + cellPx * cols / 2f
+     }
+ 
+     /** Next pieces actually shown: at most 3 on screens shorter than 640 dp (DESIGN §4). */
+@@ -88,6 +88,7 @@ object GameLayout {
+     const val DANGER_ROW = 16
+ 
+     fun inDanger(board: Board): Boolean {
++        if (board.visible != Board.VISIBLE) return false  // Marquee Board: reaching the top only scrolls
+         for (y in DANGER_ROW until Board.VISIBLE) for (x in 0 until Board.WIDTH) {
+             if (board.get(x, y) != Cell.EMPTY) return true
+         }
 diff --git a/app/src/main/java/pt/tiago/blocknight/game/GameSession.kt b/app/src/main/java/pt/tiago/blocknight/game/GameSession.kt
 index ba9f8fa..abea888 100644
 --- a/app/src/main/java/pt/tiago/blocknight/game/GameSession.kt
@@ -243,8 +292,241 @@ index ba9f8fa..abea888 100644
          return drain()
      }
  
+diff --git a/app/src/main/java/pt/tiago/blocknight/ui/free/FreeScreen.kt b/app/src/main/java/pt/tiago/blocknight/ui/free/FreeScreen.kt
+index ff5bfe4..0489565 100644
+--- a/app/src/main/java/pt/tiago/blocknight/ui/free/FreeScreen.kt
++++ b/app/src/main/java/pt/tiago/blocknight/ui/free/FreeScreen.kt
+@@ -47,6 +47,7 @@ fun FreeScreen(
+ ) {
+     var marathonLevel by rememberSaveable { mutableIntStateOf(1) }
+     var zenSpeed by rememberSaveable { mutableIntStateOf(1) }
++    var marqueeSpeed by rememberSaveable { mutableIntStateOf(1) }
+     val marathonBest = profile.modes[ModeKeys.marathon(marathonLevel)] ?: ModeRecord()
+     val sprint = profile.modes[ModeKeys.SPRINT] ?: ModeRecord()
+     val ultra = profile.modes[ModeKeys.ULTRA] ?: ModeRecord()
+@@ -91,6 +92,13 @@ fun FreeScreen(
+             stepper = StepperValue(stringResource(R.string.free_speed), zenSpeed, 1, 10) { zenSpeed = it },
+             onPlay = { onPlay(ModeKeys.ZEN, zenSpeed, false) },
+         )
++        ModeCard(
++            title = stringResource(R.string.free_marquee),
++            caption = stringResource(R.string.free_marquee_caption),
++            best = "",
++            stepper = StepperValue(stringResource(R.string.free_speed), marqueeSpeed, 1, 10) { marqueeSpeed = it },
++            onPlay = { onPlay(ModeKeys.MARQUEE, marqueeSpeed, false) },
++        )
+     }
+ }
+ 
+@@ -133,5 +141,6 @@ private fun modeName(mode: String): String = when {
+     mode == "marathon" -> stringResource(R.string.free_marathon)
+     mode == ModeKeys.SPRINT -> stringResource(R.string.free_sprint)
+     mode == ModeKeys.ULTRA -> stringResource(R.string.free_ultra)
++    mode == ModeKeys.MARQUEE -> stringResource(R.string.free_marquee)
+     else -> stringResource(R.string.free_zen)
+ }
+diff --git a/app/src/main/java/pt/tiago/blocknight/ui/game/BoardCanvas.kt b/app/src/main/java/pt/tiago/blocknight/ui/game/BoardCanvas.kt
+index a8d51eb..16d36a1 100644
+--- a/app/src/main/java/pt/tiago/blocknight/ui/game/BoardCanvas.kt
++++ b/app/src/main/java/pt/tiago/blocknight/ui/game/BoardCanvas.kt
+@@ -32,6 +32,12 @@ fun pieceColor(type: PieceType): Color = when (type) {
+     PieceType.Z -> BlockNightColors.Pink
+     PieceType.J -> BlockNightColors.Blue
+     PieceType.L -> BlockNightColors.Orange
++    // Marquee Board's small pieces: the colours of their nearest tetromino.
++    PieceType.MONO -> BlockNightColors.Accent
++    PieceType.DOMINO -> BlockNightColors.Green
++    PieceType.TRI_I -> BlockNightColors.Cyan
++    PieceType.TRI_V -> BlockNightColors.Orange
++    PieceType.SPLIT -> BlockNightColors.Pink
+ }
+ 
+ /**
+@@ -48,17 +54,17 @@ fun BoardCanvas(
+     modifier: Modifier = Modifier,
+ ) {
+     // `redraw` changes every frame: drawing re-reads the logical state, which is not a Compose State.
+-    val width = cellSize * Board.WIDTH
+-    val height = cellSize * Board.VISIBLE
++    val width = cellSize * board.width
++    val height = cellSize * board.visible
+     Canvas(modifier = modifier.size(width, height)) {
+         // The caller sizes cells in whole pixels; rounding removes float noise from the dp round trip.
+         val cell = cellSize.toPx().roundToInt().toFloat()
+-        drawWell(cell)
++        drawWell(cell, board.width, board.visible)
+         drawBoard(board, cell)
+         if (active != null) {
+             val ghost = ghostOf(board, active)
+-            drawPiece(active, ghost, cell, ghost = true)
+-            drawPiece(active, active, cell, ghost = false)
++            drawPiece(active, ghost, cell, ghost = true, board)
++            drawPiece(active, active, cell, ghost = false, board)
+         }
+     }
+ }
+@@ -69,24 +75,24 @@ private fun ghostOf(board: Board, piece: ActivePiece): ActivePiece {
+     return p
+ }
+ 
+-private fun DrawScope.drawWell(cell: Float) {
+-    val w = Board.WIDTH * cell
+-    val h = Board.VISIBLE * cell
++private fun DrawScope.drawWell(cell: Float, cols: Int, rows: Int) {
++    val w = cols * cell
++    val h = rows * cell
+     drawRect(color = BlockNightColors.BackgroundDeep.copy(alpha = 0.75f), size = Size(w, h))
+     val grid = BlockNightColors.Line.copy(alpha = 0.12f)
+-    for (x in 1 until Board.WIDTH) drawLine(grid, Offset(x * cell, 0f), Offset(x * cell, h), strokeWidth = 1f)
+-    for (y in 1 until Board.VISIBLE) drawLine(grid, Offset(0f, y * cell), Offset(w, y * cell), strokeWidth = 1f)
++    for (x in 1 until cols) drawLine(grid, Offset(x * cell, 0f), Offset(x * cell, h), strokeWidth = 1f)
++    for (y in 1 until rows) drawLine(grid, Offset(0f, y * cell), Offset(w, y * cell), strokeWidth = 1f)
+     drawRect(color = BlockNightColors.Line, size = Size(w, h), style = Stroke(width = 1.dp.toPx()))
+ }
+ 
+ private fun DrawScope.drawBoard(board: Board, cell: Float) {
+-    for (y in 0 until Board.VISIBLE) for (x in 0 until Board.WIDTH) {
++    for (y in 0 until board.visible) for (x in 0 until board.width) {
+         val value = board.get(x, y)
+         if (value == Cell.EMPTY) continue
+         val left = x * cell
+-        val top = (Board.VISIBLE - 1 - y) * cell
++        val top = (board.visible - 1 - y) * cell
+         when {
+-            Cell.isMino(value) -> drawWindowBlock(pieceColor(PieceType.entries[value - 1]), left, top, cell, 1f)
++            Cell.isMino(value) -> drawWindowBlock(pieceColor(PieceType.fromCode(value)), left, top, cell, 1f)
+             value == Cell.GARBAGE -> drawGarbage(left, top, cell)
+             value == Cell.CONCRETE -> drawConcrete(left, top, cell)
+             value == Cell.TARGET -> {
+@@ -97,16 +103,16 @@ private fun DrawScope.drawBoard(board: Board, cell: Float) {
+     }
+ }
+ 
+-private fun DrawScope.drawPiece(piece: ActivePiece, at: ActivePiece, cell: Float, ghost: Boolean) {
++private fun DrawScope.drawPiece(piece: ActivePiece, at: ActivePiece, cell: Float, ghost: Boolean, board: Board) {
+     val cells = Srs.cells(piece.type, at.rot)
+     val color = pieceColor(piece.type)
+     var i = 0
+     while (i < cells.size) {
+         val x = at.x + cells[i]
+         val y = at.y + cells[i + 1]
+-        if (y in 0 until Board.VISIBLE && x in 0 until Board.WIDTH) {
++        if (y in 0 until board.visible && x in 0 until board.width) {
+             val left = x * cell
+-            val top = (Board.VISIBLE - 1 - y) * cell
++            val top = (board.visible - 1 - y) * cell
+             if (ghost) {
+                 drawRoundRect(
+                     color = color.copy(alpha = 0.08f),
+diff --git a/app/src/main/java/pt/tiago/blocknight/ui/game/FreeGame.kt b/app/src/main/java/pt/tiago/blocknight/ui/game/FreeGame.kt
+index 0d23e05..fd6d3a7 100644
+--- a/app/src/main/java/pt/tiago/blocknight/ui/game/FreeGame.kt
++++ b/app/src/main/java/pt/tiago/blocknight/ui/game/FreeGame.kt
+@@ -52,12 +52,17 @@ object FreeRules {
+             "marathon" -> base.copy(mode = Mode.MARATHON)
+             ModeKeys.SPRINT -> base.copy(mode = Mode.SPRINT, speedLevel = 1, objective = Objective.Lines(40))
+             ModeKeys.ULTRA -> base.copy(mode = Mode.ULTRA, speedLevel = 1)
++            ModeKeys.MARQUEE -> base.copy(mode = Mode.MARQUEE, initialBoard = Board.empty(MARQUEE_WIDTH, MARQUEE_ROWS))
+             else -> base
+         }
+     }
+ 
+     fun newSeed(): Long = Random().nextLong()
+ 
++    /** Marquee Board: 20 columns, 40 visible rows (ADR 0011 in the agent's repository). */
++    const val MARQUEE_WIDTH = 20
++    const val MARQUEE_ROWS = 40
++
+     /** Formata ticks como m:ss.cc (60 Hz). */
+     fun clock(ticks: Long): String {
+         val centis = ticks * 100 / 60
+@@ -114,6 +119,7 @@ fun FreeGame(
+         "marathon" -> stringResource(R.string.free_marathon)
+         ModeKeys.SPRINT -> stringResource(R.string.free_sprint)
+         ModeKeys.ULTRA -> stringResource(R.string.free_ultra)
++        ModeKeys.MARQUEE -> stringResource(R.string.free_marquee)
+         else -> stringResource(R.string.free_zen)
+     }
+     val config = HostConfig(
+@@ -124,7 +130,7 @@ fun FreeGame(
+         subtitle = { state ->
+             when (mode) {
+                 "marathon" -> stringResource(R.string.free_hud_level, state.level)
+-                ModeKeys.ZEN -> stringResource(R.string.free_hud_speed, state.level)
++                ModeKeys.ZEN, ModeKeys.MARQUEE -> stringResource(R.string.free_hud_speed, state.level)
+                 else -> ""
+             }
+         },
+@@ -138,7 +144,8 @@ fun FreeGame(
+         },
+         showHint = false,
+         save = { state ->
+-            runCatching { store.write(FreeSession(sessionId, mode, startLevel, seed, GameSnapshot.of(state))) }
++            // Marquee Board is not saved: a snapshot holds a standard 10 x 40 board.
++            if (mode != ModeKeys.MARQUEE) runCatching { store.write(FreeSession(sessionId, mode, startLevel, seed, GameSnapshot.of(state))) }
+         },
+         clear = { store.clear() },
+         settings = settings,
+diff --git a/app/src/main/java/pt/tiago/blocknight/ui/game/GameHost.kt b/app/src/main/java/pt/tiago/blocknight/ui/game/GameHost.kt
+index 48f5eb5..ccfac8f 100644
+--- a/app/src/main/java/pt/tiago/blocknight/ui/game/GameHost.kt
++++ b/app/src/main/java/pt/tiago/blocknight/ui/game/GameHost.kt
+@@ -209,13 +209,15 @@ private fun SessionHost(
+                     contentAlignment = Alignment.TopCenter,
+                 ) {
+                     val areaWidthPx = constraints.maxWidth.toFloat()
+-                    val cellPx = GameLayout.cellPx(areaWidthPx, constraints.maxHeight.toFloat(), density.density)
++                    val cols = state.board.width
++                    val rows = state.board.visible
++                    val cellPx = GameLayout.cellPx(areaWidthPx, constraints.maxHeight.toFloat(), density.density, cols, rows)
+                     val cellDp: Dp = with(density) { cellPx.toDp() }
+-                    val boardHeight = cellDp * Board.VISIBLE + (GameLayout.FRAME_DP * 2).dp
+-                    val gestures = remember(cellPx, areaWidthPx, leftHanded) {
++                    val boardHeight = cellDp * rows + (GameLayout.FRAME_DP * 2).dp
++                    val gestures = remember(cellPx, areaWidthPx, leftHanded, cols) {
+                         GestureMapper(
+                             cellWidthPx = cellPx.toFloat(),
+-                            boardCenterX = GameLayout.boardCenterX(areaWidthPx, cellPx, density.density, leftHanded),
++                            boardCenterX = GameLayout.boardCenterX(areaWidthPx, cellPx, density.density, leftHanded, cols),
+                             densityPx = density.density,
+                         )
+                     }
+@@ -246,7 +248,7 @@ private fun SessionHost(
+                                 )
+                                 .padding(GameLayout.FRAME_DP.dp),
+                         ) {
+-                            Box(modifier = Modifier.size(cellDp * Board.WIDTH, cellDp * Board.VISIBLE)) {
++                            Box(modifier = Modifier.size(cellDp * cols, cellDp * rows)) {
+                                 BoardCanvas(board = state.board, active = state.active, cellSize = cellDp, redraw = now)
+                                 LabelOverlay(labels.visible(now), state, cellDp)
+                                 session.countdownDigit()?.let { digit ->
+@@ -534,9 +536,9 @@ private fun LabelOverlay(label: ClearLabel?, state: GameState, cell: Dp) {
+             else -> stringResource(R.string.label_tspin)
+         }
+     }
+-    val pieceHigh = (state.active?.y ?: 0) >= Board.VISIBLE * 2 / 3
++    val pieceHigh = (state.active?.y ?: 0) >= state.board.visible * 2 / 3
+     Box(
+-        modifier = Modifier.size(cell * Board.WIDTH, cell * Board.VISIBLE),
++        modifier = Modifier.size(cell * state.board.width, cell * state.board.visible),
+         contentAlignment = if (pieceHigh) Alignment.BottomCenter else Alignment.TopCenter,
+     ) {
+         Text(
+diff --git a/app/src/main/res/values-pt/strings.xml b/app/src/main/res/values-pt/strings.xml
+index 2989122..753ed4b 100644
+--- a/app/src/main/res/values-pt/strings.xml
++++ b/app/src/main/res/values-pt/strings.xml
+@@ -71,6 +71,8 @@
+     <string name="free_ultra_caption">O máximo de pontos em dois minutos</string>
+     <string name="free_zen">Zen</string>
+     <string name="free_zen_caption">Sem perder · as linhas de baixo desaparecem ao bloquear</string>
++    <string name="free_marquee">Marquee Board</string>
++    <string name="free_marquee_caption">Tabuleiro de 20 × 40 com peças pequenas · como no Zen, sete linhas desaparecem ao bloquear</string>
+     <string name="free_over">Partida terminada</string>
+     <string name="free_level">Nível</string>
+     <string name="free_speed">Velocidade</string>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index beb2bab..e31cd1c 100644
+index beb2bab..c701c0b 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -1,6 +1,6 @@
@@ -255,3 +537,435 @@ index beb2bab..e31cd1c 100644
      <string name="brand_block">Block</string>
      <string name="brand_night">Night</string>
      <string name="tagline">A city, floor by floor</string>
+@@ -71,6 +71,8 @@
+     <string name="free_ultra_caption">Most points in two minutes</string>
+     <string name="free_zen">Zen</string>
+     <string name="free_zen_caption">No losing · bottom rows vanish when you top out</string>
++    <string name="free_marquee">Marquee Board</string>
++    <string name="free_marquee_caption">A 20 × 40 board with small pieces · like Zen, seven rows vanish when you top out</string>
+     <string name="free_over">Run over</string>
+     <string name="free_level">Level</string>
+     <string name="free_speed">Speed</string>
+diff --git a/core/src/main/kotlin/pt/tiago/blocknight/core/model/Board.kt b/core/src/main/kotlin/pt/tiago/blocknight/core/model/Board.kt
+index 2f6172a..b9417e7 100644
+--- a/core/src/main/kotlin/pt/tiago/blocknight/core/model/Board.kt
++++ b/core/src/main/kotlin/pt/tiago/blocknight/core/model/Board.kt
+@@ -5,31 +5,37 @@ package pt.tiago.blocknight.core.model
+  * Índice = y * 10 + x. Os valores são estáveis: 0 vazio, 1..7 minos (ver [PieceType.code]),
+  * 8 lixo, 9 betão, 10 janela-alvo.
+  */
+-class Board private constructor(private val data: IntArray) {
++class Board private constructor(
++    private val data: IntArray,
++    /** Tamanho: 10 × 40 com 20 visíveis, exceto no Marquee Board (versão API), que é maior. */
++    val width: Int = WIDTH,
++    val height: Int = HEIGHT,
++    val visible: Int = VISIBLE,
++) {
+ 
+-    fun get(x: Int, y: Int): Int = data[y * WIDTH + x]
++    fun get(x: Int, y: Int): Int = data[y * width + x]
+ 
+     /** Cópia com uma célula alterada. */
+     fun withCell(x: Int, y: Int, value: Int): Board {
+         val copy = data.copyOf()
+-        copy[y * WIDTH + x] = value
+-        return Board(copy)
++        copy[y * width + x] = value
++        return Board(copy, width, height, visible)
+     }
+ 
+     /** Cópia construída a partir de um bloco mutável. Usado pelo motor para várias edições seguidas. */
+     fun edit(block: (IntArray) -> Unit): Board {
+         val copy = data.copyOf()
+         block(copy)
+-        return Board(copy)
++        return Board(copy, width, height, visible)
+     }
+ 
+     fun isRowFull(y: Int): Boolean {
+-        for (x in 0 until WIDTH) if (data[y * WIDTH + x] == Cell.EMPTY) return false
++        for (x in 0 until width) if (data[y * width + x] == Cell.EMPTY) return false
+         return true
+     }
+ 
+     fun rowContains(y: Int, value: Int): Boolean {
+-        for (x in 0 until WIDTH) if (data[y * WIDTH + x] == value) return true
++        for (x in 0 until width) if (data[y * width + x] == value) return true
+         return false
+     }
+ 
+@@ -39,15 +45,15 @@ class Board private constructor(private val data: IntArray) {
+ 
+     /** Linhas com pelo menos uma célula ocupada (usado para o topo e para diagnósticos). */
+     fun highestOccupiedRow(): Int {
+-        for (y in HEIGHT - 1 downTo 0) {
+-            for (x in 0 until WIDTH) if (data[y * WIDTH + x] != Cell.EMPTY) return y
++        for (y in height - 1 downTo 0) {
++            for (x in 0 until width) if (data[y * width + x] != Cell.EMPTY) return y
+         }
+         return -1
+     }
+ 
+     fun toIntArray(): IntArray = data.copyOf()
+ 
+-    override fun equals(other: Any?): Boolean = other is Board && other.data.contentEquals(data)
++    override fun equals(other: Any?): Boolean = other is Board && other.width == width && other.data.contentEquals(data)
+ 
+     override fun hashCode(): Int = data.contentHashCode()
+ 
+@@ -59,6 +65,9 @@ class Board private constructor(private val data: IntArray) {
+ 
+         fun empty(): Board = Board(IntArray(WIDTH * HEIGHT))
+ 
++        /** Um tabuleiro vazio de outro tamanho (Marquee Board): `visible` linhas e outras tantas de buffer. */
++        fun empty(width: Int, visible: Int): Board = Board(IntArray(width * visible * 2), width, visible * 2, visible)
++
+         fun of(values: IntArray): Board {
+             require(values.size == WIDTH * HEIGHT) { "Board needs ${WIDTH * HEIGHT} cells, got ${values.size}" }
+             return Board(values.copyOf())
+@@ -72,7 +81,7 @@ object Cell {
+     const val CONCRETE = 9
+     const val TARGET = 10
+ 
+-    fun isMino(value: Int): Boolean = value in 1..7
++    fun isMino(value: Int): Boolean = value in 1..7 || value in PieceType.MONO.code..PieceType.SPLIT.code
+ 
+     fun isSpecial(value: Int): Boolean = value == GARBAGE || value == CONCRETE || value == TARGET
+ }
+diff --git a/core/src/main/kotlin/pt/tiago/blocknight/core/model/Piece.kt b/core/src/main/kotlin/pt/tiago/blocknight/core/model/Piece.kt
+index bce3f49..99c748a 100644
+--- a/core/src/main/kotlin/pt/tiago/blocknight/core/model/Piece.kt
++++ b/core/src/main/kotlin/pt/tiago/blocknight/core/model/Piece.kt
+@@ -1,11 +1,20 @@
+ package pt.tiago.blocknight.core.model
+ 
+-/** Os sete tetrominós. `code` é o valor guardado no tabuleiro (1..7) e é estável entre versões. */
++/**
++ * Os sete tetrominós e, só no Marquee Board (versão API), cinco peças pequenas. `code` é o valor guardado no
++ * tabuleiro (1..7; as pequenas 11..15, depois do lixo, betão e janela) e é estável entre versões.
++ */
+ enum class PieceType(val code: Int) {
+-    I(1), O(2), T(3), S(4), Z(5), J(6), L(7);
++    I(1), O(2), T(3), S(4), Z(5), J(6), L(7),
++    MONO(11), DOMINO(12), TRI_I(13), TRI_V(14), SPLIT(15);
+ 
+     companion object {
+-        fun fromLetter(letter: Char): PieceType = entries.first { it.name == letter.uppercase() }
++        /** As sete do jogo normal, pela ordem dos sacos. */
++        val TETROMINOES: List<PieceType> = entries.take(7)
++
++        fun fromLetter(letter: Char): PieceType = TETROMINOES.first { it.name == letter.uppercase() }
++
++        fun fromCode(code: Int): PieceType = entries.first { it.code == code }
+     }
+ }
+ 
+@@ -21,6 +30,11 @@ object Srs {
+         PieceType.Z to listOf("XX.", ".XX", "..."),
+         PieceType.J to listOf("X..", "XXX", "..."),
+         PieceType.L to listOf("..X", "XXX", "..."),
++        PieceType.MONO to listOf("...", ".X.", "..."),
++        PieceType.DOMINO to listOf("...", ".XX", "..."),
++        PieceType.TRI_I to listOf("...", "XXX", "..."),
++        PieceType.TRI_V to listOf(".X.", ".XX", "..."),
++        PieceType.SPLIT to listOf("...", "X.X", "..."),
+     )
+ 
+     private val shapes: Array<Array<IntArray>> = Array(PieceType.entries.size) { Array(4) { IntArray(0) } }
+@@ -72,6 +86,11 @@ object Srs {
+ 
+     fun spawnY(type: PieceType): Int = if (type == PieceType.O) 20 else 19
+ 
++    /** O mesmo num tabuleiro de outro tamanho: centrado, com a linha plana na primeira linha escondida. */
++    fun spawnX(type: PieceType, board: Board): Int = spawnX(type) + (board.width - Board.WIDTH) / 2
++
++    fun spawnY(type: PieceType, board: Board): Int = spawnY(type) + board.visible - Board.VISIBLE
++
+     /**
+      * Testes de kick para a transição from→to (0..3). Índice 0 é a própria posição; o primeiro teste
+      * sem colisão vence. As tabelas seguem a especificação SRS (JLSTZ e I). O O não roda.
+@@ -79,7 +98,7 @@ object Srs {
+     fun kicks(type: PieceType, from: Int, to: Int): Array<IntArray> {
+         require(type != PieceType.O)
+         val key = (from and 3) * 4 + (to and 3)
+-        return if (type == PieceType.I) I_KICKS[key] else JLSTZ_KICKS[key]
++        return if (type == PieceType.I) I_KICKS[key] else JLSTZ_KICKS[key]  // as pequenas usam os de JLSTZ
+     }
+ 
+     private val JLSTZ_KICKS: Array<Array<IntArray>> = Array(16) { emptyArray() }
+diff --git a/core/src/main/kotlin/pt/tiago/blocknight/core/model/State.kt b/core/src/main/kotlin/pt/tiago/blocknight/core/model/State.kt
+index e0a6b92..9110822 100644
+--- a/core/src/main/kotlin/pt/tiago/blocknight/core/model/State.kt
++++ b/core/src/main/kotlin/pt/tiago/blocknight/core/model/State.kt
+@@ -1,7 +1,14 @@
+ package pt.tiago.blocknight.core.model
+ 
+ /** Modos do motor. Campanha, Sprint e Ultra usam objetivo ou tempo; Zen e Maratona não perdem por topo. */
+-enum class Mode { CAMPAIGN, MARATHON, SPRINT, ULTRA, ZEN }
++enum class Mode {
++    CAMPAIGN, MARATHON, SPRINT, ULTRA, ZEN,
++    /** Só na versão API: tabuleiro 20 × 40, peças pequenas, sem fim como o Zen (ver o README do agente). */
++    MARQUEE;
++
++    /** Sem derrota: um topo atingido remove as linhas de baixo. */
++    val endless: Boolean get() = this == ZEN || this == MARQUEE
++}
+ 
+ /** Objetivos de vitória (PLANO §5.2). Os valores são os contratos do conteúdo certificado. */
+ sealed interface Objective {
+diff --git a/core/src/main/kotlin/pt/tiago/blocknight/core/progress/Modes.kt b/core/src/main/kotlin/pt/tiago/blocknight/core/progress/Modes.kt
+index 8c5f20d..984507c 100644
+--- a/core/src/main/kotlin/pt/tiago/blocknight/core/progress/Modes.kt
++++ b/core/src/main/kotlin/pt/tiago/blocknight/core/progress/Modes.kt
+@@ -69,5 +69,7 @@ object ModeKeys {
+     const val SPRINT = "sprint"
+     const val ULTRA = "ultra"
+     const val ZEN = "zen"
++    /** Só na versão API: tabuleiro 20 × 40 para o letreiro do agente; sem estatísticas nem jogo guardado. */
++    const val MARQUEE = "marquee"
+     const val DAILY_HISTORY_LIMIT = 270
+ }
+diff --git a/core/src/main/kotlin/pt/tiago/blocknight/core/random/BagRandomizer.kt b/core/src/main/kotlin/pt/tiago/blocknight/core/random/BagRandomizer.kt
+index a9455ad..8331787 100644
+--- a/core/src/main/kotlin/pt/tiago/blocknight/core/random/BagRandomizer.kt
++++ b/core/src/main/kotlin/pt/tiago/blocknight/core/random/BagRandomizer.kt
+@@ -8,19 +8,26 @@ import pt.tiago.blocknight.core.model.Rules
+  * A peça de índice i depende só da semente e de i (BAG-03), por isso é O(1) e não há estado escondido.
+  */
+ object BagRandomizer {
+-    private val ORDER = PieceType.entries.toList()
++    private val ORDER = PieceType.TETROMINOES
++    private val MARQUEE_ORDER = PieceType.entries.toList()
+ 
+     fun pieceAt(rules: Rules, index: Int): PieceType {
+         val opening = rules.opening
+         if (index < opening.size) return opening[index]
+         val bagIndex = index - opening.size
++        if (rules.mode == pt.tiago.blocknight.core.model.Mode.MARQUEE) {
++            val n = MARQUEE_ORDER.size
++            return permutation(rules.seed, bagIndex / n, MARQUEE_ORDER)[bagIndex % n]
++        }
+         return bagPermutation(rules.seed, bagIndex / 7)[bagIndex % 7]
+     }
+ 
+     /** Um saco de 7 peças para o número `bag` (começa em 0) de uma semente. */
+-    fun bagPermutation(seed: Long, bag: Int): List<PieceType> {
++    fun bagPermutation(seed: Long, bag: Int): List<PieceType> = permutation(seed, bag, ORDER)
++
++    private fun permutation(seed: Long, bag: Int, order: List<PieceType>): List<PieceType> {
+         val rng = SplitMix64(SplitMix64.mix(seed + bag.toLong() * SplitMix64.GOLDEN_GAMMA))
+-        val pieces = ORDER.toTypedArray()
++        val pieces = order.toTypedArray()
+         for (i in pieces.size - 1 downTo 1) {
+             val j = rng.nextBounded(i + 1)
+             val tmp = pieces[i]
+diff --git a/core/src/main/kotlin/pt/tiago/blocknight/core/rules/Engine.kt b/core/src/main/kotlin/pt/tiago/blocknight/core/rules/Engine.kt
+index 5091d9f..77af000 100644
+--- a/core/src/main/kotlin/pt/tiago/blocknight/core/rules/Engine.kt
++++ b/core/src/main/kotlin/pt/tiago/blocknight/core/rules/Engine.kt
+@@ -36,7 +36,8 @@ object Engine {
+     const val SOFT_DROP_MULTIPLIER = 20
+     const val ULTRA_TICKS = 7200L
+     private const val ZEN_CLEAR_ROWS = 10
+-    private const val VISIBLE_TOP = Board.VISIBLE
++    /** Marquee Board (versão API): um topo atingido remove 7 linhas, cerca de uma letra. */
++    const val MARQUEE_CLEAR_ROWS = 7
+ 
+     fun newGame(rules: Rules): GameState {
+         val initial = GameState(
+@@ -250,7 +251,7 @@ object Engine {
+         while (i < cells.size) {
+             val cx = x + cells[i]
+             val cy = y + cells[i + 1]
+-            if (cx < 0 || cx >= Board.WIDTH || cy < 0 || cy >= Board.HEIGHT) return false
++            if (cx < 0 || cx >= board.width || cy < 0 || cy >= board.height) return false
+             if (board.get(cx, cy) != Cell.EMPTY) return false
+             i += 2
+         }
+@@ -266,12 +267,12 @@ object Engine {
+         while (true) {
+             val type = BagRandomizer.pieceAt(s.rules, s.nextIndex)
+             s = s.copy(nextIndex = s.nextIndex + 1)
+-            val base = ActivePiece(type, 0, Srs.spawnX(type), Srs.spawnY(type))
++            val base = ActivePiece(type, 0, Srs.spawnX(type, s.board), Srs.spawnY(type, s.board))
+             if (canPlace(s.board, base)) {
+                 return placeNewPiece(s, base, events)
+             }
+             attempts++
+-            if (s.rules.mode == Mode.ZEN && attempts <= 4) {
++            if (s.rules.mode.endless && attempts <= 4) {
+                 s = clearBottomRowsForZen(s, events)
+                 s = s.copy(nextIndex = s.nextIndex - 1)
+                 continue
+@@ -350,14 +351,14 @@ object Engine {
+         val spin = detectSpin(state.board, piece, state.lastWasRotation, state.lastKick)
+         val placedCells = placeCells(state.board, piece)
+ 
+-        val topReached = pieceCellsAll(piece) { _, y -> y >= VISIBLE_TOP }
++        val topReached = pieceCellsAll(piece) { _, y -> y >= state.board.visible }
+         var board = placedCells
+-        val fullRows = (0 until Board.HEIGHT).filter { board.isRowFull(it) }
++        val fullRows = (0 until board.height).filter { board.isRowFull(it) }
+         val crackRows = fullRows.filter { board.rowContains(it, Cell.CONCRETE) }
+         val clearRows = fullRows.filter { !board.rowContains(it, Cell.CONCRETE) }
+         var crackedCells = 0
+         if (crackRows.isNotEmpty()) {
+-            crackedCells = crackRows.sumOf { y -> (0 until Board.WIDTH).count { x -> board.get(x, y) == Cell.CONCRETE } }
++            crackedCells = crackRows.sumOf { y -> (0 until board.width).count { x -> board.get(x, y) == Cell.CONCRETE } }
+             board = board.edit { cells ->
+                 for (y in crackRows) for (x in 0 until Board.WIDTH) {
+                     val i = y * Board.WIDTH + x
+@@ -370,7 +371,7 @@ object Engine {
+             }
+             events += Event.Cracked(crackRows.size)
+         }
+-        val targetsInCleared = clearRows.sumOf { y -> (0 until Board.WIDTH).count { x -> board.get(x, y) == Cell.TARGET } }
++        val targetsInCleared = clearRows.sumOf { y -> (0 until board.width).count { x -> board.get(x, y) == Cell.TARGET } }
+         val n = clearRows.size
+         if (n > 0) board = removeRows(board, clearRows)
+ 
+@@ -434,7 +435,7 @@ object Engine {
+         )
+         events += Event.Locked(piece.type, spin)
+ 
+-        if (topReached && mode == Mode.ZEN) {
++        if (topReached && mode.endless) {
+             s = clearBottomRowsForZen(s, events)
+         }
+         var overflow = false
+@@ -446,7 +447,7 @@ object Engine {
+         if (objectiveMet(s)) {
+             return end(s, Outcome.Won, events)
+         }
+-        if (mode == Mode.ZEN) return s
++        if (mode.endless) return s
+         if (topReached) return end(s, Outcome.Lost(LossReason.LOCK_OUT), events)
+         if (overflow) return end(s, Outcome.Lost(LossReason.GARBAGE_OVERFLOW), events)
+         val budget = s.rules.maxPieces
+@@ -483,7 +484,7 @@ object Engine {
+         val cx = piece.x + 1
+         val cy = piece.y + 1
+         fun occupied(x: Int, y: Int): Boolean =
+-            x < 0 || x >= Board.WIDTH || y < 0 || (y < Board.HEIGHT && board.get(x, y) != Cell.EMPTY)
++            x < 0 || x >= board.width || y < 0 || (y < board.height && board.get(x, y) != Cell.EMPTY)
+         val corners = listOf(cx - 1 to cy - 1, cx + 1 to cy - 1, cx - 1 to cy + 1, cx + 1 to cy + 1)
+         val occupiedCorners = corners.count { (x, y) -> occupied(x, y) }
+         if (occupiedCorners < 3) return SpinKind.NONE
+@@ -508,7 +509,7 @@ object Engine {
+             while (i < cells.size) {
+                 val x = piece.x + cells[i]
+                 val y = piece.y + cells[i + 1]
+-                arr[y * Board.WIDTH + x] = piece.type.code
++                arr[y * board.width + x] = piece.type.code
+                 i += 2
+             }
+         }
+@@ -526,19 +527,21 @@ object Engine {
+ 
+     /** Remove as linhas indicadas e faz descer as de cima. `rows` tem de estar ordenado. */
+     internal fun removeRows(board: Board, rows: List<Int>): Board {
+-        val keep = (0 until Board.HEIGHT).filter { it !in rows }
++        val keep = (0 until board.height).filter { it !in rows }
++        val w = board.width
+         return board.edit { arr ->
+             val source = board.toIntArray()
+             java.util.Arrays.fill(arr, Cell.EMPTY)
+             keep.forEachIndexed { newY, oldY ->
+-                System.arraycopy(source, oldY * Board.WIDTH, arr, newY * Board.WIDTH, Board.WIDTH)
++                System.arraycopy(source, oldY * w, arr, newY * w, w)
+             }
+         }
+     }
+ 
+     private fun clearBottomRowsForZen(state: GameState, events: MutableList<Event>): GameState {
+-        val rows = (0 until ZEN_CLEAR_ROWS).toList()
+-        events += Event.ZenCleared(ZEN_CLEAR_ROWS)
++        val n = if (state.rules.mode == Mode.MARQUEE) MARQUEE_CLEAR_ROWS else ZEN_CLEAR_ROWS
++        val rows = (0 until n).toList()
++        events += Event.ZenCleared(n)
+         return state.copy(
+             board = removeRows(state.board, rows),
+             zenClears = state.zenClears + 1,
+diff --git a/core/src/test/kotlin/pt/tiago/blocknight/core/MarqueeTest.kt b/core/src/test/kotlin/pt/tiago/blocknight/core/MarqueeTest.kt
+new file mode 100644
+index 0000000..996a665
+--- /dev/null
++++ b/core/src/test/kotlin/pt/tiago/blocknight/core/MarqueeTest.kt
+@@ -0,0 +1,63 @@
++package pt.tiago.blocknight.core
++
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertTrue
++import org.junit.Test
++import pt.tiago.blocknight.core.model.ActivePiece
++import pt.tiago.blocknight.core.model.Board
++import pt.tiago.blocknight.core.model.Command
++import pt.tiago.blocknight.core.model.Mode
++import pt.tiago.blocknight.core.model.PieceType
++import pt.tiago.blocknight.core.model.Srs
++import pt.tiago.blocknight.core.random.BagRandomizer
++import pt.tiago.blocknight.core.rules.Engine
++
++/** Marquee Board (versão API): tabuleiro 20 × 40, sacos de 12 peças, um topo atingido remove 7 linhas. */
++class MarqueeTest {
++    private fun marquee(seed: Long = 3L) = rules(mode = Mode.MARQUEE, seed = seed, board = Board.empty(20, 40))
++
++    @Test
++    fun `bags hold all twelve pieces`() {
++        val r = marquee()
++        for (bag in 0 until 50) {
++            val pieces = (0 until 12).map { BagRandomizer.pieceAt(r, bag * 12 + it) }
++            assertEquals(PieceType.entries.toSet(), pieces.toSet())
++        }
++    }
++
++    @Test
++    fun `pieces spawn centred above the 40 visible rows`() {
++        val s = Engine.newGame(marquee())
++        val p = s.active!!
++        assertEquals(20, s.board.width)
++        assertEquals(Srs.spawnX(p.type) + 5, p.x)
++        assertTrue(p.y >= 38)
++    }
++
++    @Test
++    fun `small pieces have the right cells in every rotation`() {
++        for (t in listOf(PieceType.MONO, PieceType.DOMINO, PieceType.TRI_I, PieceType.TRI_V, PieceType.SPLIT)) {
++            val n = mapOf(PieceType.MONO to 1, PieceType.DOMINO to 2, PieceType.TRI_I to 3, PieceType.TRI_V to 3,
++                PieceType.SPLIT to 2).getValue(t)
++            for (rot in 0..3) assertEquals(2 * n, Srs.cells(t, rot).size)
++        }
++        // The split: two cells two apart, on a row or a column.
++        val c = Srs.cells(PieceType.SPLIT, 1)
++        assertEquals(2, kotlin.math.abs(c[0] - c[2]) + kotlin.math.abs(c[1] - c[3]))
++    }
++
++    @Test
++    fun `hard drops stack up and a top-out removes seven rows, never ending the game`() {
++        var s = Engine.newGame(marquee())
++        var clears = 0
++        repeat(2000) {
++            val before = s.zenClears
++            s = Engine.step(s, listOf(Command.HARD_DROP)).state
++            repeat(10) { s = Engine.step(s, emptyList()).state }
++            if (s.zenClears > before) clears++
++        }
++        assertEquals(null, s.outcome)
++        assertTrue("expected Zen-style clears, got $clears", clears > 5)
++        assertEquals(0, s.lines)  // column 19 is never reached by centred drops, so no row is ever full
++    }
++}
+diff --git a/core/src/test/kotlin/pt/tiago/blocknight/core/RandomnessTest.kt b/core/src/test/kotlin/pt/tiago/blocknight/core/RandomnessTest.kt
+index 6ad4cf1..b763255 100644
+--- a/core/src/test/kotlin/pt/tiago/blocknight/core/RandomnessTest.kt
++++ b/core/src/test/kotlin/pt/tiago/blocknight/core/RandomnessTest.kt
+@@ -28,7 +28,7 @@ class RandomnessTest {
+         for (seed in listOf(1L, 99L, -5L)) {
+             for (bag in 0 until 1000) {
+                 val piece = BagRandomizer.bagPermutation(seed, bag)
+-                assertEquals(PieceType.entries.toSet(), piece.toSet())
++                assertEquals(PieceType.TETROMINOES.toSet(), piece.toSet())
+                 assertEquals(7, piece.size)
+             }
+         }

@@ -183,7 +183,13 @@ class AgentService : AccessibilityService(), Device {
                 // (which also handles the result sheet, pauses and menus, for either build).
                 // One bad frame must not end the session: log it, look again, and give up only on a streak.
                 try {
-                    val viaApi = api.connected && apiInFront.get() && api.peek()?.phase == "PLAYING" && apiAgent.step()
+                    val inFront = api.connected && apiInFront.get()
+                    if (inFront && api.peek()?.mode == "MARQUEE" && api.peek()?.phase == "PLAYING") {
+                        // Marquee Board (20 x 40, new pieces) needs its own engine: not played yet.
+                        sleep(250)
+                        continue
+                    }
+                    val viaApi = inFront && api.peek()?.phase == "PLAYING" && apiAgent.step()
                     if (viaApi) api.peek()?.let { agent.noteMode(ApiAgent.hudInfo(it)) } else agent.step()
                     stepErrors = 0
                 } catch (e: InterruptedException) {

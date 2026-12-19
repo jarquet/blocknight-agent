@@ -101,6 +101,12 @@ class ApiClient(private val context: Context, private val log: AppLog) : GameApi
     }
 
     private fun parse(b: Bundle): ApiState {
+        if (b.getString("mode") == "MARQUEE") {
+            // Marquee Board: a 20 x 80 board and pieces the standard engine does not know. Not played yet.
+            return ApiState(seq = b.getLong("seq"), phase = b.getString("phase") ?: "", mode = "MARQUEE",
+                level = b.getInt("speed"), board = IntArray(Rules.WIDTH * Rules.HEIGHT), active = null, hold = null,
+                holdUsed = false, next = emptyList(), pieces = b.getInt("pieces"), lines = b.getInt("lines"))
+        }
         val pos = b.getIntArray("activePos")
         val active = b.getString("active")?.let { t -> pos?.let { Rules.Piece(PieceType.valueOf(t), it[0], it[1], it[2]) } }
         val board = b.getIntArray("board") ?: IntArray(Rules.WIDTH * Rules.HEIGHT)

@@ -41,6 +41,12 @@ adb install -r ../../android/app/build/outputs/apk/debug/app-debug.apk
   the next tick.
 - Game → agent: `MSG_STATE` (3) on every spawn and phase change: `seq`, `phase`, `mode`, `speed`,
   `board` (10×40 ints, bottom-up), `active` + `activePos` (rot, x, y), `hold`, `holdUsed`, `next`,
-  `pieces`, `lines`, `zenClears`, `ticks`, `outcome`.
+  `pieces`, `lines`, `zenClears`, `ticks`, `outcome`, and the board's `width`, `height` and `visible` rows.
+
+The patch also adds a game style, **Marquee Board** (Free play, below Zen; ADR 0011): a 20×80 board with
+40 visible rows, the seven tetrominoes plus five small pieces (`MONO`, `DOMINO`, `TRI_I`, `TRI_V` and
+`SPLIT`, board codes 11..15) dealt from a 12-piece bag, and Zen's rule that topping out removes bottom
+rows (7 here) instead of ending the game. It keeps no statistics and is not saved. The other modes, their
+7-piece bag and the F-Droid build are unchanged.
 
 Block Night is MIT-licensed (© its authors); the patch is under the same license.
