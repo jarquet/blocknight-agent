@@ -2,6 +2,7 @@ package dev.blocknightagent.agent
 
 import android.content.Context
 import dev.blocknightagent.core.Marquee
+import dev.blocknightagent.core.MarqueeBoard
 import dev.blocknightagent.core.ModelSpec
 import org.json.JSONObject
 import java.io.File
@@ -64,9 +65,17 @@ class ModelStore(private val context: Context) {
                 j.getDouble("margin").toFloat(), j.getDouble("gap").toFloat(), j.getDouble("missing").toFloat(),
                 j.getDouble("cleared").toFloat())
         }
+        val gamma = j.optDouble("gamma", 0.99).toFloat()
+        val board = if (j.optString("mode") != "marquee_board") null else {
+            val t = j.getJSONArray("tape_bottom_up")
+            val band = j.getJSONArray("band")
+            MarqueeBoard.Spec.fromRows(List(t.length()) { t.getString(it) }, intArrayOf(band.getInt(0), band.getInt(1)),
+                j.getDouble("margin").toFloat(), j.getDouble("gap").toFloat(), j.getDouble("missing").toFloat(),
+                j.getDouble("cleared").toFloat(), gamma)
+        }
         return ModelSpec(name, context = j.optInt("context", 16), reward = j.optString("reward", "lines"),
-            gamma = j.optDouble("gamma", 0.99).toFloat(), mode = j.optString("mode", "zen"),
-            planes = j.optInt("planes", 1), marquee = marquee)
+            gamma = gamma, mode = j.optString("mode", "zen"),
+            planes = j.optInt("planes", 1), marquee = if (board == null) marquee else null, marqueeBoard = board)
     }
 
     companion object {

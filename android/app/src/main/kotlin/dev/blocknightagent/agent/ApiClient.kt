@@ -13,6 +13,7 @@ import android.os.Messenger
 import dev.blocknightagent.core.ApiState
 import dev.blocknightagent.core.GameTiming
 import dev.blocknightagent.core.GameApi
+import dev.blocknightagent.core.MarqueeBoard
 import dev.blocknightagent.core.PieceType
 import dev.blocknightagent.core.Rules
 
@@ -102,10 +103,22 @@ class ApiClient(private val context: Context, private val log: AppLog) : GameApi
 
     private fun parse(b: Bundle): ApiState {
         if (b.getString("mode") == "MARQUEE") {
-            // Marquee Board: a 20 x 80 board and pieces the standard engine does not know. Not played yet.
+            // Marquee Board: a 20 x 80 board and twelve pieces, played by MarqueeBoardAgent.
+            val raw = b.getIntArray("board") ?: IntArray(MarqueeBoard.W * MarqueeBoard.H)
+            val pos = b.getIntArray("activePos")
+            val active = b.getString("active")
+            val marquee = if (raw.size == MarqueeBoard.W * MarqueeBoard.H && active != null && pos != null) MarqueeBoard.State(
+                board = BooleanArray(raw.size) { raw[it] != 0 },
+                piece = MarqueeBoard.pieceIndex(active), x = pos[1], y = pos[2],
+                hold = b.getString("hold")?.let { MarqueeBoard.pieceIndex(it) } ?: MarqueeBoard.HOLD_EMPTY,
+                holdUsed = b.getBoolean("holdUsed"),
+                queue = (b.getStringArray("next") ?: emptyArray()).map { MarqueeBoard.pieceIndex(it) },
+                zenClears = b.getInt("zenClears"),
+            ) else null
             return ApiState(seq = b.getLong("seq"), phase = b.getString("phase") ?: "", mode = "MARQUEE",
                 level = b.getInt("speed"), board = IntArray(Rules.WIDTH * Rules.HEIGHT), active = null, hold = null,
-                holdUsed = false, next = emptyList(), pieces = b.getInt("pieces"), lines = b.getInt("lines"))
+                holdUsed = b.getBoolean("holdUsed"), next = emptyList(), pieces = b.getInt("pieces"),
+                lines = b.getInt("lines"), zenClears = b.getInt("zenClears"), marquee = marquee)
         }
         val pos = b.getIntArray("activePos")
         val active = b.getString("active")?.let { t -> pos?.let { Rules.Piece(PieceType.valueOf(t), it[0], it[1], it[2]) } }

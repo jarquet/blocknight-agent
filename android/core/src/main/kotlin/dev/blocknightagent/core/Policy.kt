@@ -44,6 +44,8 @@ class OnnxValueModel(
     threads: Int = 2,
     private val context: Int = Encoder.CONTEXT,
     private val planes: Int = 1,  // 2 for a marquee model: occupancy and target
+    private val rows: Int = Encoder.ROWS,     // 44 x 20 for Marquee Board
+    private val width: Int = Rules.WIDTH,
 ) : ValueModel {
     private val env = OrtEnvironment.getEnvironment()
     private val session: OrtSession = env.createSession(
@@ -57,9 +59,9 @@ class OnnxValueModel(
     )
 
     override fun values(boards: FloatArray, ctx: FloatArray, n: Int): FloatArray {
-        val boardShape = longArrayOf(n.toLong(), planes.toLong(), Encoder.ROWS.toLong(), Rules.WIDTH.toLong())
+        val boardShape = longArrayOf(n.toLong(), planes.toLong(), rows.toLong(), width.toLong())
         val ctxShape = longArrayOf(n.toLong(), context.toLong())
-        OnnxTensor.createTensor(env, FloatBuffer.wrap(boards, 0, n * planes * Encoder.ROWS * Rules.WIDTH), boardShape).use { b ->
+        OnnxTensor.createTensor(env, FloatBuffer.wrap(boards, 0, n * planes * rows * width), boardShape).use { b ->
             OnnxTensor.createTensor(env, FloatBuffer.wrap(ctx, 0, n * context), ctxShape).use { c ->
                 session.run(mapOf("board" to b, "ctx" to c)).use { result ->
                     @Suppress("UNCHECKED_CAST")
@@ -81,13 +83,17 @@ data class ModelSpec(
     val mode: String = "zen",
     val planes: Int = 1,
     val marquee: Marquee? = null,   // for reward "marquee": the tape and the reward's weights
-)
+    val marqueeBoard: MarqueeBoard.Spec? = null,  // mode "marquee_board": plays only Marquee Board games
+) {
+    val rows: Int get() = if (marqueeBoard != null) MarqueeBoard.ROWS else Encoder.ROWS
+    val width: Int get() = if (marqueeBoard != null) MarqueeBoard.W else Rules.WIDTH
+}
 
 /**
  * One-ply greedy policy: argmax over placements of reward + gamma * V(afterstate); a top-out scores its reward
  * only. The reward is lines cleared, or for a points model the points scored / (100 x level) (eval/harness.py).
  */
-class Policy(private val model: ValueModel, private val spec: ModelSpec = ModelSpec("value_v1")) {
+class Policy(private val model: ValueModel, val spec: ModelSpec = ModelSpec("value_v1")) {
     private val gamma = spec.gamma
     val name get() = spec.name
 

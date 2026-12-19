@@ -229,9 +229,10 @@ def _slot_grid(b: Batch):
     # A held-in piece spawns and drops a row, as in the game, if there is room.
     def fit(h, r, x, y):
         return fits(b.board, piece[:, h], torch.full((n,), r, device=d), x, y)
-    low = fit(1, 0, sx[:, 1], sy[:, 1] - 1)
+    at_spawn = fit(1, 0, sx[:, 1], sy[:, 1])  # the game spawns a held-in piece only where it fits
+    low = at_spawn & fit(1, 0, sx[:, 1], sy[:, 1] - 1)
     sy = torch.stack([sy[:, 0], sy[:, 1] - low.long()], 1)
-    spawn_ok = torch.stack([torch.ones(n, dtype=torch.bool, device=d), fit(1, 0, sx[:, 1], sy[:, 1])], 1) & can
+    spawn_ok = torch.stack([torch.ones(n, dtype=torch.bool, device=d), at_spawn], 1) & can
     reach = torch.zeros(n, 2, 4, nx, dtype=torch.bool, device=d)
     for h in range(2):
         at = [fit(h, r, sx[:, h], sy[:, h]) for r in range(4)]

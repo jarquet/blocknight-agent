@@ -13,6 +13,8 @@ import dev.blocknightagent.core.Agent
 import dev.blocknightagent.core.ApiAgent
 import dev.blocknightagent.core.Device
 import dev.blocknightagent.core.Frame
+import dev.blocknightagent.core.MarqueeBoard
+import dev.blocknightagent.core.MarqueeBoardAgent
 import dev.blocknightagent.core.Node
 import dev.blocknightagent.core.OnnxValueModel
 import dev.blocknightagent.core.Policy
@@ -119,7 +121,7 @@ class AgentService : AccessibilityService(), Device {
         var model: OnnxValueModel
         val firstPolicy = try {
             val (spec, bytes) = store.load(modelName)
-            model = OnnxValueModel(bytes, threads = 4, context = spec.context, planes = spec.planes)
+            model = OnnxValueModel(bytes, threads = 4, context = spec.context, planes = spec.planes, rows = spec.rows, width = spec.width)
             log.info("model ${ModelStore.describe(spec)}")
             Policy(model, spec)
         } catch (e: Exception) {
@@ -135,6 +137,9 @@ class AgentService : AccessibilityService(), Device {
             playAgain = { Prefs.playAgain(this) })
         val api = ApiClient(this, log)
         val apiAgent = ApiAgent(api, agent.policy, log, agent.stats).apply { clock = { android.os.SystemClock.uptimeMillis() } }
+        // Marquee Board games go to their own agent, with a Marquee Board model (ADR 0011).
+        val boardAgent = MarqueeBoardAgent(api, log, agent.stats)
+        boardAgent.chooser = firstPolicy.spec.marqueeBoard?.let { MarqueeBoard.Chooser(model, it) }
         if (api.bind()) log.info("the modded game is installed: playing through its API when it is in front")
         log.info("agent started")
         var lastStats = 0L
@@ -185,12 +190,15 @@ class AgentService : AccessibilityService(), Device {
                 try {
                     val inFront = api.connected && apiInFront.get()
                     if (inFront && api.peek()?.mode == "MARQUEE" && api.peek()?.phase == "PLAYING") {
-                        // Marquee Board (20 x 40, new pieces) needs its own engine: not played yet.
+                        // Without a Marquee Board model chosen, leave the game to the person.
+                        if (!boardAgent.step()) sleep(250)
+                    } else if (boardAgent.chooser != null) {
+                        // A Marquee Board model plays nothing else: wait for a Marquee Board game.
                         sleep(250)
-                        continue
+                    } else {
+                        val viaApi = inFront && api.peek()?.phase == "PLAYING" && apiAgent.step()
+                        if (viaApi) api.peek()?.let { agent.noteMode(ApiAgent.hudInfo(it)) } else agent.step()
                     }
-                    val viaApi = inFront && api.peek()?.phase == "PLAYING" && apiAgent.step()
-                    if (viaApi) api.peek()?.let { agent.noteMode(ApiAgent.hudInfo(it)) } else agent.step()
                     stepErrors = 0
                 } catch (e: InterruptedException) {
                     throw e
@@ -207,10 +215,11 @@ class AgentService : AccessibilityService(), Device {
                         val wanted = store.activeName()
                         if (wanted != modelName) try {
                             val (spec, bytes) = store.load(wanted)
-                            val next = OnnxValueModel(bytes, threads = 4, context = spec.context, planes = spec.planes)
+                            val next = OnnxValueModel(bytes, threads = 4, context = spec.context, planes = spec.planes, rows = spec.rows, width = spec.width)
                             val policy = Policy(next, spec)
                             agent.policy = policy
                             apiAgent.policy = policy
+                            boardAgent.chooser = spec.marqueeBoard?.let { MarqueeBoard.Chooser(next, it) }
                             apiAgent.waitForPlanner()  // a plan may still be using the old model
                             model.close()
                             model = next
