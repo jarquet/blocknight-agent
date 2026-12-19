@@ -28,7 +28,7 @@ data class ApiState(
 data class GameTiming(val frameMs: Double, val answerMs: Long, val answerTicks: Long, val publishedY: Int, val answeredY: Int,
                       val answeredAt: Long = 0)
 
-/** The modded game's API: wait for a newer state, send commands (by Block Night's Command names). */
+/** The modded game's API: wait for a state other than [afterSeq] (newer, or from a restarted game), send commands (by Block Night's Command names). */
 interface GameApi {
     val connected: Boolean
     fun await(afterSeq: Long, timeoutMs: Long): ApiState?

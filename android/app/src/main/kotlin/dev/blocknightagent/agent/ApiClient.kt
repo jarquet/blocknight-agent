@@ -50,6 +50,13 @@ class ApiClient(private val context: Context, private val log: AppLog) : GameApi
             service = null
             log.info("game API disconnected")
         }
+        // A force-stopped or reinstalled game ends the binding for good: Android will not reconnect it,
+        // so bind again (the game's service starts with the game's next launch).
+        override fun onBindingDied(name: ComponentName?) {
+            log.info("game API binding died; binding again")
+            unbind()
+            bind()
+        }
     }
 
     /** Bind if the modded game is installed; false if it is not. */
@@ -74,7 +81,8 @@ class ApiClient(private val context: Context, private val log: AppLog) : GameApi
         synchronized(lock) {
             while (true) {
                 val s = latest
-                if (s != null && s.seq > afterSeq) return s
+                // A different seq is news: newer, or lower because the game restarted and counts from 0 again.
+                if (s != null && s.seq != afterSeq) return s
                 val left = deadline - System.currentTimeMillis()
                 if (left <= 0) return null
                 (lock as Object).wait(left)
