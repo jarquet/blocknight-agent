@@ -17,7 +17,8 @@ data class ApiState(
     val combo: Int? = null,
     val timing: GameTiming? = null,   // from a game build that reports it
     val zenClears: Int = 0,           // Zen clears so far this game (aligns the marquee's tape)
-    val marquee: MarqueeBoard.State? = null,  // a Marquee Board game (then `board` and `active` are unused)
+    val marquee: MarqueeBoard.State? = null,
+    val outcome: String? = null,      // how the game ended, as the game words it  // a Marquee Board game (then `board` and `active` are unused)
     val publishedAt: Long = 0,        // SystemClock.uptimeMillis when the game sent it (0: not reported)
     val receivedAt: Long = 0,         // and when this app received it
 )

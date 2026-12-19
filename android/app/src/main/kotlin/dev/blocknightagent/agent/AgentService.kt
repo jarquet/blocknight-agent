@@ -121,7 +121,7 @@ class AgentService : AccessibilityService(), Device {
         var model: OnnxValueModel
         val firstPolicy = try {
             val (spec, bytes) = store.load(modelName)
-            model = OnnxValueModel(bytes, threads = 4, context = spec.context, planes = spec.planes, rows = spec.rows, width = spec.width)
+            model = OnnxValueModel(bytes, threads = if (spec.marqueeBoard != null) 1 else 4, context = spec.context, planes = spec.planes, rows = spec.rows, width = spec.width)
             log.info("model ${ModelStore.describe(spec)}")
             Policy(model, spec)
         } catch (e: Exception) {
@@ -140,6 +140,13 @@ class AgentService : AccessibilityService(), Device {
         // Marquee Board games go to their own agent, with a Marquee Board model (ADR 0011).
         val boardAgent = MarqueeBoardAgent(api, log, agent.stats)
         boardAgent.chooser = firstPolicy.spec.marqueeBoard?.let { MarqueeBoard.Chooser(model, it) }
+        // A Marquee Board move scores ~100 placements on this thread. Without a hint, a foreground service's
+        // thread runs on slow, idle-clocked cores (~0.5-2 s a move); the hint asks for 100 ms.
+        val hint = if (android.os.Build.VERSION.SDK_INT < 31) null else try {
+            (getSystemService(PERFORMANCE_HINT_SERVICE) as android.os.PerformanceHintManager)
+                .createHintSession(intArrayOf(android.os.Process.myTid()), 100_000_000L)
+        } catch (e: Exception) { log.warn("no performance hint session: $e"); null }
+        boardAgent.onWork = { ns -> hint?.reportActualWorkDuration(ns.coerceAtLeast(1)) }
         if (api.bind()) log.info("the modded game is installed: playing through its API when it is in front")
         log.info("agent started")
         var lastStats = 0L
@@ -193,6 +200,7 @@ class AgentService : AccessibilityService(), Device {
                         // Without a Marquee Board model chosen, leave the game to the person.
                         if (!boardAgent.step()) sleep(250)
                     } else if (boardAgent.chooser != null) {
+                        api.peek()?.let { boardAgent.noteEnd(it) }
                         // A Marquee Board model plays nothing else: wait for a Marquee Board game.
                         sleep(250)
                     } else {
@@ -215,7 +223,7 @@ class AgentService : AccessibilityService(), Device {
                         val wanted = store.activeName()
                         if (wanted != modelName) try {
                             val (spec, bytes) = store.load(wanted)
-                            val next = OnnxValueModel(bytes, threads = 4, context = spec.context, planes = spec.planes, rows = spec.rows, width = spec.width)
+                            val next = OnnxValueModel(bytes, threads = if (spec.marqueeBoard != null) 1 else 4, context = spec.context, planes = spec.planes, rows = spec.rows, width = spec.width)
                             val policy = Policy(next, spec)
                             agent.policy = policy
                             apiAgent.policy = policy
@@ -239,6 +247,7 @@ class AgentService : AccessibilityService(), Device {
             housekeeping.interrupt()
             housekeeping.join(2000)
             health.stop()
+            hint?.close()
             api.unbind()
             log.saveStats(agent.stats, agent.phase.name)
             model.close()

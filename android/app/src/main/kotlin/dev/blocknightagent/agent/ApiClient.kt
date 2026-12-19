@@ -118,7 +118,8 @@ class ApiClient(private val context: Context, private val log: AppLog) : GameApi
             return ApiState(seq = b.getLong("seq"), phase = b.getString("phase") ?: "", mode = "MARQUEE",
                 level = b.getInt("speed"), board = IntArray(Rules.WIDTH * Rules.HEIGHT), active = null, hold = null,
                 holdUsed = b.getBoolean("holdUsed"), next = emptyList(), pieces = b.getInt("pieces"),
-                lines = b.getInt("lines"), zenClears = b.getInt("zenClears"), marquee = marquee)
+                lines = b.getInt("lines"), zenClears = b.getInt("zenClears"), marquee = marquee,
+                outcome = b.getString("outcome"))
         }
         val pos = b.getIntArray("activePos")
         val active = b.getString("active")?.let { t -> pos?.let { Rules.Piece(PieceType.valueOf(t), it[0], it[1], it[2]) } }

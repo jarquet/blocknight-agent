@@ -761,7 +761,7 @@ index a9455ad..8331787 100644
              val j = rng.nextBounded(i + 1)
              val tmp = pieces[i]
 diff --git a/core/src/main/kotlin/pt/tiago/blocknight/core/rules/Engine.kt b/core/src/main/kotlin/pt/tiago/blocknight/core/rules/Engine.kt
-index 5091d9f..77af000 100644
+index 5091d9f..96c995e 100644
 --- a/core/src/main/kotlin/pt/tiago/blocknight/core/rules/Engine.kt
 +++ b/core/src/main/kotlin/pt/tiago/blocknight/core/rules/Engine.kt
 @@ -36,7 +36,8 @@ object Engine {
@@ -798,6 +798,15 @@ index 5091d9f..77af000 100644
                  s = clearBottomRowsForZen(s, events)
                  s = s.copy(nextIndex = s.nextIndex - 1)
                  continue
+@@ -329,7 +330,7 @@ object Engine {
+         if (previous == null) {
+             return spawn(s0.copy(active = null), events)
+         }
+-        val base = ActivePiece(previous, 0, Srs.spawnX(previous), Srs.spawnY(previous))
++        val base = ActivePiece(previous, 0, Srs.spawnX(previous, s0.board), Srs.spawnY(previous, s0.board))
+         if (!canPlace(s0.board, base)) return end(s0.copy(active = null), Outcome.Lost(LossReason.BLOCK_OUT), events)
+         return placeNewPiece(s0, base, events)
+     }
 @@ -350,14 +351,14 @@ object Engine {
          val spin = detectSpin(state.board, piece, state.lastWasRotation, state.lastKick)
          val placedCells = placeCells(state.board, piece)
@@ -889,10 +898,10 @@ index 5091d9f..77af000 100644
              zenClears = state.zenClears + 1,
 diff --git a/core/src/test/kotlin/pt/tiago/blocknight/core/MarqueeTest.kt b/core/src/test/kotlin/pt/tiago/blocknight/core/MarqueeTest.kt
 new file mode 100644
-index 0000000..996a665
+index 0000000..c583b99
 --- /dev/null
 +++ b/core/src/test/kotlin/pt/tiago/blocknight/core/MarqueeTest.kt
-@@ -0,0 +1,63 @@
+@@ -0,0 +1,77 @@
 +package pt.tiago.blocknight.core
 +
 +import org.junit.Assert.assertEquals
@@ -939,6 +948,20 @@ index 0000000..996a665
 +        // The split: two cells two apart, on a row or a column.
 +        val c = Srs.cells(PieceType.SPLIT, 1)
 +        assertEquals(2, kotlin.math.abs(c[0] - c[2]) + kotlin.math.abs(c[1] - c[3]))
++    }
++
++    @Test
++    fun `a held piece comes back at the top of the big board`() {
++        var s = Engine.newGame(marquee())
++        s = Engine.step(s, listOf(Command.HOLD)).state            // the first piece goes to the hold box
++        s = Engine.step(s, listOf(Command.HARD_DROP)).state
++        repeat(10) { s = Engine.step(s, emptyList()).state }
++        val held = s.hold!!
++        s = Engine.step(s, listOf(Command.HOLD)).state            // and comes back
++        val p = s.active!!
++        assertEquals(held, p.type)
++        assertEquals(Srs.spawnX(held) + 5, p.x)
++        assertTrue("spawned at row ${p.y}", p.y >= 38)
 +    }
 +
 +    @Test

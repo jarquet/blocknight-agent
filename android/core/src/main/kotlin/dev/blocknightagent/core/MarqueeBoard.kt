@@ -215,17 +215,20 @@ object MarqueeBoard {
     /** The best placement: reward plus discounted value; null if there is none. */
     class Chooser(private val model: ValueModel, val spec: Spec) {
         var lastModelMs = 0.0
+        var lastCount = 0
 
         fun choose(s: State): After? {
             val after = afterstates(s)
             if (after.isEmpty()) return null
-            val n = after.size
+            // Batches padded to a multiple of 32: ONNX Runtime sets up again for every new batch size.
+            val n = (after.size + 31) / 32 * 32
             val boards = FloatArray(n * 2 * ROWS * W)
             val ctx = FloatArray(n * CONTEXT)
             after.forEachIndexed { i, a -> spec.encode(a, boards, i * 2 * ROWS * W, ctx, i * CONTEXT) }
             val t = System.nanoTime()
             val v = model.values(boards, ctx, n)
             lastModelMs = (System.nanoTime() - t) / 1e6
+            lastCount = after.size
             var best = 0
             var bestQ = Float.NEGATIVE_INFINITY
             after.forEachIndexed { i, a ->
