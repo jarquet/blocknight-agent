@@ -35,12 +35,13 @@ def encode(after: V.Batch, context: int = CONTEXT) -> tuple[torch.Tensor, torch.
 
 
 class ValueNet(nn.Module):
-    def __init__(self, channels: int = 32, hidden: int = 128, context: int = CONTEXT):
+    def __init__(self, channels: int = 32, hidden: int = 128, context: int = CONTEXT, planes: int = 1):
         super().__init__()
         c = channels
         self.context = context
+        self.planes = planes  # input planes: occupancy, plus the marquee's target (train/marquee)
         self.conv = nn.Sequential(
-            nn.Conv2d(1, c, 3, padding=1), nn.ReLU(),
+            nn.Conv2d(planes, c, 3, padding=1), nn.ReLU(),
             nn.Conv2d(c, c, 3, padding=1), nn.ReLU(),
             nn.Conv2d(c, 2 * c, 3, stride=2, padding=1), nn.ReLU(),       # 12 x 5
             nn.Conv2d(2 * c, 2 * c, 3, stride=2, padding=1), nn.ReLU(),   # 6 x 3

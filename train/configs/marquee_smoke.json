@@ -1,0 +1,12 @@
+{
+ "name": "marquee_smoke",
+ "envs": 64,
+ "steps": 300,
+ "warmup": 2000,
+ "buffer": 50000,
+ "val_every": 150,
+ "val_games": 8,
+ "val_pieces": 60,
+ "log_every": 50,
+ "device": "cpu"
+}

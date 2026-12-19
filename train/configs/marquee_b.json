@@ -1,0 +1,9 @@
+{
+ "name": "marquee_b",
+ "envs": 1024,
+ "steps": 300000,
+ "seed": 1,
+ "gap": 8.0,
+ "missing": 2.0,
+ "gamma": 0.98
+}

@@ -1,0 +1,5 @@
+{
+ "name": "marquee",
+ "envs": 1024,
+ "steps": 300000
+}
