@@ -1,0 +1,2 @@
+{"name": "marquee_board_smoke", "envs": 16, "steps": 300, "warmup": 500, "buffer": 5000, "batch": 64,
+ "val_every": 150, "val_games": 4, "val_pieces": 40, "log_every": 50, "save_every": 300, "device": "cpu"}

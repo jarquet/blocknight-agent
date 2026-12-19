@@ -61,3 +61,13 @@ def in_band(x: int) -> bool:
 def render_sideways(rows: list[tuple[bool, ...]], lo: int = TEXT_TOP - 1, hi: int = TEXT_TOP + HEIGHT + 1) -> str:
     """How the tape reads with the phone on its side: '#' a gap (lit letter), '.' filled."""
     return "\n".join("".join("." if r[x] else "#" for r in rows) for x in range(lo, hi))
+
+
+class Tape:
+    """The message repeated forever."""
+
+    def __init__(self, message: str = MESSAGE, spacing: int = SPACING) -> None:
+        self.rows = tape(message, spacing)
+
+    def fill(self, row: int) -> tuple[bool, ...]:
+        return self.rows[row % len(self.rows)]
