@@ -39,7 +39,12 @@ interface ValueModel : AutoCloseable {
 }
 
 /** The exported value net (export/value_v1.onnx) on ONNX Runtime's CPU provider. */
-class OnnxValueModel(modelBytes: ByteArray, threads: Int = 2, private val context: Int = Encoder.CONTEXT) : ValueModel {
+class OnnxValueModel(
+    modelBytes: ByteArray,
+    threads: Int = 2,
+    private val context: Int = Encoder.CONTEXT,
+    private val planes: Int = 1,  // 2 for a marquee model: occupancy and target
+) : ValueModel {
     private val env = OrtEnvironment.getEnvironment()
     private val session: OrtSession = env.createSession(
         modelBytes,
@@ -52,9 +57,9 @@ class OnnxValueModel(modelBytes: ByteArray, threads: Int = 2, private val contex
     )
 
     override fun values(boards: FloatArray, ctx: FloatArray, n: Int): FloatArray {
-        val boardShape = longArrayOf(n.toLong(), 1, Encoder.ROWS.toLong(), Rules.WIDTH.toLong())
+        val boardShape = longArrayOf(n.toLong(), planes.toLong(), Encoder.ROWS.toLong(), Rules.WIDTH.toLong())
         val ctxShape = longArrayOf(n.toLong(), context.toLong())
-        OnnxTensor.createTensor(env, FloatBuffer.wrap(boards, 0, n * Encoder.ROWS * Rules.WIDTH), boardShape).use { b ->
+        OnnxTensor.createTensor(env, FloatBuffer.wrap(boards, 0, n * planes * Encoder.ROWS * Rules.WIDTH), boardShape).use { b ->
             OnnxTensor.createTensor(env, FloatBuffer.wrap(ctx, 0, n * context), ctxShape).use { c ->
                 session.run(mapOf("board" to b, "ctx" to c)).use { result ->
                     @Suppress("UNCHECKED_CAST")
@@ -71,9 +76,11 @@ class OnnxValueModel(modelBytes: ByteArray, threads: Int = 2, private val contex
 data class ModelSpec(
     val name: String,
     val context: Int = Encoder.CONTEXT,
-    val reward: String = "lines",   // "lines", or "points" = points / (100 x level), the Marathon objective
+    val reward: String = "lines",   // "lines", "points" = points / (100 x level) (Marathon), or "marquee"
     val gamma: Float = 0.99f,
     val mode: String = "zen",
+    val planes: Int = 1,
+    val marquee: Marquee? = null,   // for reward "marquee": the tape and the reward's weights
 )
 
 /**
@@ -84,8 +91,27 @@ class Policy(private val model: ValueModel, private val spec: ModelSpec = ModelS
     private val gamma = spec.gamma
     val name get() = spec.name
 
-    fun reward(state: Rules.State, a: Placements.Afterstate): Float =
-        if (spec.reward == "points") (a.state.score - state.score) / (100f * state.level) else a.linesCleared.toFloat()
+    private val marquee = spec.marquee
+    private val plane = Encoder.ROWS * Rules.WIDTH
+
+    fun reward(state: Rules.State, a: Placements.Afterstate): Float = when {
+        marquee != null -> marquee.reward(state, a)
+        spec.reward == "points" -> (a.state.score - state.score) / (100f * state.level)
+        else -> a.linesCleared.toFloat()
+    }
+
+    /** Whether the game ends after [a]: a top-out, except that the marquee lives on Zen's clears. */
+    private fun ends(a: Placements.Afterstate) =
+        if (marquee != null) a.state.outcome != Rules.OUTCOME_PLAYING else a.toppedOut
+
+    private fun encode(after: List<Placements.Afterstate>, boards: FloatArray, ctx: FloatArray) {
+        val c = spec.context
+        after.forEachIndexed { i, a ->
+            Encoder.board(a.state, boards, i * spec.planes * plane)
+            marquee?.target(a.state, boards, i * spec.planes * plane + plane)
+            Encoder.context(a.state, ctx, i * c, c)
+        }
+    }
 
     data class Choice(val afterstate: Placements.Afterstate, val q: Float, val candidates: Int)
 
@@ -100,20 +126,16 @@ class Policy(private val model: ValueModel, private val spec: ModelSpec = ModelS
         lastModelMs = 0.0
         if (after.isEmpty()) return null
         val n = after.size
-        val boards = FloatArray(n * Encoder.ROWS * Rules.WIDTH)
-        val c = spec.context
-        val ctx = FloatArray(n * c)
-        after.forEachIndexed { i, a ->
-            Encoder.board(a.state, boards, i * Encoder.ROWS * Rules.WIDTH)
-            Encoder.context(a.state, ctx, i * c, c)
-        }
+        val boards = FloatArray(n * spec.planes * plane)
+        val ctx = FloatArray(n * spec.context)
+        encode(after, boards, ctx)
         val t1 = System.nanoTime()
         val v = model.values(boards, ctx, n)
         lastModelMs = (System.nanoTime() - t1) / 1e6
         var best = 0
         var bestQ = Float.NEGATIVE_INFINITY
         after.forEachIndexed { i, a ->
-            val q = reward(state, a) + if (a.toppedOut) 0f else gamma * v[i]
+            val q = reward(state, a) + if (ends(a)) 0f else gamma * v[i]
             if (q > bestQ) { bestQ = q; best = i }  // first maximum wins, like torch.argmax
         }
         return Choice(after[best], bestQ, n)
@@ -124,6 +146,7 @@ class Policy(private val model: ValueModel, private val spec: ModelSpec = ModelS
      * [shortlist] best placements in microseconds, and the model chooses among those (ADR 0009).
      */
     fun chooseQuick(state: Rules.State, shortlist: Int = QUICK_SHORTLIST): Choice? {
+        if (marquee != null) return choose(state)  // the heuristic shortlist knows nothing of the marquee
         val t0 = System.nanoTime()
         val all = Placements.afterstates(state)
         if (all.isEmpty()) { lastPlacementsMs = (System.nanoTime() - t0) / 1e6; lastModelMs = 0.0; return null }
@@ -131,20 +154,16 @@ class Policy(private val model: ValueModel, private val spec: ModelSpec = ModelS
         val after = all.indices.sortedByDescending { scores[it] }.take(shortlist).map { all[it] }
         lastPlacementsMs = (System.nanoTime() - t0) / 1e6
         val n = after.size
-        val boards = FloatArray(n * Encoder.ROWS * Rules.WIDTH)
-        val c = spec.context
-        val ctx = FloatArray(n * c)
-        after.forEachIndexed { i, a ->
-            Encoder.board(a.state, boards, i * Encoder.ROWS * Rules.WIDTH)
-            Encoder.context(a.state, ctx, i * c, c)
-        }
+        val boards = FloatArray(n * spec.planes * plane)
+        val ctx = FloatArray(n * spec.context)
+        encode(after, boards, ctx)
         val t1 = System.nanoTime()
         val v = model.values(boards, ctx, n)
         lastModelMs = (System.nanoTime() - t1) / 1e6
         var best = 0
         var bestQ = Float.NEGATIVE_INFINITY
         after.forEachIndexed { i, a ->
-            val q = reward(state, a) + if (a.toppedOut) 0f else gamma * v[i]
+            val q = reward(state, a) + if (ends(a)) 0f else gamma * v[i]
             if (q > bestQ) { bestQ = q; best = i }
         }
         return Choice(after[best], bestQ, all.size)

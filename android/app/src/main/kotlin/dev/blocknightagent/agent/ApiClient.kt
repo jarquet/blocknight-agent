@@ -111,6 +111,7 @@ class ApiClient(private val context: Context, private val log: AppLog) : GameApi
             next = (b.getStringArray("next") ?: emptyArray()).map { PieceType.valueOf(it) },
             pieces = b.getInt("pieces"),
             lines = b.getInt("lines"),
+            zenClears = b.getInt("zenClears"),
             timing = if (b.containsKey("lastAnswerMs")) GameTiming(b.getDouble("frameMs"), b.getLong("lastAnswerMs"),
                 b.getLong("lastAnswerTicks"), b.getInt("lastPublishedY"), b.getInt("lastAnsweredY"),
                 b.getLong("lastAnswerAt", 0)) else null,

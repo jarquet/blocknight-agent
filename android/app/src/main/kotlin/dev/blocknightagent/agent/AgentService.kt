@@ -119,7 +119,7 @@ class AgentService : AccessibilityService(), Device {
         var model: OnnxValueModel
         val firstPolicy = try {
             val (spec, bytes) = store.load(modelName)
-            model = OnnxValueModel(bytes, threads = 4, context = spec.context)
+            model = OnnxValueModel(bytes, threads = 4, context = spec.context, planes = spec.planes)
             log.info("model ${ModelStore.describe(spec)}")
             Policy(model, spec)
         } catch (e: Exception) {
@@ -201,7 +201,7 @@ class AgentService : AccessibilityService(), Device {
                         val wanted = store.activeName()
                         if (wanted != modelName) try {
                             val (spec, bytes) = store.load(wanted)
-                            val next = OnnxValueModel(bytes, threads = 4, context = spec.context)
+                            val next = OnnxValueModel(bytes, threads = 4, context = spec.context, planes = spec.planes)
                             val policy = Policy(next, spec)
                             agent.policy = policy
                             apiAgent.policy = policy

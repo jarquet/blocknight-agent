@@ -16,6 +16,7 @@ data class ApiState(
     val backToBack: Boolean? = null,  // null from a game build that does not send them
     val combo: Int? = null,
     val timing: GameTiming? = null,   // from a game build that reports it
+    val zenClears: Int = 0,           // Zen clears so far this game (aligns the marquee's tape)
     val publishedAt: Long = 0,        // SystemClock.uptimeMillis when the game sent it (0: not reported)
     val receivedAt: Long = 0,         // and when this app received it
 )
@@ -125,7 +126,8 @@ class ApiAgent(private val api: GameApi, @Volatile var policy: Policy, private v
         val prior = expected
         val state = Rules.observed(Rules.Config(mode = FreePlayText.rulesMode(hud), queue = ObservedQueue(queue)),
             s.board.copyOf(), active, s.hold,
-            backToBack = s.backToBack ?: prior?.backToBack ?: false, combo = s.combo ?: prior?.combo ?: -1)
+            backToBack = s.backToBack ?: prior?.backToBack ?: false, combo = s.combo ?: prior?.combo ?: -1,
+            zenClears = s.zenClears)
         val planned = if (matches(s)) takePlan(s.level) else { dropPlan(); null }
         val t = s.timing
         val type = answeredType

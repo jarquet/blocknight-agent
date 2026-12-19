@@ -1,6 +1,7 @@
 package dev.blocknightagent.agent
 
 import android.content.Context
+import dev.blocknightagent.core.Marquee
 import dev.blocknightagent.core.ModelSpec
 import org.json.JSONObject
 import java.io.File
@@ -57,14 +58,21 @@ class ModelStore(private val context: Context) {
 
     private fun spec(name: String, json: String?): ModelSpec {
         val j = json?.let { runCatching { JSONObject(it) }.getOrNull() } ?: return ModelSpec(name)
+        val marquee = j.optJSONArray("tape_bottom_up")?.let { t ->
+            val band = j.getJSONArray("band")
+            Marquee.fromRows(List(t.length()) { t.getString(it) }, intArrayOf(band.getInt(0), band.getInt(1)),
+                j.getDouble("margin").toFloat(), j.getDouble("gap").toFloat(), j.getDouble("missing").toFloat(),
+                j.getDouble("cleared").toFloat())
+        }
         return ModelSpec(name, context = j.optInt("context", 16), reward = j.optString("reward", "lines"),
-            gamma = j.optDouble("gamma", 0.99).toFloat(), mode = j.optString("mode", "zen"))
+            gamma = j.optDouble("gamma", 0.99).toFloat(), mode = j.optString("mode", "zen"),
+            planes = j.optInt("planes", 1), marquee = marquee)
     }
 
     companion object {
         const val ASSETS = "models"
         const val DEFAULT = "value_v1"
 
-        fun describe(s: ModelSpec) = "${s.name} (${if (s.reward == "points") "points" else "lines"}, ${s.mode})"
+        fun describe(s: ModelSpec) = "${s.name} (${s.reward}, ${s.mode})"
     }
 }
