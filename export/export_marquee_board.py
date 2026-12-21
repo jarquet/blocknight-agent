@@ -43,7 +43,7 @@ def export(net: MarqueeNet, out: Path) -> None:
 
 def spec(cfg: dict) -> dict:
     rows = ["".join("1" if c else "0" for c in r) for r in Tape(spacing=cfg["spacing"]).rows]
-    return {"tape_bottom_up": rows, "band": [TEXT_TOP, TEXT_TOP + HEIGHT], "rail": RAIL, "clear_rows": S.CLEAR_ROWS,
+    return {"tape_bottom_up": rows, "band": [TEXT_TOP - cfg.get("frame", 0), TEXT_TOP + HEIGHT + cfg.get("frame", 0)], "rail": RAIL, "clear_rows": S.CLEAR_ROWS,
             "margin": cfg["margin"], "gap": cfg["gap"], "missing": cfg["missing"], "cleared": cfg["cleared"]}
 
 

@@ -37,6 +37,14 @@ class MarqueeBoardAgent(private val api: GameApi, private val log: AgentLog, val
         }
         bandRight += right
         bandCells += cells
+        // The rows as built, for checking the message: tape row, then each row's band cells (# filled).
+        val built = (0 until MarqueeBoard.CLEAR_ROWS).joinToString("/") { y ->
+            String(CharArray(spec.bandEnd - spec.bandStart) { k ->
+                val i = y * MarqueeBoard.W + spec.bandStart + k
+                if (prev.board[i] || i in placed) '#' else '.'
+            })
+        }
+        log.info("Marquee Board rows ${MarqueeBoard.CLEAR_ROWS * prev.zenClears}: $built")
         log.info("Marquee Board scroll ${m.zenClears}: ${right}/$cells band cells right, " +
             "${"%.3f".format(bandRight.toDouble() / bandCells)} this game")
     }

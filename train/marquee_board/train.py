@@ -35,6 +35,9 @@ DEFAULTS = dict(
     buffer=1_000_000, warmup=50_000, target_tau=0.002, eps_start=0.1, eps_end=0.01, eps_decay_steps=60_000,
     channels=32, hidden=256, restart_prob=0.002, spacing=SPACING,
     margin=0.25, gap=8.0, missing=2.0, cleared=10.0,
+    frame=0,      # columns either side of the letters scored like letter cells: a filled frame, so on the phone
+                  # a letter's edge does not run into the empty margin (ADR 0011)
+    init=None,    # a checkpoint to start from
     val_every=5000, val_games=64, val_pieces=600, log_every=500, save_every=10_000, seed=0, device="cuda",
 )
 
@@ -84,14 +87,20 @@ def encode(after: S.Batch, target: torch.Tensor) -> tuple[torch.Tensor, torch.Te
     return board, ctx
 
 
+def band(cfg: dict) -> slice:
+    """The columns rewarded as the message: the letters and, with cfg["frame"], a frame either side."""
+    return slice(TEXT_TOP - cfg.get("frame", 0), TEXT_TOP + HEIGHT + cfg.get("frame", 0))
+
+
 def rewards(cfg: dict, tgt: Target, phase: torch.Tensor, pre: S.Batch, after: S.Batch) -> torch.Tensor:
+    BAND = band(cfg)
     cx, cy, ok = S.cells(pre.piece, pre.rot, pre.x, pre.y)
     want = tgt.window(phase, pre.zen_clears, S.H)
     k = torch.arange(pre.n, device=cx.device).unsqueeze(1).expand_as(cx)
     inside = ok & (cy >= 0) & (cy < S.H) & (cx >= 0) & (cx < S.W)
     w = want[k, cy.clamp(0, S.H - 1), cx.clamp(0, S.W - 1)] & inside
-    band = (cx >= BAND.start) & (cx < BAND.stop)
-    r = (w & band).sum(1) + cfg["margin"] * (w & ~band).sum(1) - cfg["gap"] * (~w & inside).sum(1)
+    letters = (cx >= BAND.start) & (cx < BAND.stop)
+    r = (w & letters).sum(1) + cfg["margin"] * (w & ~letters).sum(1) - cfg["gap"] * (~w & inside).sum(1)
     scrolled = after.zen_clears > pre.zen_clears
     if bool(scrolled.any()):
         occ = pre.board.clone()
@@ -124,7 +133,8 @@ def choose(aft: S.Afterstates, q: torch.Tensor, n: int) -> torch.Tensor:
 
 @torch.no_grad()
 def validate(net, cfg, tgt: Target, seeds: torch.Tensor) -> dict:
-    """Greedy games: the share of letter-band cells right in the rows that scrolled away."""
+    """Greedy games: the share of band cells (letters and frame) right in the rows that scrolled away."""
+    BAND = band(cfg)
     n = len(seeds)
     d = seeds.device
     b = S.reset(seeds)
@@ -173,6 +183,9 @@ def train(cfg: dict, run_dir: Path) -> None:
     torch.backends.cudnn.benchmark = device.type == "cuda"
     tgt = Target(cfg["spacing"], device)
     net = MarqueeNet(cfg["channels"], cfg["hidden"]).to(device).to(memory_format=torch.channels_last)
+    if cfg.get("init"):
+        net.load_state_dict(torch.load(cfg["init"], map_location=device, weights_only=False)["model"])
+        print("started from", cfg["init"], flush=True)
     target_net = copy.deepcopy(net).eval()
     opt = torch.optim.Adam(net.parameters(), lr=cfg["lr"])
     size = cfg["buffer"]

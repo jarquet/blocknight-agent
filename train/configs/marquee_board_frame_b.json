@@ -1,0 +1,2 @@
+{"name": "marquee_board_frame_b", "seed": 3, "frame": 1, "missing": 4.0, "init": "runs/marquee_board/best.pt",
+ "steps": 100000, "eps_start": 0.05, "eps_decay_steps": 20000}
