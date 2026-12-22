@@ -6,10 +6,10 @@ deployed to an offline Samsung Galaxy S22, where it plays an unmodified open-sou
 buttons through an Android AccessibilityService. The phone has no network connection while it plays, and
 the app has no INTERNET permission.
 
-<p align="center"><img src="docs/results/marquee-board-block-night.gif" alt="The agent spelling BLOCK NIGHT in the gaps of its stack on Marquee Board, shown sideways" width="640"></p>
+<p align="center"><img src="docs/results/marquee-board-blocknight-agent.gif" alt="The agent spelling BLOCKNIGHT-AGENT in the gaps of its stack on Marquee Board, shown sideways" width="640"></p>
 
 *The agent playing Marquee Board, a game mode in [our fork of Block Night](https://github.com/jarquet/block-night)
-([ADR 0011](docs/decisions/0011-marquee-board.md)). It leaves gaps in its stack that spell "BLOCK NIGHT."
+([ADR 0011](docs/decisions/0011-marquee-board.md)). It leaves gaps in its stack that spell "BLOCKNIGHT-AGENT."
 Turn the phone on its side to read it, and the message scrolls by as the game removes the bottom rows. This is
 7 minutes on the Galaxy S22, sped up to 20 seconds.*
 
