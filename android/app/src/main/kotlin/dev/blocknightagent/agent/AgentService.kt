@@ -213,6 +213,7 @@ class AgentService : AccessibilityService(), Device {
                         // A Marquee Board model plays nothing else: wait for a Marquee Board game.
                         sleep(250)
                     } else {
+                        agent.maxBackoffMs = if (api.connected) 1000 else 30_000
                         val apiPhase = if (inFront) api.peek()?.phase else null
                         if (apiPhase == "PLAYING" || apiPhase == "COUNTDOWN") agent.apiInPlay()
                         val viaApi = apiPhase == "PLAYING" && apiAgent.step()

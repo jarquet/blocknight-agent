@@ -146,6 +146,11 @@ class AgentTest {
         t = phone.time
         agent.step()
         assertEquals(250, phone.time - t, "back to the short wait once the API reports a game in play")
+        agent.maxBackoffMs = 1000
+        repeat(12) { agent.step() }
+        t = phone.time
+        agent.step()
+        assertEquals(1000, phone.time - t, "with the API connected, an unknown screen is looked at again within a second")
     }
 
     @Test

@@ -105,6 +105,13 @@ class Agent(
      */
     fun apiInPlay() { backoffMs = 250 }
 
+    /**
+     * The longest wait on an unrecognised screen. With the game's API connected the caller lowers it: a game
+     * can start or resume at any moment, and a sleep already under way is not cut short when it does.
+     */
+    @Volatile var maxBackoffMs = 30_000L
+        set(v) { field = v; backoffMs = backoffMs.coerceAtMost(v) }
+
     /** Wait for the person: they left the game, paused it, or went to a menu. */
     private fun waitFor(p: Phase, note: String) {
         phase = p
@@ -143,7 +150,7 @@ class Agent(
                 phase = Phase.UNKNOWN
                 stats.unknownScreens++
                 device.sleep(backoffMs)
-                backoffMs = (backoffMs * 2).coerceAtMost(30_000)
+                backoffMs = (backoffMs * 2).coerceAtMost(maxBackoffMs)
             }
         }
     }
@@ -177,7 +184,7 @@ class Agent(
         if (target == null) {
             log.warn("$screen with nothing to press: ${nodes.map { it.text }}")
             device.sleep(backoffMs)
-            backoffMs = (backoffMs * 2).coerceAtMost(30_000)
+            backoffMs = (backoffMs * 2).coerceAtMost(maxBackoffMs)
             return
         }
         log.info("$screen: pressing '${target.text}'")
