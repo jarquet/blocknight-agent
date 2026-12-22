@@ -23,7 +23,7 @@ import torch.nn.functional as Fn
 from torch import nn
 
 from . import sim as S
-from .font import HEIGHT, SPACING, TEXT_TOP, Tape
+from .font import HEIGHT, MESSAGE, SPACING, TEXT_TOP, Tape
 
 ROWS = 44        # the 40 visible rows and the spawn rows above them
 CONTEXT = 26     # next piece (12), hold (12 + empty), hold used
@@ -68,8 +68,8 @@ class MarqueeNet(nn.Module):
 class Target:
     """The tape as an (L, 20) bool tensor; a game's rows are offset by its phase and its scrolls."""
 
-    def __init__(self, spacing: int, device):
-        self.rows = torch.tensor(Tape(spacing=spacing).rows, dtype=torch.bool, device=device)
+    def __init__(self, spacing: int, device, message: str = MESSAGE):
+        self.rows = torch.tensor(Tape(message, spacing).rows, dtype=torch.bool, device=device)
         self.len = self.rows.shape[0]
 
     def window(self, phase: torch.Tensor, zen_clears: torch.Tensor, rows: int = ROWS) -> torch.Tensor:
@@ -181,7 +181,7 @@ def train(cfg: dict, run_dir: Path) -> None:
     torch.manual_seed(cfg["seed"])
     gen = torch.Generator(device=device).manual_seed(cfg["seed"])
     torch.backends.cudnn.benchmark = device.type == "cuda"
-    tgt = Target(cfg["spacing"], device)
+    tgt = Target(cfg["spacing"], device, cfg.get("message", MESSAGE))
     net = MarqueeNet(cfg["channels"], cfg["hidden"]).to(device).to(memory_format=torch.channels_last)
     if cfg.get("init"):
         net.load_state_dict(torch.load(cfg["init"], map_location=device, weights_only=False)["model"])

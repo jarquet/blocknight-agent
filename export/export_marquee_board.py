@@ -18,7 +18,7 @@ import numpy as np
 import torch
 
 from train.marquee_board import sim as S
-from train.marquee_board.font import HEIGHT, RAIL, TEXT_TOP, Tape
+from train.marquee_board.font import HEIGHT, MESSAGE, RAIL, TEXT_TOP, Tape
 from train.marquee_board.train import CONTEXT, ROWS, MarqueeNet, Target, choose, encode, rewards
 
 OPSET = 17
@@ -42,7 +42,7 @@ def export(net: MarqueeNet, out: Path) -> None:
 
 
 def spec(cfg: dict) -> dict:
-    rows = ["".join("1" if c else "0" for c in r) for r in Tape(spacing=cfg["spacing"]).rows]
+    rows = ["".join("1" if c else "0" for c in r) for r in Tape(cfg.get("message", MESSAGE), cfg["spacing"]).rows]
     return {"tape_bottom_up": rows, "band": [TEXT_TOP - cfg.get("frame", 0), TEXT_TOP + HEIGHT + cfg.get("frame", 0)], "rail": RAIL, "clear_rows": S.CLEAR_ROWS,
             "margin": cfg["margin"], "gap": cfg["gap"], "missing": cfg["missing"], "cleared": cfg["cleared"]}
 
@@ -54,7 +54,7 @@ def _rows(board: torch.Tensor, rows: int) -> list[str]:
 @torch.no_grad()
 def play(net, cfg, seeds: list[int], pieces: int, every: int):
     """Greedy games from the start of the tape; yields (state, afterstates, rewards, encoded) every few moves."""
-    tgt = Target(cfg["spacing"], "cpu")
+    tgt = Target(cfg["spacing"], "cpu", cfg.get("message", MESSAGE))
     b = S.reset(torch.tensor(seeds, dtype=torch.int64))
     phase = torch.zeros(len(seeds), dtype=torch.int64)
     for i in range(pieces):
@@ -103,11 +103,14 @@ def main() -> None:
     ap.add_argument("--checkpoint", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--tag")
+    ap.add_argument("--message", help="play this message instead of the one the model was trained on")
     ap.add_argument("--engine", action="store_true", help="also write testdata/vectors/marquee_board.json")
     args = ap.parse_args()
     out = Path(args.out)
     tag = args.tag or out.stem.removeprefix("value_")
     net, cfg = load(args.checkpoint)
+    if args.message:
+        cfg = {**cfg, "message": args.message}
     export(net, out)
     sha = hashlib.sha256(out.read_bytes()).hexdigest()
     sidecar = {"name": out.stem, "mode": "marquee_board", "reward": "marquee_board", "context": CONTEXT, "planes": 2,
