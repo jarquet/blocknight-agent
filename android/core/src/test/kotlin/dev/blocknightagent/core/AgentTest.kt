@@ -23,6 +23,7 @@ class FakePhone(seed: Long, private val dropTapChance: Double = 0.0, override va
     var gameOverShowing = false
     var pausedShowing = false
     var leftGame = false
+    var blank = false  // a screen the agent cannot classify (a countdown, a menu in transition)
     var taps = 0
     var hudText: String? = null  // the free-play HUD line, e.g. "Lines 12 · level 2"
 
@@ -44,7 +45,7 @@ class FakePhone(seed: Long, private val dropTapChance: Double = 0.0, override va
     override fun now() = time
 
     override fun nodes(): List<Node> = when {
-        foreground != gamePackage -> emptyList()
+        foreground != gamePackage || blank -> emptyList()
         gameOverShowing -> listOf(Node("Run over", 300, 1400, 780, 1480),
             Node("Score: ${state.score}", 60, 1500, 1020, 1550), Node("Lines: ${state.lines}", 60, 1560, 1020, 1610),
             Node("Pieces used: ${state.pieces}", 60, 1620, 1020, 1670), tryAgain, freePlay)
@@ -132,6 +133,20 @@ class AgentTest {
 
     @AfterTest
     fun close() = model.close()
+
+    @Test
+    fun apiPlayResetsTheScreenBackoff() {
+        val phone = FakePhone(seed = 5).apply { blank = true }
+        val agent = Agent(phone, Policy(model), log)
+        repeat(12) { agent.step() }  // unclassifiable screens: the backoff doubles to its 30 s cap
+        var t = phone.time
+        agent.step()
+        assertEquals(30_000, phone.time - t, "capped backoff")
+        agent.apiInPlay()
+        t = phone.time
+        agent.step()
+        assertEquals(250, phone.time - t, "back to the short wait once the API reports a game in play")
+    }
 
     @Test
     fun playsCleanly() {

@@ -103,6 +103,8 @@ class ApiAgent(private val api: GameApi, @Volatile var policy: Policy, private v
         return c
     }
 
+    private var lastWhy = ""
+
     /** One state from the game. False when the game is not in play (or the API is silent). */
     fun step(): Boolean {
         // No news within the wait is normal (a line clear's spawn delay is ~350 ms): stay on the API while the
@@ -111,6 +113,9 @@ class ApiAgent(private val api: GameApi, @Volatile var policy: Policy, private v
         lastSeq = s.seq
         lastHeard = System.currentTimeMillis()
         val active = s.active
+        // Logged when the phase changes (not between pieces, which alternate every spawn).
+        val why = if (s.phase != "PLAYING") "phase ${s.phase}" else "playing"
+        if (why != lastWhy) { log.info("API: ${s.mode} seq ${s.seq} pieces ${s.pieces}: $why"); lastWhy = why }
         if (s.phase != "PLAYING" || active == null || s.holdUsed) {
             if (s.phase != "PLAYING") { expected = null; dropPlan() }
             return s.phase == "PLAYING"  // between pieces: keep waiting here

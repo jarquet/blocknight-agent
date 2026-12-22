@@ -189,6 +189,7 @@ class AgentService : AccessibilityService(), Device {
                 log.warn("housekeeping stopped: $e")
             }
         }, "agent-housekeeping").apply { isDaemon = true; start() }
+        var lastRoute = ""
         try {
             while (running && agent.phase != Agent.Phase.STOPPED) {
                 // Through the API while the modded game is in play and in front; otherwise through the screen
@@ -196,6 +197,14 @@ class AgentService : AccessibilityService(), Device {
                 // One bad frame must not end the session: log it, look again, and give up only on a streak.
                 try {
                     val inFront = api.connected && apiInFront.get()
+                    // Which agent drives, and why: logged when it changes (to see why a resumed game went unplayed).
+                    val pk = api.peek()
+                    val route = "connected ${api.connected}, in front ${apiInFront.get()}, api ${pk?.mode}/${pk?.phase} seq ${pk?.seq} " +
+                        "pieces ${pk?.pieces}, marquee model ${boardAgent.chooser != null}"
+                    if (route.substringBefore(" seq") + route.substringAfter("pieces ").substringAfter(" ") != lastRoute) {
+                        lastRoute = route.substringBefore(" seq") + route.substringAfter("pieces ").substringAfter(" ")
+                        log.info("route: $route")
+                    }
                     if (inFront && api.peek()?.mode == "MARQUEE" && api.peek()?.phase == "PLAYING") {
                         // Without a Marquee Board model chosen, leave the game to the person.
                         if (!boardAgent.step()) sleep(250)
@@ -204,8 +213,15 @@ class AgentService : AccessibilityService(), Device {
                         // A Marquee Board model plays nothing else: wait for a Marquee Board game.
                         sleep(250)
                     } else {
-                        val viaApi = inFront && api.peek()?.phase == "PLAYING" && apiAgent.step()
-                        if (viaApi) api.peek()?.let { agent.noteMode(ApiAgent.hudInfo(it)) } else agent.step()
+                        val apiPhase = if (inFront) api.peek()?.phase else null
+                        if (apiPhase == "PLAYING" || apiPhase == "COUNTDOWN") agent.apiInPlay()
+                        val viaApi = apiPhase == "PLAYING" && apiAgent.step()
+                        when {
+                            viaApi -> api.peek()?.let { agent.noteMode(ApiAgent.hudInfo(it)) }
+                            // The 3-2-1 after a resume: wait on the API, not on a screen read that cannot place it.
+                            apiPhase == "COUNTDOWN" -> api.await(api.peek()?.seq ?: -1, 100)
+                            else -> agent.step()
+                        }
                     }
                     stepErrors = 0
                 } catch (e: InterruptedException) {

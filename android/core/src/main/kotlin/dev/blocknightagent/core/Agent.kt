@@ -97,6 +97,14 @@ class Agent(
         resultRecorded = false
     }
 
+    /**
+     * The game's API reports a game in play (or its countdown). The screen agent's backoff only reset when it
+     * played from the screen itself, so with the API driving it kept doubling on every unrecognised screen
+     * (a countdown, a menu in transition) until it slept 30 s at a time; a resumed game then went unplayed
+     * through that sleep and topped out (the 944-million Marathon, 2026-12-21).
+     */
+    fun apiInPlay() { backoffMs = 250 }
+
     /** Wait for the person: they left the game, paused it, or went to a menu. */
     private fun waitFor(p: Phase, note: String) {
         phase = p
