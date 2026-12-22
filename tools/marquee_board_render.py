@@ -2,7 +2,7 @@
 
 Reads the agent log lines "Marquee Board rows N: ..." (MarqueeBoardAgent) between two times.
 
-    python -m uv run --with pillow python tools/marquee_board_render.py agent.log out.png "2026-12-21 19:33:30" "2026-12-21 19:41"
+    python -m uv run --with pillow python tools/marquee_board_render.py agent.log out.png "2026-12-21 19:33:30" "2026-12-21 19:41" ["BLOCK NIGHT. "]
 """
 
 import re
@@ -18,7 +18,7 @@ LIT, RED, BLUE, BG = (250, 230, 160), (230, 60, 60), (110, 140, 220), (20, 20, 3
 
 def main() -> None:
     log, out, start, end = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
-    tape = Tape().rows
+    tape = (Tape(sys.argv[5]) if len(sys.argv) > 5 else Tape()).rows
     L = len(tape)
     built, frame = {}, [0, 0]
     for line in open(log, encoding="utf-8"):
