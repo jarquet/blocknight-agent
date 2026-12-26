@@ -39,3 +39,8 @@ In progress. The answer goes here once the final evaluations are in.
   416 (Adversary games 352 instead of 512). `rounds_b` keeps the old split, so the two can be compared.
 - 00:05 First Phase D pair (3 picks) at step 4,500: 214 pieces at 3.0 sd, 254 at 2.5 sd. Both got worse than `c6`
   (196) at the start of the fine-tune and are recovering.
+- 00:32 Phase D, validation mean against v1 so far: 206 (3.0 sd, 3 picks), 232 (2.5 sd, 3 picks), 150 (3.0 sd, 1 pick,
+  step 4,500), 219 (2.5 sd, 1 pick, step 3,000). With one pick the Adversary breaks the rule more often (4.6 to
+  8 penalties per 100 pieces) and gains from it. The two settings with 5 picks are next.
+- 00:29 `rounds_b` round 1 finished: the Adversary went from a mean of 362 to 317 pieces over v1, p1 and the new
+  Player, still improving slowly when its 30 minutes ended. Round 2 (Player half) is running.
