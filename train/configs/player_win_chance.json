@@ -1,0 +1,51 @@
+{
+ "name": "player_win3",
+ "init": "runs/final25/w3.pt",
+ "lr": 2e-05,
+ "buffer": 2000000,
+ "warmup": 300000,
+ "target_tau": 0.002,
+ "lam": 0.9,
+ "batch": 4096,
+ "seed": 2,
+ "caps": [
+  100,
+  800
+ ],
+ "penalty": {
+  "window": 280,
+  "penalty_picks": 3,
+  "p_limit": 0.01,
+  "carry": true
+ },
+ "groups": [
+  {
+   "dealer": "avoid:c2=runs/final25/c2.pt",
+   "envs": 320
+  },
+  {
+   "dealer": "avoid:d2=runs/final25/d2.pt",
+   "envs": 320
+  },
+  {
+   "dealer": "avoid:b5=runs/final/adversaries/b5.pt",
+   "envs": 128
+  },
+  {
+   "dealer": "judge:a3=runs/final/players/a3.pt",
+   "envs": 192
+  },
+  {
+   "dealer": "uniform",
+   "envs": 64
+  }
+ ],
+ "val_dealers": [
+  "avoid:c2=runs/final25/c2.pt",
+  "avoid:d2=runs/final25/d2.pt",
+  "judge:a3=runs/final/players/a3.pt"
+ ],
+ "val_cap": 400,
+ "val_games": 64,
+ "val_every": 2500
+}

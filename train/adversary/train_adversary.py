@@ -43,11 +43,14 @@ from train.value_rl.model import ROWS
 from . import game as G, match as M, win as W
 from .model import CHANCE_CONTEXT, CONTEXT, MATCH_CONTEXT, AdversaryNet, encode, load_adversary, load_player
 
+WOULD = slice(CONTEXT + 7, CONTEXT + 14)  # where the inputs say which picks would be penalized (ChanceRules.extra)
+
 DEFAULTS = dict(
     name="adversary", players=["train/value_rl/checkpoints/v1.pt"], envs=1024, gamma=0.985, n_step=3,
     lr=1e-4, batch=2048, updates_per_step=4, replay_steps=1500, warmup_steps=60, target_tau=0.005,
     eps_max=0.3, eps_power=6.0, sz_games=0.1, avoid_games=0.0, val_avoid=False, max_pieces=800, shape_height=0.3, shape_holes=0.3,
     channels=32, hidden=256, init=None, conv_from="train/value_rl/checkpoints/v1.pt",
+    masked=False,  # chance rule: never take an avoidable penalty, in play, exploration, targets and validation
     caps=None,  # [low, high]: each match has its own piece cap, and reaching it ends the game with no reward
     stages=[{"steps": 20000, "penalty": None}], max_minutes=None,
     val_every=2000, val_players=3, val_games=64, val_cap=600, log_every=250, save_every=2000, seed=0, device="cuda",
@@ -181,7 +184,7 @@ def train(cfg: dict, run_dir: Path) -> None:
     value_fn = pooled_values(players, blocks)
 
     chance = any((s["penalty"] or {}).get("p_limit") for s in cfg["stages"])
-    assert chance or not cfg["caps"]
+    assert chance or not (cfg["caps"] or cfg["masked"])
     context = MATCH_CONTEXT if cfg["caps"] else CHANCE_CONTEXT if chance else CONTEXT
     assert cfg["caps"] or not any(map(W.wins, players))
     net = AdversaryNet(cfg["channels"], cfg["hidden"], context).to(device).to(memory_format=torch.channels_last)
@@ -243,6 +246,10 @@ def train(cfg: dict, run_dir: Path) -> None:
         tick, tick_step = time.perf_counter(), state["step"]
 
         def explore(turn: G.Turn, shape: torch.Tensor) -> torch.Tensor:
+            if cfg["masked"]:
+                shape = G.avoiding(arena.dealers[0][1].q(turn), turn.would)
+                rnd = torch.rand(turn.would.shape, generator=gen, device=device).masked_fill(turn.would & (~turn.would).any(1, keepdim=True), -1).argmax(1)
+                return torch.where(torch.rand(n, generator=gen, device=device) < eps, rnd, shape)
             if cfg["avoid_games"]:
                 shape = torch.where(careful, G.avoiding(arena.dealers[0][1].q(turn), turn.would), shape)
             shape = torch.where(sz, 3 + turn.b.next_index % 2, shape)
@@ -295,7 +302,8 @@ def train(cfg: dict, run_dir: Path) -> None:
                 for _ in range(cfg["updates_per_step"]):
                     (xb, xc), a, ret, disc, ok, (nb, nc), na, forced = replay.sample(cfg["batch"], cfg["n_step"], cfg["gamma"], gen)
                     with torch.no_grad():
-                        greedy = forward(net, nb, nc).argmax(1)
+                        qn = forward(net, nb, nc)
+                        greedy = G.avoiding(qn, nc[:, WOULD] > 0.5) if cfg["masked"] else qn.argmax(1)
                         a2 = torch.where(forced, na, greedy)
                         y = ret + disc * forward(target, nb, nc).gather(1, a2.unsqueeze(1)).squeeze(1)
                     pred = forward(net, xb, xc).gather(1, a.unsqueeze(1)).squeeze(1)

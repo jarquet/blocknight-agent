@@ -152,3 +152,17 @@ def test_there_is_always_a_free_pick(tables):
         assert not bool(would.all(1).any())
         lumpy = [r.choice((3, 4, 4, g % 7)) if i < 250 else r.randrange(7) for g in range(64)]
         rule.record(torch.tensor(lumpy, device=DEVICE))
+
+
+def test_the_inputs_name_the_penalized_picks(tables):
+    """The trainer reads them back from the inputs, to leave those picks out of its targets."""
+    from tests.test_adversary_game import _mid_game
+    from train.adversary.model import MATCH_CONTEXT, encode
+    from train.adversary.train_adversary import WOULD
+    b = _mid_game(16, 6).map(lambda t: t.to(DEVICE))
+    rule = C.ChanceRules(16, tables, 0.05, 3, DEVICE)
+    for i in range(3):  # three S in a row in the even games: a fourth would be penalized
+        rule.record(torch.tensor([3 if g % 2 == 0 else (g + i) % 7 for g in range(16)], device=DEVICE))
+    _, ctx = encode(b, rule, MATCH_CONTEXT, torch.full((16,), 300, device=DEVICE))
+    assert ctx.shape == (16, MATCH_CONTEXT) and bool(rule.would_trigger()[::2, 3].all())
+    assert torch.equal(ctx[:, WOULD] > 0.5, rule.would_trigger())

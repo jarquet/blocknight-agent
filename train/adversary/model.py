@@ -37,7 +37,7 @@ def encode(b: V.Batch, pen: PenaltyRules, context: int = CONTEXT, cap=None) -> t
     if context > CONTEXT:
         ctx = torch.cat([ctx, pen.extra()], 1)
     if context == MATCH_CONTEXT:
-        ctx = torch.cat([ctx, ((cap - b.pieces).clamp(min=0).float() / 300).unsqueeze(1)], 1)
+        ctx = torch.cat([ctx, ((cap - b.pieces).clamp(0, 400).float() / 300).unsqueeze(1)], 1)
     return board, ctx
 
 

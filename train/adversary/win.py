@@ -4,7 +4,7 @@ Its network is the Player's ValueNet with ten more context inputs, so it costs t
   16..22  signed z of each shape / 3, as the penalty rule counts them, including the piece now in Next
   23      counted picks / 70
   24      penalty pieces left / 5
-  25      pieces left to the cap / 300
+  25      pieces left to the cap (at most FAR) / 300
 Its output is a logit: the chance of winning from this afterstate. A top-out counts as 0, reaching the cap as 1.
 The checkpoint config has "objective": "win", which `load_player` turns into `net.wins`.
 """
@@ -20,6 +20,7 @@ from train.value_rl.model import encode
 from . import game as G
 
 CONTEXT = 26
+FAR = 400  # pieces left are cut off here, so a long match looks like one with 400 left until its end comes near
 SURE = 1e6  # logit of a decided game
 
 
@@ -29,7 +30,7 @@ def wins(net) -> bool:
 
 def context(ctx16: torch.Tensor, pen: PenaltyRules, game: torch.Tensor, left: torch.Tensor) -> torch.Tensor:
     match = torch.cat([pen.z() / 3, pen.n.unsqueeze(1) / pen.size, pen.left.unsqueeze(1) / 5], 1).float()
-    return torch.cat([ctx16, match[game], (left.clamp(min=0) / 300).float().unsqueeze(1)], 1)
+    return torch.cat([ctx16, match[game], (left.clamp(0, FAR) / 300).float().unsqueeze(1)], 1)
 
 
 @torch.no_grad()

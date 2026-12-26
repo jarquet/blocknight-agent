@@ -422,3 +422,7 @@ current half round.
   `adversary_chance3` are void. A random dealer now pays on 0.54% of picks at 1%, 0.06% at 0.1%. Restarted as `adversary_chance4` (Spark A: 0.01%, 0.1%, 1%) and `adversary_chance5`
   (Spark B: 0.1%). Without the match state the winning Player ended at 95% on validation, with it at 94%: the goal gives nearly all of the gain.
 - a3 stays the lines-trained Player: the 2.5 rounds brought no better one, and it already passed ADR 0003, so that check is not repeated.
+- 15:50 `adversary_chance4` and `5` won nothing under the fixed rule (0 of 48 at 600 pieces): two tests can demand different shapes, so every pick cost a penalty and the Player picked
+  75% of the pieces. The rule now always leaves the least offending picks free. Without any training, and never taking an avoidable penalty, c2 and d2 are dangerous again (`adversary/chance-grid/`, 32 validation games, cap 1500):
+  at 1% and 280 picks carried, median survival of w3 is 227 (c2) and 259 (d2); at 1% and 70 picks, 233 and 198 for w3, 924 and 790 for a3. w3 had never seen a match longer than 400, where its "pieces left" input
+  goes out of range; that input is now cut off at 400. New runs at 1%, 280 picks, carried: `adversary_chance6` (Spark A), which may never take an avoidable penalty, and `player_win3` (Spark B), caps 100 to 800.
