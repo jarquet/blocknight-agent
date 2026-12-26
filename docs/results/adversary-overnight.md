@@ -85,3 +85,7 @@ Each row is its own Adversary, fine-tuned for 6,000 steps from the 3.0 sd / 3 pi
 - 02:33 `adversary_03` on Spark B stopped improving after step 4,000 (validation means 312, 290, 313, 334). From its
   next Adversary half, Spark B uses half the learning rate (2.5e-5, changed only in that Spark's copy of
   `adversary_rounds.json`). Spark A keeps 5e-5 as the comparison. The best checkpoint is kept either way.
+- 02:53 `rounds_b` has leveled off: `player_04` gains nothing on `adversary_03` (mean 297 to 310 over 6,000 steps) and
+  the newest pair stays near 300 pieces, while normal play is at 722 to 738 lines. After this half round Spark B
+  continues with longer ones: 45 minutes for the Adversary and 90 for the Player. `rounds_a` is still moving:
+  `player_02` went from 369 to 466 against `adversary_01`, with 828 lines in normal play.
