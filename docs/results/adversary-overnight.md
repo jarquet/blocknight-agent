@@ -105,3 +105,8 @@ Each row is its own Adversary, fine-tuned for 6,000 steps from the 3.0 sd / 3 pi
 - 04:21 `adversary_03` on Spark A improves with the lower learning rate too (380 to 312 pieces). On Spark B the Player
   still does not gain on `adversary_04` (227, 219, 214, 221 pieces over 12,000 steps), while its normal play recovers
   with the new mix (706 to 772 lines).
+- 04:35 Cross-play of the two lineages on 64 validation games (cap 600, half precision). `adversary_04` of `rounds_b`
+  takes every Player out at about the same point: v1 after a mean of 223 pieces, the trained Players after 217 to 235.
+  Against weaker Adversaries the trained Players do last longer (`rounds_a`'s `adversary_03`: v1 236, others 290 to 349).
+- 04:38 Ended the round 5 Player half on Spark B early (18,000 steps without a gain on `adversary_04`), kept its best
+  checkpoint and went on with the Adversary half, which still improves.
