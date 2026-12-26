@@ -27,3 +27,7 @@ In progress. The answer goes here once the final evaluations are in.
 - 23:00 `adversary_c6` no longer collapses and is improving (validation mean 345 to 283 pieces). `c7` (discount
   0.985) was much worse and was stopped. `adversary_c8` (Spark B) tries 20-step returns: with 5-step returns a
   top-out 250 pieces away needs 50 rounds of bootstrapping to reach the opening.
+- 23:10 to 23:26 PPO tried on Spark B (`ppo1`, `ppo2`): it works, but no better or faster than `c6`. Stopped.
+- 23:25 `adversary_c6` at step 10,500 (still running) takes v1 out after a median of 213 pieces (mean 218) on the
+  validation seeds. The scripted dealers need 278 (avoid) and 693 (fair, then attack). It now breaks the rule
+  half as often as before (3.2 penalties per 100 pieces).

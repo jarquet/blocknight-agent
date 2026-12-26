@@ -31,7 +31,7 @@ from train.value_rl.model import ROWS
 
 from . import game as G, match as M
 from .model import CONTEXT, AdversaryNet, encode, load_adversary, load_player
-from .train_adversary import pooled_values, slices
+from .train_adversary import pooled_values, slices, weighted
 
 DEFAULTS = dict(
     name="adversary_ppo", algorithm="ppo", players=["train/value_rl/checkpoints/v1.pt"], init=None, init_entropy=0.5,
@@ -51,8 +51,9 @@ def train(cfg: dict, run_dir: Path) -> None:
     torch.manual_seed(cfg["seed"])
     gen = torch.Generator(device=device).manual_seed(cfg["seed"])
     n, T, gamma = cfg["envs"], cfg["horizon"], cfg["gamma"]
-    players = [load_player(p, device).to(memory_format=torch.channels_last) for p in cfg["players"]]
-    blocks = slices(n, len(players))
+    paths, weights = weighted(cfg["players"])
+    players = [load_player(p, device).to(memory_format=torch.channels_last) for p in paths]
+    blocks = slices(n, weights)
     player_of = torch.cat([torch.full((hi - lo,), i, device=device) for i, (lo, hi) in enumerate(blocks)])
     value_fn = pooled_values(players, blocks)
     rule = PenaltyConfig(**cfg["penalty"])
@@ -99,11 +100,8 @@ def train(cfg: dict, run_dir: Path) -> None:
         tmp.replace(path)
 
     def validate() -> None:
-        distinct = list(dict.fromkeys(cfg["players"]))
-        rows = [M.summarize(M.play(players[cfg["players"].index(p)], G.Net(net), val_seeds, cfg["val_cap"], rule, device),
-                            cfg["val_cap"]) for p in distinct]
+        rows = [M.summarize(M.play(p, G.Net(net), val_seeds, cfg["val_cap"], rule, device), cfg["val_cap"]) for p in players]
         avoid = M.summarize(M.play(players[-1], G.Net(net, avoid=True), val_seeds, cfg["val_cap"], rule, device), cfg["val_cap"])
-        weights = [cfg["players"].count(p) for p in distinct]
         mean = sum(w * r["mean_pieces"] for w, r in zip(weights, rows)) / sum(weights)
         better = mean < state["best"]
         state["best"] = min(state["best"], mean)

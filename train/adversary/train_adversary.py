@@ -17,7 +17,7 @@ from (runs adversary_c2 and c3). The filter is only a source of experience: the 
 The curriculum is a list of stages, each with its own penalty settings (null = rule off). A new stage starts
 fresh games and an empty replay, and keeps the network. After every `val_every` steps the trainer plays
 the validation seeds without exploration under the current stage's rule. The best network of each stage is
-the one with the fewest pieces survived on average (over all the Players it trains against); best.pt is that
+the one with the fewest pieces survived on average (over the newest `val_players` Players, weighted like their games); best.pt is that
 of the last stage reached.
 
     python -m train.adversary.train_adversary --config train/configs/adversary_c.json [--resume]
@@ -48,7 +48,7 @@ DEFAULTS = dict(
     eps_max=0.3, eps_power=6.0, sz_games=0.1, avoid_games=0.0, max_pieces=800, shape_height=0.3, shape_holes=0.3,
     channels=32, hidden=256, init=None, conv_from="train/value_rl/checkpoints/v1.pt",
     stages=[{"steps": 20000, "penalty": None}], max_minutes=None,
-    val_every=2000, val_games=64, val_cap=600, log_every=250, save_every=2000, seed=0, device="cuda",
+    val_every=2000, val_players=3, val_games=64, val_cap=600, log_every=250, save_every=2000, seed=0, device="cuda",
 )
 
 
@@ -125,9 +125,16 @@ def main() -> None:
     train(cfg, run_dir)
 
 
-def slices(n: int, k: int) -> list[tuple[int, int]]:
-    edges = [n * i // k for i in range(k + 1)]
+def slices(n: int, weights: list[int]) -> list[tuple[int, int]]:
+    """Consecutive blocks of n games, sized by weight."""
+    edges = [n * sum(weights[:i]) // sum(weights) for i in range(len(weights) + 1)]
     return list(zip(edges, edges[1:]))
+
+
+def weighted(paths: list[str]) -> tuple[list[str], list[int]]:
+    """Distinct paths, and how often each is listed: a Player listed twice gets twice the games."""
+    distinct = list(dict.fromkeys(paths))
+    return distinct, [paths.count(p) for p in distinct]
 
 
 def pooled_values(nets, blocks):
@@ -151,8 +158,9 @@ def train(cfg: dict, run_dir: Path) -> None:
     torch.manual_seed(cfg["seed"])
     gen = torch.Generator(device=device).manual_seed(cfg["seed"])
     n = cfg["envs"]
-    players = [load_player(p, device).to(memory_format=torch.channels_last) for p in cfg["players"]]
-    blocks = slices(n, len(players))
+    paths, weights = weighted(cfg["players"])
+    players = [load_player(p, device).to(memory_format=torch.channels_last) for p in paths]
+    blocks = slices(n, weights)
     player_of = torch.cat([torch.full((hi - lo,), i, device=device) for i, (lo, hi) in enumerate(blocks)])
     value_fn = pooled_values(players, blocks)
 
@@ -288,10 +296,12 @@ def train(cfg: dict, run_dir: Path) -> None:
             out_of_time = cfg["max_minutes"] is not None and state["minutes"] >= cfg["max_minutes"]
             if step % cfg["val_every"] == 0 or last or out_of_time:
                 net.eval()
-                rows = [M.summarize(M.play(p, G.Net(net), val_seeds, cfg["val_cap"], rule, device), cfg["val_cap"]) for p in players]
+                rows = [M.summarize(M.play(p, G.Net(net), val_seeds, cfg["val_cap"], rule, device), cfg["val_cap"])
+                        for p in players[-cfg["val_players"]:]]
                 avoid = [M.summarize(M.play(players[-1], G.Net(net, avoid=True), val_seeds, cfg["val_cap"], rule, device), cfg["val_cap"])]
                 net.train()
-                mean = sum(r["mean_pieces"] for r in rows) / len(rows)
+                w = weights[-cfg["val_players"]:]
+                mean = sum(k * r["mean_pieces"] for k, r in zip(w, rows)) / sum(w)
                 better = mean < state["best"]
                 state["best"] = min(state["best"], mean)
                 emit({"step": step, "stage": state["stage"], "val_mean_pieces": round(mean, 1), "best": round(state["best"], 1),
