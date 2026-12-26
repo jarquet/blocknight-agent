@@ -404,4 +404,7 @@ current half round.
 - 13:36 `player_win2` reaches 93% (95, 94, 91) against the same frozen Adversaries; a3 had 57%. `rounds_c` had also levelled off (Adversary round 3 never beat
   its first validation), so it is stopped early too, at the round 2 versions. Spark A now trains the Adversary under the chance rule (1%, 280 picks, carried) on real matches: caps of
   100 to 400, a win is a top-out before the cap, it sees the pieces left like the Player, and its opponents are the winning Player (two thirds) and a3.
-- 13:45 Held-out seeds used: w2, a3 and v1 against c2, d2 filtered and b5 filtered at 2.5 and 3, caps 200, 300, 400 and 600 (100 games each).
+- 13:39 Held-out seeds used: w2, a3 and v1 against c2, d2 filtered and b5 filtered at 2.5 and 3, caps 200, 300, 400 and 600 (100 games each).
+- 13:53 Held-out result at 2.5 and 3 (`adversary/held25/`): share of matches won at caps 200, 300 and 400, mean over three Adversaries: w2 91, 61, 38; a3 49, 13, 5;
+  v1 59, 13, 4. The 50/50 cap is about 350 for w2 and 200 for a3. The Adversaries had not met w2. The chance-rule Adversary won no validation game by 200 pieces
+  after 2000 steps and few in training, so there is little to learn from. Restarted as `adversary_chance2`: limit 0.01%, then 0.1%, then 1%, caps 150 to 900, a3 in half of the games.

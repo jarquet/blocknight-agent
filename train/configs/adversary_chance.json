@@ -1,5 +1,5 @@
 {
- "name": "adversary_chance",
+ "name": "adversary_chance2",
  "gamma": 0.995,
  "n_step": 5,
  "lr": 5e-05,
@@ -7,9 +7,27 @@
  "sz_games": 0.03,
  "avoid_games": 0.3,
  "warmup_steps": 600,
- "val_every": 2000,
- "val_games": 100,
+ "val_every": 2500,
+ "val_games": 48,
  "stages": [
+  {
+   "steps": 5000,
+   "penalty": {
+    "window": 280,
+    "penalty_picks": 3,
+    "p_limit": 0.0001,
+    "carry": true
+   }
+  },
+  {
+   "steps": 5000,
+   "penalty": {
+    "window": 280,
+    "penalty_picks": 3,
+    "p_limit": 0.001,
+    "carry": true
+   }
+  },
   {
    "steps": 1000000,
    "penalty": {
@@ -20,16 +38,16 @@
    }
   }
  ],
- "init": "runs/final25/c2.pt",
+ "init": "runs/adversary_chance/latest.pt",
  "players": [
-  "runs/final25/w2.pt",
   "runs/final25/w2.pt",
   "runs/final/players/a3.pt"
  ],
  "caps": [
-  100,
-  400
+  150,
+  900
  ],
- "val_cap": 200,
- "val_players": 2
+ "val_cap": 600,
+ "val_players": 2,
+ "max_pieces": 1000
 }
