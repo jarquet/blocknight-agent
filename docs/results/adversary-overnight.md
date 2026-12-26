@@ -79,3 +79,6 @@ Each row is its own Adversary, fine-tuned for 6,000 steps from the 3.0 sd / 3 pi
   even plain S/Z alternation tops it out after a mean of about 380 pieces.
 - 02:08 Both Sparks healthy. ADR 0013 updated with what training taught us.
 - 02:18 Full test suite rerun on the PC: 77 passed (including the new adversary tests).
+- 02:28 `rounds_a` round 1 finished (Adversary mean over three Players 315), round 2 running, normal play 854 lines.
+  On Spark B `adversary_03` does better with avoidable penalties forbidden (238 to 272) than on its own choice
+  (290 to 313): at 3 sd the penalties it takes are now a mistake, not a tactic. The final matrix will play both.
