@@ -148,10 +148,12 @@ def main() -> None:
     ap.add_argument("--cap", type=int, default=1000)
     ap.add_argument("--seeds", choices=("val", "eval"), default="val")
     ap.add_argument("--random-penalty-picks", action="store_true")
+    ap.add_argument("--fast", action="store_true", help="half-precision convolutions, as in training")
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--out")
     penalty_args(ap)
     args = ap.parse_args()
+    G.EXACT = not args.fast
     cfg, seeds = penalty_from(args), seeds_for(args.seeds, args.games)
     results = []
     for p in args.player:

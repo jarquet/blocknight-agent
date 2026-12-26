@@ -65,6 +65,8 @@ def main() -> None:
 def train(cfg: dict, run_dir: Path) -> None:
     device = torch.device(cfg["device"])
     torch.backends.cudnn.benchmark = True
+    G.EXACT = False
+    half = torch.bfloat16 if device.type == "cuda" else None
     torch.manual_seed(cfg["seed"])
     gen = torch.Generator(device=device).manual_seed(cfg["seed"])
     init = torch.load(cfg["init"], map_location=device, weights_only=False)
@@ -171,7 +173,8 @@ def train(cfg: dict, run_dir: Path) -> None:
         if len(buf) >= cfg["warmup"]:
             for _ in range(cfg["updates_per_step"]):
                 xb, xc, yt = buf.sample(cfg["batch"], gen)
-                loss = Fn.smooth_l1_loss(net(xb.contiguous(memory_format=torch.channels_last), xc), yt)
+                pred = net.head(torch.cat([G.features(net, xb, half), xc], 1)).squeeze(1)
+                loss = Fn.smooth_l1_loss(pred, yt)
                 opt.zero_grad(set_to_none=True)
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(net.parameters(), 10.0)

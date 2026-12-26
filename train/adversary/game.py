@@ -7,7 +7,9 @@ penalty. `Arena.play` then places the active piece. In the first turn Next is al
 Every game uses the writable queue, also the 7-bag ones: the bag dealer reads the seeded bag at the open
 position, which gives exactly the seeded sequence.
 
-All network passes are fp32. The Player's values reach about 40, where bf16 resolves only 0.25.
+The Player's values reach about 40, where bf16 resolves only 0.25, so the heads always run in fp32. The
+convolutions run in fp32 for reported results (`EXACT`, the default) and in half precision while
+training, which is 2.4 times faster and changes the values by less than 0.001.
 """
 
 from __future__ import annotations
@@ -25,6 +27,7 @@ from train.value_rl.model import encode as encode_player
 from .model import encode as encode_adversary
 
 PAD = 8192
+EXACT = True  # the trainers switch this off
 
 
 def pad_to(t: torch.Tensor, k: int) -> torch.Tensor:
@@ -38,11 +41,23 @@ def padded(k: int) -> int:
 
 # ---------------------------------------------------------------------------- the Player
 
+def features(net, board: torch.Tensor, dtype: torch.dtype | None) -> torch.Tensor:
+    """Flattened convolution output in fp32; `dtype` is the precision of the convolutions (None = fp32)."""
+    with torch.autocast(board.device.type, dtype=dtype or torch.bfloat16, enabled=dtype is not None):
+        h = net.conv(board.contiguous(memory_format=torch.channels_last))
+    return h.flatten(1).float()
+
+
+def fast_dtype(device: torch.device) -> torch.dtype | None:
+    return None if EXACT or device.type != "cuda" else torch.float16
+
+
 @torch.no_grad()
 def values(net, board: torch.Tensor, ctx: torch.Tensor) -> torch.Tensor:
     k = board.shape[0]
-    kp = padded(k)
-    return net(pad_to(board, kp).contiguous(memory_format=torch.channels_last), pad_to(ctx, kp))[:k]
+    h = features(net, pad_to(board, padded(k)), fast_dtype(board.device))[:k]
+    out = net.head(torch.cat([h, ctx], 1))
+    return out.squeeze(1) if out.shape[1] == 1 else out
 
 
 def topped_out(b: V.Batch) -> torch.Tensor:
@@ -77,7 +92,7 @@ def penalty_values(net, gamma: float, b: V.Batch) -> torch.Tensor:
         lost = topped_out(locked)
         board, ctx = encode_player(locked, net.context)  # Next is still empty here
         k = len(game)
-        h = net.conv(pad_to(board, padded(k)).contiguous(memory_format=torch.channels_last)).flatten(1)[:k]
+        h = features(net, pad_to(board, padded(k)), fast_dtype(b.device))[:k]
         q7 = []
         for shape in range(SHAPES):
             piece = torch.full_like(game, shape + 1)

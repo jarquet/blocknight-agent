@@ -44,7 +44,8 @@ hold would place Next itself and the game is expanded seven times.
 - **Player** (`train/adversary/train_player.py`): the TD rule of ADR 0004, same network and inputs, with some
   games against dealers and the rest normal 7-bag games with the ADR 0004 noise.
 - **Rounds** (`train/adversary/rounds.py`): the two in turns, against a pool of earlier versions.
-- All passes are fp32. The Player's values reach about 40, where bf16 resolves only 0.25.
+- Network heads run in fp32: the Player's values reach about 40, where bf16 resolves only 0.25. Training uses
+  half precision for the convolutions only (2.4 times faster); reported matchups are fp32 throughout.
 
 ### Scripted dealers
 

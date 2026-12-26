@@ -140,6 +140,9 @@ def pooled_values(nets, blocks):
 def train(cfg: dict, run_dir: Path) -> None:
     device = torch.device(cfg["device"])
     torch.backends.cudnn.benchmark = True
+    G.EXACT = False
+    half = torch.bfloat16 if device.type == "cuda" else None
+    forward = lambda m, board, ctx: m.head(torch.cat([G.features(m, board, half), ctx], 1))  # noqa: E731
     torch.manual_seed(cfg["seed"])
     gen = torch.Generator(device=device).manual_seed(cfg["seed"])
     n = cfg["envs"]
@@ -243,12 +246,11 @@ def train(cfg: dict, run_dir: Path) -> None:
             if replay.filled >= cfg["warmup_steps"]:
                 for _ in range(cfg["updates_per_step"]):
                     (xb, xc), a, ret, disc, ok, (nb, nc), na, forced = replay.sample(cfg["batch"], cfg["n_step"], cfg["gamma"], gen)
-                    cf = torch.channels_last
                     with torch.no_grad():
-                        greedy = net(nb.contiguous(memory_format=cf), nc).argmax(1)
+                        greedy = forward(net, nb, nc).argmax(1)
                         a2 = torch.where(forced, na, greedy)
-                        y = ret + disc * target(nb.contiguous(memory_format=cf), nc).gather(1, a2.unsqueeze(1)).squeeze(1)
-                    pred = net(xb.contiguous(memory_format=cf), xc).gather(1, a.unsqueeze(1)).squeeze(1)
+                        y = ret + disc * forward(target, nb, nc).gather(1, a2.unsqueeze(1)).squeeze(1)
+                    pred = forward(net, xb, xc).gather(1, a.unsqueeze(1)).squeeze(1)
                     loss = (Fn.smooth_l1_loss(pred, y, reduction="none", beta=0.1) * ok).sum() / ok.sum().clamp(min=1)
                     opt.zero_grad(set_to_none=True)
                     loss.backward()
