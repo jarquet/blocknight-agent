@@ -46,3 +46,7 @@ In progress. The answer goes here once the final evaluations are in.
   Player, still improving slowly when its 30 minutes ended. Round 2 (Player half) is running.
 - 00:37 `rounds_b` round 2: the Player's validation score is improving (mean 544 against `adversary_00b`, 369 against
   `adversary_01`), normal play steady at 793 lines. Script for the held-out matrix written, not run yet.
+- 00:53 Phase D: both 1-pick settings finished (validation means 150 at 3.0 sd, 162 at 2.5 sd); the 5-pick pair is
+  training. `rounds_b` round 2: the Player gets better against the Adversaries, but its normal play at 10% misplays
+  slips again (793, 752, 732 lines), so `rounds_b` also moves to the mix with more normal play from its next half
+  round. Its last half round may now end at 06:00.
