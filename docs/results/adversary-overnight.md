@@ -78,3 +78,4 @@ Each row is its own Adversary, fine-tuned for 6,000 steps from the 3.0 sd / 3 pi
   against the one before it (445 to 552). The Player may be close to what this network can do against these picks;
   even plain S/Z alternation tops it out after a mean of about 380 pieces.
 - 02:08 Both Sparks healthy. ADR 0013 updated with what training taught us.
+- 02:18 Full test suite rerun on the PC: 77 passed (including the new adversary tests).
