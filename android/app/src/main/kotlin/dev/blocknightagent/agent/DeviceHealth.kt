@@ -45,6 +45,22 @@ class DeviceHealth(private val context: Context, private val log: AppLog) {
         return "thermal $status, headroom $headroom, battery $battery, cpu $cpuTemp, MHz now/max $mhz"
     }
 
+    /**
+     * Whether the phone is holding the CPU back: a thermal status of light or worse, or the big or prime
+     * cluster capped under 90% of its top speed. On 2026-12-25 the caps came down 10 minutes before the
+     * status changed, and both came before the run's top-out.
+     */
+    fun throttled(): Boolean {
+        val status = runCatching { power.currentThermalStatus }.getOrDefault(PowerManager.THERMAL_STATUS_NONE)
+        if (status >= PowerManager.THERMAL_STATUS_LIGHT) return true
+        return clusters.drop(1).any { c ->
+            val dir = "/sys/devices/system/cpu/cpu$c/cpufreq"
+            val cap = khz("$dir/scaling_max_freq")?.toLong()
+            val top = khz("$dir/cpuinfo_max_freq")?.toLong()
+            cap != null && top != null && cap < top * 0.9
+        }
+    }
+
     private fun khz(path: String) = runCatching { File(path).readText().trim().toLong() / 1000 }.getOrNull()?.toString() ?: "?"
 
     private fun statusName(s: Int) = when (s) {

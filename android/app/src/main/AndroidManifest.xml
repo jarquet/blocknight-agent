@@ -55,5 +55,11 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Keeps the on-device game-playing agent running while the game is in front." />
         </service>
+        <!-- Bound by the game while the agent plays, so the agent is scheduled with the app on screen. -->
+        <service android:name=".GameLinkService" android:exported="true">
+            <intent-filter>
+                <action android:name="pt.tiago.blocknight.api.AGENT_LINK" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

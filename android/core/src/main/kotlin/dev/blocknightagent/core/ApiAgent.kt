@@ -198,7 +198,15 @@ class ApiAgent(private val api: GameApi, @Volatile var policy: Policy, private v
     @Volatile private var quickPlanning = false
     private var sinceProbe = 0
 
+    /**
+     * Set while the phone throttles its CPU. A full plan-ahead search then outlasts the gap between pieces
+     * and its threads keep the game's next message waiting for a core (50-70 ms instead of 2 ms on
+     * 2026-12-25), so at high levels planning stays on the quick search, with no probes, until it clears.
+     */
+    @Volatile var throttled = false
+
     private fun planKind(level: Int): String {
+        if (level >= QUICK_FROM_LEVEL && throttled) return "quick ahead"
         if (level < QUICK_FROM_LEVEL || !quickPlanning) return "ahead"
         if (++sinceProbe >= PLAN_PROBE_EVERY) { sinceProbe = 0; return "ahead" }
         return "quick ahead"

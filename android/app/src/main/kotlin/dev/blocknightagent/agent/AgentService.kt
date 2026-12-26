@@ -121,7 +121,7 @@ class AgentService : AccessibilityService(), Device {
         var model: OnnxValueModel
         val firstPolicy = try {
             val (spec, bytes) = store.load(modelName)
-            model = OnnxValueModel(bytes, threads = if (spec.marqueeBoard != null) 1 else 4, context = spec.context, planes = spec.planes, rows = spec.rows, width = spec.width)
+            model = OnnxValueModel(bytes, threads = if (spec.marqueeBoard != null) 1 else MODEL_THREADS, context = spec.context, planes = spec.planes, rows = spec.rows, width = spec.width)
             log.info("model ${ModelStore.describe(spec)}")
             Policy(model, spec)
         } catch (e: Exception) {
@@ -160,11 +160,20 @@ class AgentService : AccessibilityService(), Device {
         // Housekeeping on its own thread, off the move path: on a hot phone the foreground check alone took
         // 110+ ms, and a piece arriving meanwhile fell all that time (ADR 0009). The foreground check can
         // blink to null during animations, so it runs once a second and a null keeps the last answer.
+        var throttledUntil = 0L
         val housekeeping = Thread({
             try {
                 while (true) {
                     val f0 = now()
                     foregroundPackage()?.let { apiInFront.set(it == ApiClient.API_PACKAGE) }
+                    // Throttling, with a minute's hold after it clears: the caps flap as the phone cools.
+                    if (health.throttled()) {
+                        throttledUntil = now() + 60_000
+                        if (!apiAgent.throttled) { apiAgent.throttled = true; log.info("throttled: planning ahead with the quick search") }
+                    } else if (apiAgent.throttled && now() > throttledUntil) {
+                        apiAgent.throttled = false
+                        log.info("no longer throttled: planning ahead with the full search again")
+                    }
                     if (now() - f0 > 50) log.info("foreground check took ${now() - f0} ms")
                     if (now() - lastStats > 30_000) {
                         log.saveStats(agent.stats, agent.phase.name)
@@ -240,7 +249,7 @@ class AgentService : AccessibilityService(), Device {
                         val wanted = store.activeName()
                         if (wanted != modelName) try {
                             val (spec, bytes) = store.load(wanted)
-                            val next = OnnxValueModel(bytes, threads = if (spec.marqueeBoard != null) 1 else 4, context = spec.context, planes = spec.planes, rows = spec.rows, width = spec.width)
+                            val next = OnnxValueModel(bytes, threads = if (spec.marqueeBoard != null) 1 else MODEL_THREADS, context = spec.context, planes = spec.planes, rows = spec.rows, width = spec.width)
                             val policy = Policy(next, spec)
                             agent.policy = policy
                             apiAgent.policy = policy
@@ -401,6 +410,11 @@ class AgentService : AccessibilityService(), Device {
         const val ACTION_STOP_HOME = "dev.blocknightagent.agent.STOP_HOME"
         private const val NOTIFICATION_ID = 1
         private const val MAX_STEP_ERRORS = 5
+        /**
+         * Threads for a points or Zen model. Four kept every core the agent gets busy during a plan-ahead
+         * search, and on a throttled phone the game's messages waited for one; two leave room for them.
+         */
+        private const val MODEL_THREADS = 2
         @Volatile var instance: AgentService? = null
     }
 }
