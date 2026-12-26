@@ -44,3 +44,5 @@ In progress. The answer goes here once the final evaluations are in.
   8 penalties per 100 pieces) and gains from it. The two settings with 5 picks are next.
 - 00:29 `rounds_b` round 1 finished: the Adversary went from a mean of 362 to 317 pieces over v1, p1 and the new
   Player, still improving slowly when its 30 minutes ended. Round 2 (Player half) is running.
+- 00:37 `rounds_b` round 2: the Player's validation score is improving (mean 544 against `adversary_00b`, 369 against
+  `adversary_01`), normal play steady at 793 lines. Script for the held-out matrix written, not run yet.
