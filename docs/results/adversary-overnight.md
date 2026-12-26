@@ -378,14 +378,14 @@ current half round.
   Player. `rounds_c` (Spark A: Players v1, p1, a3; Adversaries `d_t2.5_p3`, a4) and `rounds_d` (Spark B, careful rounds:
   Players v1, a3, a1; Adversaries `d_t2.5_p3`, b5) start with `player_rounds25.json` and `adversary_rounds25.json`, 30 minutes per
   Player half and 45 per Adversary half, last half ending by 15:30.
-- 10:30 Jonathan asked for a Player trained directly on winning (reaching the piece cap), which also knows the game it is in. `win.py`
+- 10:12 Jonathan asked for a Player trained directly on winning (reaching the piece cap), which also knows the game it is in. `win.py`
   and `train_player_win.py`: same network with ten more inputs (recent piece counts, penalty pieces left, pieces left to
   the cap), output = chance of winning. A 4-minute smoke run on Spark A learns. The real run starts when the 2.5 and 3 rounds are done.
-- 10:35 Jonathan wants one threshold: how unlikely the recent picks are from a random dealer. `sim/vectorized/chance.py` (one p-value from
+- 10:22 Jonathan wants one threshold: how unlikely the recent picks are from a random dealer. `sim/vectorized/chance.py` (one p-value from
   seven features, calibrated on 20 million simulated sequences), `scripts/chance_study.py`, `tests/test_chance.py`. b5 at 3.0 and 3 on
   validation seeds against v1: 57 of 69 neighbours equal (52 when it avoids penalties; random 10), p at the floor of the simulation (about 1e-7).
   The count rule cannot see order. At 1% a window of 70 still allows 44% S plus Z, 280 about 36% (binomial), so the first training uses 1%, 280 picks, carried
   across matches. The winning Player trains under 2.5 and 3 first (its opponents are ready), while the Adversary learns the new rule.
-- 10:55 The chance rule is wired into the arena, the trainers and `match.py` (`--p-limit 0.01 --window 280 --carry`). The Adversary gets 28 more
+- 10:47 The chance rule is wired into the arena, the trainers and `match.py` (`--p-limit 0.01 --window 280 --carry`). The Adversary gets 28 more
   inputs under it (how close each feature is, which picks would be penalized, the last pick, waits). Its code runs from `~/blocknight-chance` on the Sparks,
   so the 2.5 and 3 rounds keep theirs. b5 without retraining: 16 penalties per 100 pieces, the Player picks 48%.
