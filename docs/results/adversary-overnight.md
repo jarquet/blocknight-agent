@@ -408,3 +408,6 @@ current half round.
 - 13:53 Held-out result at 2.5 and 3 (`adversary/held25/`): share of matches won at caps 200, 300 and 400, mean over three Adversaries: w2 91, 61, 38; a3 49, 13, 5;
   v1 59, 13, 4. The 50/50 cap is about 350 for w2 and 200 for a3. The Adversaries had not met w2. The chance-rule Adversary won no validation game by 200 pieces
   after 2000 steps and few in training, so there is little to learn from. Restarted as `adversary_chance2`: limit 0.01%, then 0.1%, then 1%, caps 150 to 900, a3 in half of the games.
+- 14:03 `win_blind1` (Spark B): the winning goal without the match state, on the same schedule as w1 then w2. After 2000 steps 75% of validation matches, the same as with it.
+  `adversary_chance2` at the 0.01% limit: wins 36% of its training matches after 2500 steps, so it has something to learn from now.
+  Cap 600, held out: w2 survives 7 to 11 of 100, a3 0 to 1, v1 0.
