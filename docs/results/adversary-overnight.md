@@ -2,6 +2,20 @@
 
 In progress. The answer goes here once the final evaluations are in.
 
+## Phase D: threshold_sd and penalty_picks
+
+Each row is its own Adversary, fine-tuned for 6,000 steps from the 3.0 sd / 3 picks network (`c6`), against v1 on
+100 validation games, cap 1,000. "Never on purpose" is the same network with avoidable penalties forbidden.
+
+| threshold_sd | penalty_picks | median pieces (mean) | capped | penalties per 100 | Player's picks | never on purpose: median (mean) |
+|---|---|---|---|---|---|---|
+| 2.5 | 1 | 158 (155) | 0 | 7.3 | 7.2% | 287 (334) |
+| 2.5 | 3 | 225 (235) | 0 | 4.5 | 13.3% | 336.5 (400) |
+| 2.5 | 5 | 261 (291) | 0 | 3.2 | 16.0% | 335.5 (444) |
+| 3.0 | 1 | 153 (156) | 0 | 4.2 | 4.1% | 151.5 (179) |
+| 3.0 | 3 | 192 (205) | 0 | 2.8 | 8.1% | 165 (191) |
+| 3.0 | 5 | 213.5 (228) | 0 | 2.5 | 12.3% | 217 (229) |
+
 ## Working log (Pacific time)
 
 - 20:58 Phase A code done. 21:05 both 10,000-game agreement runs pass, normal and Adversary mode
@@ -53,3 +67,5 @@ In progress. The answer goes here once the final evaluations are in.
 - 01:01 `rounds_b` restarted with the new mix; its Adversary half of round 2 is running. The round 2 Player reached a
   mean of 590 against `adversary_00b` and 461 against `adversary_01`, with 738 lines in normal play at 10% misplays.
 - 01:08 Phase D, 5 picks at step 4,500: 230 (3.0 sd) and 300 (2.5 sd). More picks for the Player help it, as expected.
+- 01:16 Phase D finished (100 validation games each against v1, table above). `rounds_a` (Phase E on Spark A)
+  started by itself. At 01:27 its Player keeps 817 lines in normal play at 10% misplays with the new mix.
