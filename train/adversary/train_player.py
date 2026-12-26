@@ -224,7 +224,7 @@ def train(cfg: dict, run_dir: Path) -> None:
             entry = {"step": step}
             total = 0.0
             for name, dealer in val_dealers:
-                r = M.summarize(M.play(net, dealer, val_seeds, cfg["val_cap"], rule, device), cfg["val_cap"])
+                r = M.summarize(M.series(net, dealer, val_seeds, cfg["val_cap"], rule, device), cfg["val_cap"])
                 entry[f"val_{name}"] = {"mean": r["mean_pieces"], "median": r["median_pieces"], "capped": r["capped"]}
                 total += r["mean_pieces"] / len(val_dealers)
             lines, lost5 = normal_play(net, cfg["gamma"], val_seeds, cfg["normal_cap"], device)

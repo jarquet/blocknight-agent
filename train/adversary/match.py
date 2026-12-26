@@ -40,10 +40,12 @@ def seeds_for(kind: str, n: int) -> list[int]:
 
 @torch.no_grad()
 def play(net, dealer, seeds: list[int], cap: int, penalty: PenaltyConfig, device="cuda",
-         random_penalty_picks: bool = False, noise_seed: int = 0) -> dict[str, list]:
-    """One game per seed. Returns per-game lists."""
+         random_penalty_picks: bool = False, noise_seed: int = 0, pen=None) -> dict[str, list]:
+    """One game per seed. Returns per-game lists. `pen` is the dealers' history from earlier games, see `series`."""
     n = len(seeds)
     arena = G.Arena(V.reset(zen_rules(seeds), device), penalty, [(n, dealer)], device)
+    arena.pen = arena.pen if pen is None else pen
+    left_over = []
     gen = torch.Generator(device=device).manual_seed(noise_seed)
     i64 = dict(dtype=torch.int64, device=device)
     names = ("pieces", "lines", "capped", "penalties", "avoidable", "adversary_picks", "player_picks",
@@ -92,6 +94,8 @@ def play(net, dealer, seeds: list[int], cap: int, penalty: PenaltyConfig, device
         if bool(ended.any()):
             st["pieces"][row[ended]] = b.pieces[ended]
             st["lines"][row[ended]] = b.lines[ended]
+            if penalty.carry:
+                left_over.append((row[ended], arena.pen.take(ended)))
             keep = (~ended).nonzero().flatten()
             if len(keep) == 0:
                 break
@@ -99,7 +103,20 @@ def play(net, dealer, seeds: list[int], cap: int, penalty: PenaltyConfig, device
             row = row[keep]
     out = {k: st[k].tolist() for k in names if k not in ("run", "wait_i", "last")}
     out["mix_adversary"], out["mix_penalty"] = mix_a.tolist(), mix_p.tolist()
+    if left_over:
+        order = torch.cat([r for r, _ in left_over]).argsort()
+        out["pen"] = arena.pen.join([p for _, p in left_over]).take(order)
     return out
+
+
+def series(net, dealer, seeds: list[int], cap: int, penalty: PenaltyConfig, device="cuda", warm: int = 2, **kw) -> dict[str, list]:
+    """`play`, but where the history is carried into the next match, each seed's game comes after `warm` others.
+
+    The earlier games are not counted. Their seeds are the counted game's plus a large offset, never used elsewhere."""
+    pen = None
+    for i in range(warm if penalty.carry else 0):
+        pen = play(net, dealer, [s + (i + 1) * 10**12 for s in seeds], cap, penalty, device, pen=pen, **kw)["pen"]
+    return play(net, dealer, seeds, cap, penalty, device, pen=pen, **kw)
 
 
 def summarize(r: dict[str, list], cap: int) -> dict:
@@ -139,10 +156,12 @@ def penalty_args(ap: argparse.ArgumentParser) -> None:
     ap.add_argument("--picks", type=int, default=3)
     ap.add_argument("--window", type=int, default=70, help="0 = the whole game")
     ap.add_argument("--trigger", default="worsening")
+    ap.add_argument("--p-limit", type=float, help="use the chance rule with this p-value")
+    ap.add_argument("--carry", action="store_true", help="chance rule: carry the history between matches")
 
 
 def penalty_from(args) -> PenaltyConfig:
-    return PenaltyConfig(args.threshold, args.picks, args.window or None, args.trigger)
+    return PenaltyConfig(args.threshold, args.picks, args.window or None, args.trigger, p_limit=args.p_limit, carry=args.carry)
 
 
 def main() -> None:
@@ -167,7 +186,7 @@ def main() -> None:
         for spec in args.dealer:
             dname, dealer = make_dealer(spec, net, args.device)
             t0 = time.perf_counter()
-            r = play(net, dealer, seeds, args.cap, cfg, args.device, args.random_penalty_picks)
+            r = series(net, dealer, seeds, args.cap, cfg, args.device, random_penalty_picks=args.random_penalty_picks)
             row = {"player": pname, "dealer": dname, **summarize(r, args.cap)}
             print(json.dumps(row | {"seconds": round(time.perf_counter() - t0, 1)}), flush=True)
             results.append(row | {"per_game": {k: r[k] for k in ("pieces", "lines", "capped", "penalties", "avoidable")}})

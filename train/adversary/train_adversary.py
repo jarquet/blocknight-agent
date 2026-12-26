@@ -40,7 +40,7 @@ from sim.vectorized.penalty import OFF, SHAPES, PenaltyConfig
 from train.value_rl.model import ROWS
 
 from . import game as G, match as M
-from .model import CONTEXT, AdversaryNet, encode, load_adversary, load_player
+from .model import CHANCE_CONTEXT, CONTEXT, AdversaryNet, encode, load_adversary, load_player
 
 DEFAULTS = dict(
     name="adversary", players=["train/value_rl/checkpoints/v1.pt"], envs=1024, gamma=0.985, n_step=3,
@@ -59,10 +59,10 @@ def penalty_of(stage: dict) -> PenaltyConfig:
 class Replay:
     """The last T steps of all N games, in time order."""
 
-    def __init__(self, t: int, n: int, device):
+    def __init__(self, t: int, n: int, device, context: int = CONTEXT):
         self.t, self.n, self.pos, self.filled = t, n, 0, 0
         z = lambda *s, dtype=torch.float32: torch.zeros(t, n, *s, dtype=dtype, device=device)  # noqa: E731
-        self.board, self.ctx = z(ROWS, V.W, dtype=torch.bool), z(CONTEXT)
+        self.board, self.ctx = z(ROWS, V.W, dtype=torch.bool), z(context)
         self.action = z(dtype=torch.int64)
         self.reward = z()
         self.done, self.cut, self.forced, self.valid = (z(dtype=torch.bool) for _ in range(4))
@@ -164,9 +164,11 @@ def train(cfg: dict, run_dir: Path) -> None:
     player_of = torch.cat([torch.full((hi - lo,), i, device=device) for i, (lo, hi) in enumerate(blocks)])
     value_fn = pooled_values(players, blocks)
 
-    net = AdversaryNet(cfg["channels"], cfg["hidden"]).to(device).to(memory_format=torch.channels_last)
+    chance = any((s["penalty"] or {}).get("p_limit") for s in cfg["stages"])
+    context = CHANCE_CONTEXT if chance else CONTEXT
+    net = AdversaryNet(cfg["channels"], cfg["hidden"], context).to(device).to(memory_format=torch.channels_last)
     if cfg["init"]:
-        net.load_state_dict(load_adversary(cfg["init"], device).state_dict())
+        net.load_state_dict(load_adversary(cfg["init"], device, context).state_dict())
     elif cfg["conv_from"]:
         net.conv.load_state_dict(load_player(cfg["conv_from"], device).conv.state_dict())
     target = copy.deepcopy(net).eval()
@@ -202,7 +204,7 @@ def train(cfg: dict, run_dir: Path) -> None:
     # Exploration: each game keeps its own epsilon, from eps_max down to nearly 0. Some games deal S and Z.
     frac = torch.rand(n, generator=gen, device=device)
     eps = cfg["eps_max"] ** (1 + cfg["eps_power"] * frac)
-    replay = Replay(cfg["replay_steps"], n, device)
+    replay = Replay(cfg["replay_steps"], n, device, context)
     t0, minutes0 = time.perf_counter(), state["minutes"]
     out_of_time = False
 
@@ -237,7 +239,7 @@ def train(cfg: dict, run_dir: Path) -> None:
             return out
 
         while state["stage_step"] < stage["steps"]:
-            obs = encode(arena.b, arena.pen)
+            obs = encode(arena.b, arena.pen, context)
             d = arena.deal(players_pick, explore)
             b = arena.b
             with torch.no_grad():
@@ -296,9 +298,9 @@ def train(cfg: dict, run_dir: Path) -> None:
             out_of_time = cfg["max_minutes"] is not None and state["minutes"] >= cfg["max_minutes"]
             if step % cfg["val_every"] == 0 or last or out_of_time:
                 net.eval()
-                rows = [M.summarize(M.play(p, G.Net(net), val_seeds, cfg["val_cap"], rule, device), cfg["val_cap"])
+                rows = [M.summarize(M.series(p, G.Net(net), val_seeds, cfg["val_cap"], rule, device), cfg["val_cap"])
                         for p in players[-cfg["val_players"]:]]
-                avoid = [M.summarize(M.play(p, G.Net(net, avoid=True), val_seeds, cfg["val_cap"], rule, device), cfg["val_cap"])
+                avoid = [M.summarize(M.series(p, G.Net(net, avoid=True), val_seeds, cfg["val_cap"], rule, device), cfg["val_cap"])
                          for p in players[-(cfg["val_players"] if cfg["val_avoid"] else 1):]]
                 net.train()
                 w = weights[-cfg["val_players"]:]

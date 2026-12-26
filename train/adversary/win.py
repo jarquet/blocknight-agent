@@ -28,7 +28,7 @@ def wins(net) -> bool:
 
 
 def context(ctx16: torch.Tensor, pen: PenaltyRules, game: torch.Tensor, left: torch.Tensor) -> torch.Tensor:
-    match = torch.cat([pen.z() / 3, pen.n.unsqueeze(1) / 70, pen.left.unsqueeze(1) / 5], 1).float()
+    match = torch.cat([pen.z() / 3, pen.n.unsqueeze(1) / pen.size, pen.left.unsqueeze(1) / 5], 1).float()
     return torch.cat([ctx16, match[game], (left.clamp(min=0) / 300).float().unsqueeze(1)], 1)
 
 

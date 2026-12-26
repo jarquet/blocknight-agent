@@ -21,11 +21,17 @@ tabulated for each number of picks n = 1..WINDOW by `build` (scripts/chance_tabl
 
 from __future__ import annotations
 
+from functools import lru_cache
+from pathlib import Path
+
 import torch
 
-from .penalty import SHAPES
+from .penalty import SHAPES, PenaltyConfig, PenaltyRules, z_of
 
 WINDOW = 70  # default
+CEILING = 20_000  # `spread` is cut off here; a random dealer never gets near it
+SAMPLES = 10_000_000
+CACHE = Path("runs/chance")
 FEATURES = ("spread", "most", "fewest", "sz", "repeats", "run", "wait")
 
 
@@ -83,6 +89,12 @@ class Recent:
             setattr(out, k, torch.where(mask.view(-1, *[1] * (v.dim() - 1)), o, v))
         return out
 
+    def take(self, index) -> "Recent":
+        out = object.__new__(Recent)
+        for k, v in vars(self).items():
+            setattr(out, k, v if k == "window" else v[index])
+        return out
+
 
 class Tables:
     """log10 of the chances, for every n: `tail[n, k, v]` = P(feature k >= v), and the p-value of a smallest one."""
@@ -95,7 +107,7 @@ class Tables:
 
     def each(self, r: Recent) -> torch.Tensor:
         """(N, 7): log10 p of each feature (0 before the first pick)."""
-        f = r.features()
+        f = r.features().clamp(max=self.tail.shape[2] - 1)
         k = torch.arange(len(FEATURES), device=f.device)
         return self.tail[r.n.unsqueeze(1), k, f]
 
@@ -113,7 +125,7 @@ def build(samples: int, device, seed: int = 0, batch: int = 500_000, window: int
     """Simulate random dealers: once for the tails, and again, with other picks, for the smallest of the seven.
 
     A value never seen gets the chance 1 / samples, so the smallest p-value reported is about that."""
-    size = window * window + 1  # the largest value of any feature, plus one
+    size = min(window * window, CEILING) + 1
     gen = torch.Generator(device=device).manual_seed(seed)
     rounds = -(-samples // batch)
     samples = rounds * batch
@@ -128,11 +140,11 @@ def build(samples: int, device, seed: int = 0, batch: int = 500_000, window: int
             for n in range(1, window + 1):
                 r = r.after(torch.randint(0, SHAPES, (batch,), generator=gen, device=device))
                 if phase == 0:
-                    f = r.features()
+                    f = r.features().clamp(max=size - 1)
                     for k in range(len(FEATURES)):
                         count[n, k].index_add_(0, f[:, k], ones)
                 else:
-                    low_count[n].index_add_(0, bin_of(tail[n].gather(1, r.features().T).amin(0), grid), ones)
+                    low_count[n].index_add_(0, bin_of(tail[n].gather(1, r.features().clamp(max=size - 1).T).amin(0), grid), ones)
         if phase == 0:
             count[0, :, 0] = samples
             tail = torch.log10(count.flip(2).cumsum(2).flip(2).clamp(min=1).double() / samples)
@@ -140,11 +152,30 @@ def build(samples: int, device, seed: int = 0, batch: int = 500_000, window: int
     return Tables(tail, grid, torch.log10(low_count.cumsum(1).clamp(min=1).double() / samples))
 
 
+@lru_cache(maxsize=4)
+def cached(window: int, device: str) -> Tables:
+    """The tables for a window, simulated once (about 10 minutes for 280 picks) and kept in runs/chance."""
+    path = CACHE / f"tables_{window}.pt"
+    if not path.exists():
+        t = build(SAMPLES, device, window=window)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        torch.save((t.tail.float().cpu(), t.grid.cpu(), t.combined.cpu()), path)
+    tail, grid, combined = torch.load(path, map_location=device)
+    return Tables(tail.double(), grid, combined)
+
+
+def make_rules(n: int, cfg: PenaltyConfig, device):
+    if cfg.p_limit is None:
+        return PenaltyRules(n, cfg, device)
+    return ChanceRules(n, cached(cfg.window, str(device)), cfg.p_limit, cfg.penalty_picks, device, cfg.carry)
+
+
 class ChanceRules:
     """The penalty rule with one threshold: a pick is penalized if it leaves the p-value below `p_limit` and
     made worse one of the features that put it there."""
 
-    def __init__(self, n: int, tables: Tables, p_limit: float, penalty_picks: int, device="cpu"):
+    def __init__(self, n: int, tables: Tables, p_limit: float, penalty_picks: int, device="cpu", carry: bool = False):
+        self.carry, self.size = carry, len(tables.tail) - 1
         self.t, self.log_limit, self.penalty_picks = tables, torch.log10(torch.tensor(p_limit)).item(), penalty_picks
         self.recent = Recent(n, device, len(tables.tail) - 1)
         self.left = torch.zeros(n, dtype=torch.int64, device=device)
@@ -161,10 +192,49 @@ class ChanceRules:
         each = [self.breaks(self.recent, self.recent.after(torch.full((n,), s, device=self.left.device))) for s in range(SHAPES)]
         return torch.stack(each, 1) & (self.left == 0).unsqueeze(1)
 
-    def record(self, shape: torch.Tensor) -> torch.Tensor:
-        counted = self.left == 0
+    def record(self, shape: torch.Tensor, mask: torch.Tensor | None = None) -> torch.Tensor:
+        mask = torch.ones_like(self.left, dtype=torch.bool) if mask is None else mask
+        counted = mask & (self.left == 0)
         after = self.recent.after(shape)
         started = counted & self.breaks(self.recent, after)
         self.recent = self.recent.select(counted, after)
-        self.left = torch.where(started, self.penalty_picks, (self.left - 1).clamp(min=0))
+        self.left = torch.where(started, self.penalty_picks, (self.left - mask.to(torch.int64)).clamp(min=0))
         return started
+
+    # The same interface as PenaltyRules, for the arena and the networks' inputs.
+    @property
+    def n(self) -> torch.Tensor:
+        return self.recent.n
+
+    @property
+    def total(self) -> torch.Tensor:
+        return self.recent.total
+
+    def z(self) -> torch.Tensor:
+        return z_of(self.recent.counts)
+
+    def extra(self) -> torch.Tensor:
+        """(N, 28): how close each feature is, which picks would be penalized, the last pick, and the waits."""
+        r = self.recent
+        last = torch.nn.functional.one_hot(r.last.clamp(min=0), SHAPES) * (r.last >= 0).unsqueeze(1)
+        return torch.cat([self.t.each(r) / 4, self.would_trigger(), last, r.since.clamp(max=70) / 35], 1).float()
+
+    def reset(self, mask: torch.Tensor) -> None:
+        if not self.carry:
+            self.recent = self.recent.select(mask, Recent(len(mask), mask.device, self.recent.window))
+            self.left = torch.where(mask, 0, self.left)
+
+    def _with(self, recent: Recent, left: torch.Tensor) -> "ChanceRules":
+        out = object.__new__(ChanceRules)
+        out.__dict__.update(self.__dict__)
+        out.recent, out.left = recent, left
+        return out
+
+    def take(self, index) -> "ChanceRules":
+        return self._with(self.recent.take(index), self.left[index])
+
+    def join(self, others: list["ChanceRules"]) -> "ChanceRules":
+        recent = object.__new__(Recent)
+        for k, v in vars(self.recent).items():
+            setattr(recent, k, v if k == "window" else torch.cat([getattr(o.recent, k) for o in others]))
+        return self._with(recent, torch.cat([o.left for o in others]))

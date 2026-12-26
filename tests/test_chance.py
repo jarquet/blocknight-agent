@@ -21,7 +21,7 @@ def plain_features(picks: list[int], window: int) -> list[int]:
     return [sum(x * x for x in c), max(c), len(w) - min(c), c[3] + c[4], sum(a == b for a, b in zip(w, w[1:])), run, wait]
 
 
-@pytest.mark.parametrize("window", [70, 20])
+@pytest.mark.parametrize("window", [70, 20, 100])
 def test_features_match_plain_python(window):
     r = random.Random(window)
     n, length = 60, 170
@@ -71,3 +71,21 @@ def test_rule_trips_on_a_run_and_on_a_long_wait(tables):
     rule = C.ChanceRules(1, tables, 0.01, 3, DEVICE)
     at = next(i for i in range(200) if bool(rule.record(torch.tensor([1 + i % 6], device=DEVICE))[0]))
     assert 25 < at < 60  # no I at all, otherwise perfectly even
+
+
+def test_carry_reset_take_and_join(tables):
+    r = random.Random(3)
+    a, b = (C.ChanceRules(4, tables, 0.01, 3, DEVICE, carry=c) for c in (False, True))
+    for _ in range(90):
+        s = torch.tensor([r.choice((3, 4, 4, 1)) for _ in range(4)], device=DEVICE)
+        would = a.would_trigger().gather(1, s.unsqueeze(1)).squeeze(1)
+        assert torch.equal(a.record(s), would) and torch.equal(b.record(s), would)
+    off = torch.tensor([True, False, False, True], device=DEVICE)
+    kept, n = b.recent.features().tolist(), a.n.tolist()
+    a.reset(off), b.reset(off)
+    assert a.n.tolist() == [0, n[1], n[2], 0] and a.left[0] == 0 and b.recent.features().tolist() == kept
+    order = torch.tensor([2, 0], device=DEVICE)
+    j = b.join([b.take(order), b.take(torch.tensor([3, 1], device=DEVICE))])
+    assert j.recent.features().tolist() == [kept[i] for i in (2, 0, 3, 1)]
+    left = b.left.clone()
+    assert not bool(b.record(s, torch.zeros(4, dtype=torch.bool, device=DEVICE)).any()) and torch.equal(b.left, left)

@@ -22,6 +22,8 @@ class PenaltyConfig:
     window: int | None = 70
     trigger: str = "worsening"
     min_picks: int = 14
+    p_limit: float | None = None  # if set, the rule of chance.py replaces the count rule: only window and picks still apply
+    carry: bool = False           # chance rule only: the history, and a running penalty, go on into the next match
 
     def __post_init__(self) -> None:
         assert self.trigger in ("worsening", "any")
@@ -47,6 +49,7 @@ class PenaltyRules:
 
     def __init__(self, n: int, cfg: PenaltyConfig, device: torch.device | str = "cpu"):
         self.cfg = cfg
+        self.size = 70  # scale of `n` as a network input
         w = cfg.window or 1
         self.hist = torch.zeros(n, w, dtype=torch.int64, device=device)
         self.total = torch.zeros(n, dtype=torch.int64, device=device)   # picks ever counted
@@ -105,6 +108,6 @@ class PenaltyRules:
 
     def take(self, index: torch.Tensor) -> "PenaltyRules":
         out = object.__new__(PenaltyRules)
-        out.cfg = self.cfg
+        out.cfg, out.size = self.cfg, self.size
         out.hist, out.total, out.counts, out.left = (t[index] for t in (self.hist, self.total, self.counts, self.left))
         return out

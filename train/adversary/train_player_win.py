@@ -208,7 +208,7 @@ def train(cfg: dict, run_dir: Path) -> None:
             net.eval()
             entry, total = {"step": step}, 0.0
             for name, dealer in val_dealers:
-                r = M.summarize(M.play(net, dealer, val_seeds, cfg["val_cap"], rule, device), cfg["val_cap"])
+                r = M.summarize(M.series(net, dealer, val_seeds, cfg["val_cap"], rule, device), cfg["val_cap"])
                 entry[f"val_{name}"] = {"won": r["capped"] / r["games"], "median": r["median_pieces"], "distinct": r["distinct_games"]}
                 total += r["capped"] / r["games"] / len(val_dealers)
             net.train()

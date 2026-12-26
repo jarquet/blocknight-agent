@@ -20,6 +20,7 @@ from typing import Callable
 import torch
 
 from sim.vectorized import env as V, rng
+from sim.vectorized.chance import make_rules
 from sim.vectorized.penalty import SHAPES, PenaltyConfig, PenaltyRules
 from sim.vectorized.tables import on
 from train.value_rl.model import encode as encode_player
@@ -178,7 +179,7 @@ class Net:
 
     @torch.no_grad()
     def q(self, t: Turn) -> torch.Tensor:
-        return values(self.net, *encode_adversary(t.b, t.pen))
+        return values(self.net, *encode_adversary(t.b, t.pen, self.net.context))
 
     def __call__(self, t: Turn) -> torch.Tensor:
         q = self.q(t)
@@ -224,7 +225,7 @@ class Arena:
 
     def __init__(self, b: V.Batch, penalty: PenaltyConfig, dealers: list, device):
         self.b = V.start_dealt(b)
-        self.pen = PenaltyRules(b.n, penalty, device)
+        self.pen = make_rules(b.n, penalty, device)
         self.dealers = dealers
         assert sum(n for n, _ in dealers) == b.n
         self.ruled = torch.cat([torch.full((n,), d.ruled, device=device) for n, d in dealers])

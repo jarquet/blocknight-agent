@@ -1,0 +1,29 @@
+{
+ "name": "adversary_chance",
+ "gamma": 0.99,
+ "n_step": 5,
+ "lr": 5e-05,
+ "eps_max": 0.2,
+ "sz_games": 0.03,
+ "avoid_games": 0.3,
+ "warmup_steps": 600,
+ "val_every": 3000,
+ "val_games": 48,
+ "stages": [
+  {
+   "steps": 1000000,
+   "penalty": {
+    "window": 280,
+    "penalty_picks": 3,
+    "p_limit": 0.01,
+    "carry": true
+   }
+  }
+ ],
+ "init": "train/adversary/checkpoints/adversary_b5.pt",
+ "players": [
+  "runs/final/players/a3.pt",
+  "runs/final/players/a1.pt",
+  "runs/final/players/v1.pt"
+ ]
+}
