@@ -378,3 +378,6 @@ current half round.
   Player. `rounds_c` (Spark A: Players v1, p1, a3; Adversaries `d_t2.5_p3`, a4) and `rounds_d` (Spark B, careful rounds:
   Players v1, a3, a1; Adversaries `d_t2.5_p3`, b5) start with `player_rounds25.json` and `adversary_rounds25.json`, 30 minutes per
   Player half and 45 per Adversary half, last half ending by 15:30.
+- 10:30 Jonathan asked for a Player trained directly on winning (reaching the piece cap), which also knows the game it is in. `win.py`
+  and `train_player_win.py`: same network with ten more inputs (recent piece counts, penalty pieces left, pieces left to
+  the cap), output = chance of winning. A 4-minute smoke run on Spark A learns. The real run starts when the 2.5 and 3 rounds are done.
