@@ -1,14 +1,14 @@
 {
  "name": "adversary_chance",
- "gamma": 0.99,
+ "gamma": 0.995,
  "n_step": 5,
  "lr": 5e-05,
  "eps_max": 0.2,
  "sz_games": 0.03,
  "avoid_games": 0.3,
  "warmup_steps": 600,
- "val_every": 3000,
- "val_games": 48,
+ "val_every": 2000,
+ "val_games": 100,
  "stages": [
   {
    "steps": 1000000,
@@ -20,10 +20,16 @@
    }
   }
  ],
- "init": "train/adversary/checkpoints/adversary_b5.pt",
+ "init": "runs/final25/c2.pt",
  "players": [
-  "runs/final/players/a3.pt",
-  "runs/final/players/a1.pt",
-  "runs/final/players/v1.pt"
- ]
+  "runs/final25/w2.pt",
+  "runs/final25/w2.pt",
+  "runs/final/players/a3.pt"
+ ],
+ "caps": [
+  100,
+  400
+ ],
+ "val_cap": 200,
+ "val_players": 2
 }

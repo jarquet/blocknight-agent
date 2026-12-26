@@ -131,6 +131,7 @@ class Turn:
     b: V.Batch
     pen: PenaltyRules
     would: torch.Tensor  # (N, 7)
+    cap: torch.Tensor | None = None  # (N,) pieces at which the Player wins
 
 
 def bag_shape(b: V.Batch) -> torch.Tensor:
@@ -179,7 +180,7 @@ class Net:
 
     @torch.no_grad()
     def q(self, t: Turn) -> torch.Tensor:
-        return values(self.net, *encode_adversary(t.b, t.pen, self.net.context))
+        return values(self.net, *encode_adversary(t.b, t.pen, self.net.context, t.cap))
 
     def __call__(self, t: Turn) -> torch.Tensor:
         q = self.q(t)
@@ -223,8 +224,9 @@ class Dealt:
 class Arena:
     """N games. `dealers` and `players` are lists of (count, thing): consecutive blocks of games."""
 
-    def __init__(self, b: V.Batch, penalty: PenaltyConfig, dealers: list, device):
+    def __init__(self, b: V.Batch, penalty: PenaltyConfig, dealers: list, device, cap: int | None = None):
         self.b = V.start_dealt(b)
+        self.cap = None if cap is None else torch.full((b.n,), cap, dtype=torch.int64, device=device)
         self.pen = make_rules(b.n, penalty, device)
         self.dealers = dealers
         assert sum(n for n, _ in dealers) == b.n
@@ -241,10 +243,11 @@ class Arena:
             cut = slice(lo, lo + n)
             lo += n
             if n:
-                parts.append(dealer(Turn(b.map(lambda t: t[cut]), pen.take(cut), would[cut])))
+                parts.append(dealer(Turn(b.map(lambda t: t[cut]), pen.take(cut), would[cut],
+                                         None if self.cap is None else self.cap[cut])))
         shape = torch.cat(parts)
         if override is not None:
-            shape = override(Turn(b, pen, would), shape)
+            shape = override(Turn(b, pen, would, self.cap), shape)
         by_player = (pen.left > 0) & ~first
         rows = by_player.nonzero().flatten()
         if len(rows):
@@ -264,6 +267,7 @@ class Arena:
         """Drop finished games (evaluation; one dealer only)."""
         assert len(self.dealers) == 1
         self.b, self.pen, self.ruled = self.b.take(index), self.pen.take(index), self.ruled[index]
+        self.cap = None if self.cap is None else self.cap[index]
         self.dealers = [(len(index), self.dealers[0][1])]
 
 

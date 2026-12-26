@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import dataclasses
 import json
 import time
 from pathlib import Path
@@ -39,14 +40,15 @@ from sim.vectorized import env as V
 from sim.vectorized.penalty import OFF, SHAPES, PenaltyConfig
 from train.value_rl.model import ROWS
 
-from . import game as G, match as M
-from .model import CHANCE_CONTEXT, CONTEXT, AdversaryNet, encode, load_adversary, load_player
+from . import game as G, match as M, win as W
+from .model import CHANCE_CONTEXT, CONTEXT, MATCH_CONTEXT, AdversaryNet, encode, load_adversary, load_player
 
 DEFAULTS = dict(
     name="adversary", players=["train/value_rl/checkpoints/v1.pt"], envs=1024, gamma=0.985, n_step=3,
     lr=1e-4, batch=2048, updates_per_step=4, replay_steps=1500, warmup_steps=60, target_tau=0.005,
     eps_max=0.3, eps_power=6.0, sz_games=0.1, avoid_games=0.0, val_avoid=False, max_pieces=800, shape_height=0.3, shape_holes=0.3,
     channels=32, hidden=256, init=None, conv_from="train/value_rl/checkpoints/v1.pt",
+    caps=None,  # [low, high]: each match has its own piece cap, and reaching it ends the game with no reward
     stages=[{"steps": 20000, "penalty": None}], max_minutes=None,
     val_every=2000, val_players=3, val_games=64, val_cap=600, log_every=250, save_every=2000, seed=0, device="cuda",
 )
@@ -149,6 +151,20 @@ def pooled_values(nets, blocks):
     return fn
 
 
+def best_moves(nets, blocks, b: V.Batch, pen, cap) -> V.Batch:
+    """The boards after each Player's best placement, where some Players may play to win (win.py)."""
+    parts = []
+    for net, (lo, hi) in zip(nets, blocks):
+        c = b.map(lambda t: t[lo:hi])
+        if W.wins(net):
+            s, aft, q, _, _ = W.placements(net, c, pen.take(slice(lo, hi)), cap[lo:hi])
+        else:
+            s, aft, q = G.placement_values(lambda bd, cx, g: G.values(net, bd, cx), M.GAMMA, c)
+        parts.append(aft.after.take(G.chosen_row(q, s, aft, hi - lo)))
+    return V.replace(parts[0], **{f.name: torch.cat([getattr(p, f.name) for p in parts]) for f in dataclasses.fields(parts[0])
+                                  if isinstance(getattr(parts[0], f.name), torch.Tensor)})
+
+
 def train(cfg: dict, run_dir: Path) -> None:
     device = torch.device(cfg["device"])
     torch.backends.cudnn.benchmark = True
@@ -165,7 +181,9 @@ def train(cfg: dict, run_dir: Path) -> None:
     value_fn = pooled_values(players, blocks)
 
     chance = any((s["penalty"] or {}).get("p_limit") for s in cfg["stages"])
-    context = CHANCE_CONTEXT if chance else CONTEXT
+    assert chance or not cfg["caps"]
+    context = MATCH_CONTEXT if cfg["caps"] else CHANCE_CONTEXT if chance else CONTEXT
+    assert cfg["caps"] or not any(map(W.wins, players))
     net = AdversaryNet(cfg["channels"], cfg["hidden"], context).to(device).to(memory_format=torch.channels_last)
     if cfg["init"]:
         net.load_state_dict(load_adversary(cfg["init"], device, context).state_dict())
@@ -213,6 +231,8 @@ def train(cfg: dict, run_dir: Path) -> None:
         rule = penalty_of(stage)
         b = V.reset(zen_rules(seeds(n).tolist()), device)
         arena = G.Arena(b, rule, [(n, G.Net(net))], device)
+        new_caps = lambda: torch.randint(cfg["caps"][0], cfg["caps"][1] + 1, (n,), generator=gen, device=device)  # noqa: E731
+        arena.cap = new_caps() if cfg["caps"] else None
         replay.clear()
         sz = torch.rand(n, generator=gen, device=device) < cfg["sz_games"]
         careful = torch.rand(n, generator=gen, device=device) < cfg["avoid_games"]
@@ -235,26 +255,35 @@ def train(cfg: dict, run_dir: Path) -> None:
             for i, p in enumerate(players):
                 mine = (who == i).nonzero().flatten()
                 if len(mine):
-                    out[mine] = G.penalty_values(p, M.GAMMA, bb.take(mine)).argmax(1)
+                    games = rows[mine]
+                    out[mine] = (W.penalty_values(p, bb.take(mine), arena.pen.take(games), arena.cap[games]) if W.wins(p)
+                                 else G.penalty_values(p, M.GAMMA, bb.take(mine))).argmax(1)
             return out
 
         while state["stage_step"] < stage["steps"]:
-            obs = encode(arena.b, arena.pen, context)
+            obs = encode(arena.b, arena.pen, context, arena.cap)
             d = arena.deal(players_pick, explore)
             b = arena.b
             with torch.no_grad():
-                s, aft, q = G.placement_values(value_fn, M.GAMMA, b)
-            after = aft.after.take(G.chosen_row(q, s, aft, n))
-            done = G.topped_out(after)
+                if cfg["caps"]:
+                    after = best_moves(players, blocks, b, arena.pen, arena.cap)
+                else:
+                    s, aft, q = G.placement_values(value_fn, M.GAMMA, b)
+                    after = aft.after.take(G.chosen_row(q, s, aft, n))
+            lost = G.topped_out(after)
+            survived = ~lost & (after.pieces >= arena.cap) if cfg["caps"] else torch.zeros_like(lost)
+            done = lost | survived
             cut = ~done & (after.pieces >= cfg["max_pieces"])
             new_phi = potential(after, cfg) * (~done).float()
-            reward = done.float() + cfg["gamma"] * new_phi - phi
+            reward = lost.float() + cfg["gamma"] * new_phi - phi
             replay.add(*obs, d.shape, reward, done, cut, d.by_player, ~d.first)
-            fin += torch.stack([done.sum(), (done * after.pieces).sum(), cut.sum(), d.started.sum(),
+            fin += torch.stack([lost.sum(), (lost * after.pieces).sum(), (cut | survived).sum(), d.started.sum(),
                                 d.by_player.sum(), (d.started & d.free).sum()]).float()
             over = done | cut
             arena.advance(after)
             arena.restart(over, seeds(n))
+            if cfg["caps"]:
+                arena.cap = torch.where(over, new_caps(), arena.cap)
             phi = new_phi * (~over).float()
             sz = torch.where(over, torch.rand(n, generator=gen, device=device) < cfg["sz_games"], sz)
             careful = torch.where(over, torch.rand(n, generator=gen, device=device) < cfg["avoid_games"], careful)
@@ -306,6 +335,8 @@ def train(cfg: dict, run_dir: Path) -> None:
                 w = weights[-cfg["val_players"]:]
                 # `val_avoid` chooses checkpoints by the filtered games instead.
                 mean = sum(k * r["mean_pieces"] for k, r in zip(w, avoid if cfg["val_avoid"] else rows)) / sum(w)
+                if cfg["caps"]:  # the Player's share of wins, as a percentage; the pieces only break ties
+                    mean = 100 * sum(k * r["capped"] / r["games"] for k, r in zip(w, avoid if cfg["val_avoid"] else rows)) / sum(w) + mean / 1000
                 better = mean < state["best"]
                 state["best"] = min(state["best"], mean)
                 emit({"step": step, "stage": state["stage"], "val_mean_pieces": round(mean, 1), "best": round(state["best"], 1),

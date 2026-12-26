@@ -43,7 +43,7 @@ def play(net, dealer, seeds: list[int], cap: int, penalty: PenaltyConfig, device
          random_penalty_picks: bool = False, noise_seed: int = 0, pen=None) -> dict[str, list]:
     """One game per seed. Returns per-game lists. `pen` is the dealers' history from earlier games, see `series`."""
     n = len(seeds)
-    arena = G.Arena(V.reset(zen_rules(seeds), device), penalty, [(n, dealer)], device)
+    arena = G.Arena(V.reset(zen_rules(seeds), device), penalty, [(n, dealer)], device, cap)
     arena.pen = arena.pen if pen is None else pen
     left_over = []
     gen = torch.Generator(device=device).manual_seed(noise_seed)

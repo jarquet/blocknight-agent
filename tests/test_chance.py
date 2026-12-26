@@ -89,3 +89,21 @@ def test_carry_reset_take_and_join(tables):
     assert j.recent.features().tolist() == [kept[i] for i in (2, 0, 3, 1)]
     left = b.left.clone()
     assert not bool(b.record(s, torch.zeros(4, dtype=torch.bool, device=DEVICE)).any()) and torch.equal(b.left, left)
+
+
+def test_mixed_players_move_like_each_alone(tables):
+    """Blocks of games with a lines Player and a winning Player give the same boards as each one by itself."""
+    from tests.test_adversary_game import V1, _mid_game, _win_net
+    from train.adversary import game as G, win as W
+    from train.adversary.model import load_player
+    from train.adversary.train_adversary import best_moves
+    b = _mid_game(20, 9).map(lambda t: t.to(DEVICE))
+    pen = C.ChanceRules(20, tables, 0.01, 3, DEVICE, carry=True)
+    cap = torch.full((20,), 150, device=DEVICE)
+    lines, win = load_player(V1, DEVICE), _win_net()
+    got = best_moves([lines, win], [(0, 8), (8, 20)], b, pen, cap)
+    s, aft, q = G.placement_values(lambda bd, cx, g: G.values(lines, bd, cx), 0.99, b)
+    assert torch.equal(got.board[:8], aft.after.take(G.chosen_row(q, s, aft, 20)).board[:8])
+    s, aft, q, _, _ = W.placements(win, b, pen, cap)
+    assert torch.equal(got.board[8:], aft.after.take(G.chosen_row(q, s, aft, 20)).board[8:])
+    assert got.pieces.tolist() == (b.pieces + 1).tolist()
