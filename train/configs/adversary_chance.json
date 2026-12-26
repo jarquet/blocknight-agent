@@ -1,5 +1,5 @@
 {
- "name": "adversary_chance2",
+ "name": "adversary_chance4",
  "gamma": 0.995,
  "n_step": 5,
  "lr": 5e-05,
@@ -20,7 +20,7 @@
    }
   },
   {
-   "steps": 5000,
+   "steps": 7500,
    "penalty": {
     "window": 280,
     "penalty_picks": 3,
@@ -38,9 +38,9 @@
    }
   }
  ],
- "init": "runs/adversary_chance/latest.pt",
+ "init": "runs/final25/ch2s0.pt",
  "players": [
-  "runs/final25/w2.pt",
+  "runs/final25/w3.pt",
   "runs/final/players/a3.pt"
  ],
  "caps": [

@@ -172,7 +172,11 @@ def make_rules(n: int, cfg: PenaltyConfig, device):
 
 class ChanceRules:
     """The penalty rule with one threshold: a pick is penalized if it leaves the p-value below `p_limit` and
-    made worse one of the features that put it there."""
+    pushed one of the features that put it there further from random (see `pushes`).
+
+    What counts is the pick, not whether the feature changed. In a full window a new S can replace an old S: nothing
+    changes, but the picks stay as unlikely as before. An earlier version asked for a change, and an Adversary learned to
+    pay once and then deal 90% S and Z for free, across matches."""
 
     def __init__(self, n: int, tables: Tables, p_limit: float, penalty_picks: int, device="cpu", carry: bool = False):
         self.carry, self.size = carry, len(tables.tail) - 1
@@ -183,20 +187,36 @@ class ChanceRules:
         below = tables.combined < self.log_limit
         self.critical = torch.where(below.any(1), tables.grid[(below.sum(1) - 1).clamp(min=0)], -99.0)
 
-    def breaks(self, before: Recent, after: Recent) -> torch.Tensor:
-        p0, p1 = self.t.each(before), self.t.each(after)
-        return ((p1 <= self.critical[after.n].unsqueeze(1)) & (p1 < p0 - 1e-9)).any(1)
+    @staticmethod
+    def pushes(before: Recent, shape: torch.Tensor, after: Recent) -> torch.Tensor:
+        """(N, 7): does this pick move each feature away from random, compared with a better pick?"""
+        s = shape.unsqueeze(1)
+        mine = after.counts.gather(1, s).squeeze(1)              # how often this shape came, this pick included
+        others = after.counts.scatter_add(1, s, -torch.ones_like(s))  # the counts without this pick
+        repeat = shape == before.last
+        return torch.stack([(mine - 1) * SHAPES > after.n - 1,    # spread: a shape that is already above average
+                            mine == after.counts.amax(1),        # most: it is, or becomes, the commonest
+                            mine - 1 > others.amin(1),           # fewest: a rarer shape was there to pick
+                            (shape == 3) | (shape == 4), repeat, repeat,
+                            before.since.gather(1, s).squeeze(1) < before.since.amax(1)], 1)  # wait: not the longest missing
+
+    def breaks(self, before: Recent, shape: torch.Tensor, after: Recent) -> torch.Tensor:
+        far = self.t.each(after) <= self.critical[after.n].unsqueeze(1)
+        return (far & self.pushes(before, shape, after)).any(1)
 
     def would_trigger(self) -> torch.Tensor:
         n = len(self.left)
-        each = [self.breaks(self.recent, self.recent.after(torch.full((n,), s, device=self.left.device))) for s in range(SHAPES)]
+        each = []
+        for s in range(SHAPES):
+            shape = torch.full((n,), s, device=self.left.device)
+            each.append(self.breaks(self.recent, shape, self.recent.after(shape)))
         return torch.stack(each, 1) & (self.left == 0).unsqueeze(1)
 
     def record(self, shape: torch.Tensor, mask: torch.Tensor | None = None) -> torch.Tensor:
         mask = torch.ones_like(self.left, dtype=torch.bool) if mask is None else mask
         counted = mask & (self.left == 0)
         after = self.recent.after(shape)
-        started = counted & self.breaks(self.recent, after)
+        started = counted & self.breaks(self.recent, shape, after)
         self.recent = self.recent.select(counted, after)
         self.left = torch.where(started, self.penalty_picks, (self.left - mask.to(torch.int64)).clamp(min=0))
         return started

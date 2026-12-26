@@ -107,3 +107,37 @@ def test_mixed_players_move_like_each_alone(tables):
     s, aft, q, _, _ = W.placements(win, b, pen, cap)
     assert torch.equal(got.board[8:], aft.after.take(G.chosen_row(q, s, aft, 20)).board[8:])
     assert got.pieces.tolist() == (b.pieces + 1).tolist()
+
+
+def plain_pushes(before: list[int], s: int, window: int) -> list[bool]:
+    kept = before[-(window - 1):]
+    c = [kept.count(x) for x in range(7)]
+    since = [before[::-1].index(x) if x in before else len(before) for x in range(7)]
+    repeat = bool(before) and before[-1] == s
+    return [c[s] * 7 > len(kept), c[s] + 1 >= max(c), c[s] > min(c), s in (3, 4), repeat, repeat, since[s] < max(since)]
+
+
+def test_pushes_match_plain_python():
+    r = random.Random(8)
+    seqs = [[r.choice((0, 1, 2, 3, 4, 5, 6)[g % 5:]) for _ in range(90)] for g in range(40)]
+    rec, picks = C.Recent(40, DEVICE, 30), torch.tensor(seqs, device=DEVICE)
+    for i in range(90):
+        after = rec.after(picks[:, i])
+        assert C.ChanceRules.pushes(rec, picks[:, i], after).tolist() == [plain_pushes(q[:i], q[i], 30) for q in seqs], i
+        rec = after
+
+
+@pytest.mark.parametrize("deal", [lambda i: 3, lambda i: 3 + i % 2, lambda i: 3 + (i // 3) % 2, lambda i: 1 + i % 6])
+def test_a_lopsided_dealer_never_stops_paying(tables, deal):
+    """No steady state is free: once below the limit, every pick that keeps it there is penalized."""
+    rule = C.ChanceRules(1, tables, 0.01, 3, DEVICE, carry=True)
+    hits = [bool(rule.record(torch.tensor([deal(i)], device=DEVICE))[0]) for i in range(1200)]
+    assert sum(hits[600:900]) >= 40 and sum(hits[900:]) >= 40
+
+
+def test_a_random_dealer_is_penalized_on_at_most_p_of_its_picks(tables):
+    gen = torch.Generator(device=DEVICE).manual_seed(12)
+    for limit in (0.05, 0.01):
+        rule = C.ChanceRules(20_000, tables, limit, 3, DEVICE)
+        hits = sum(int(rule.record(torch.randint(0, 7, (20_000,), generator=gen, device=DEVICE)).sum()) for _ in range(400))
+        assert 0.1 * limit < hits / (20_000 * 400) < 1.05 * limit

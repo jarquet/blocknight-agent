@@ -75,7 +75,10 @@ The matchups use their own held-out seeds, and separate validation seeds for cho
 repeats under it. The chance rule (`sim/vectorized/chance.py`) replaces it with a single p-value: how unlikely the
 recent picks are from a dealer that picks each shape with chance 1/7. It takes the smallest of seven tests (spread,
 commonest shape, rarest shape, S plus Z, repeats, current run, longest current wait), corrected by simulation for looking at
-seven. A pick is penalized if it leaves the p-value below the limit and made one of the offending tests worse.
+seven. A pick is penalized if it leaves the p-value below the limit and pushes one of the offending tests away from random.
+The first version penalized a pick only if a test got worse than before it. That left a steady state free of charge: in a full window a new S replaces
+an old S and nothing changes. An Adversary found it within 12,500 steps, paid once, and dealt about 90% S and Z from then on. The count rule's "worsening" trigger has the
+same gap. `tests/test_chance.py` now checks that lopsided dealers never stop paying.
 First settings: 1%, the last 280 picks, history carried between matches, 3 penalty picks. Not settled yet.
 It has no pure-Python reference class or shared test vectors yet; `tests/test_chance.py` checks its features against plain Python
 and its odds against exact ones.
