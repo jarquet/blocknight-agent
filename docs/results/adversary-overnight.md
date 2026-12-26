@@ -117,3 +117,7 @@ Each row is its own Adversary, fine-tuned for 6,000 steps from the 3.0 sd / 3 pi
 - 05:23 `rounds_b` finished with `adversary_05`: 160 pieces over the three newest Players with avoidable penalties
   forbidden. Choosing the Player before touching the held-out seeds: all Players against b5, a3 (both also filtered),
   c6 and S/Z on 100 validation games; the best mean wins, among those with at least 90% of v1's normal play.
+- 05:28 `rounds_a` finished with `adversary_04` (285 pieces over three Players). Training is over on both Sparks.
+- 05:33 ADR 0003 evaluation of a3 and a1 started on Spark A. HELD-OUT SEEDS, first use: the final Player x Adversary
+  matrix (every version, comparison dealers, every Adversary also filtered), started on Spark B after the validation
+  games and on Spark A after ADR 0003.
