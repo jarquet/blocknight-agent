@@ -20,6 +20,10 @@ It plays in two ways:
 Turn the phone on its side to read it, and the message scrolls by as the game removes the bottom rows. This is
 7 minutes on the Galaxy S22, sped up to 20 seconds.*
 
+> **This is the `adversary-training` branch.** It adds a second network, the Adversary, that chooses the
+> pieces and tries to make the Player top out. It is work in progress, runs only in the simulator so far, and
+> is not on the phone. See [Player vs Adversary](#player-vs-adversary). Everything else here is the same as on `main`.
+
 [PROJECT_BRIEF.md](PROJECT_BRIEF.md) is the original plan. Decisions are recorded as short ADRs in
 [docs/decisions/](docs/decisions/), and measured results in [docs/results/](docs/results/).
 
@@ -82,7 +86,42 @@ All of these are in `export/` and are bundled into the app, which can switch bet
 | `value_marquee` | Zen | Spelling a message in the gaps of its stack ([ADR 0010](docs/decisions/0010-zen-marquee.md)) |
 | `value_marquee_board` and its `_frame`, `_night` and `_agent` versions | Marquee Board | Spelling larger, readable letters on a 20-column board. This mode exists only in our fork ([ADR 0011](docs/decisions/0011-marquee-board.md)) |
 
+## Player vs Adversary
+
+The Player places the pieces and the Adversary picks which piece comes next. The Player wins a match by
+placing a set number of pieces (the piece cap) without topping out; the Adversary wins if the Player tops
+out first. The goal is a match-up that each side wins about half the time over days of play on the phone.
+
+**Keeping the Adversary honest.** Free to pick anything, it wins easily, so a rule limits it: if its recent
+picks stray too far from what a random dealer would give, the Player chooses the next three pieces. There
+are two versions:
+
+- **Count rule**, used for the results below: it limits how far any one shape's count in the last 70 picks
+  may stray, in standard deviations.
+- **Chance rule**, being trained now: one p-value for how unlikely the recent picks are from a random
+  dealer, covering counts, repeats, runs and long waits. The count rule cannot see order: under it, at 3
+  standard deviations, the strongest Adversary repeated the previous piece in 52 to 57 of a typical 70
+  picks, where a random dealer does so about 10 times.
+
+**Results so far** (December 26, 2026, count rule at 2.5 standard deviations, 100 held-out games against
+each of three Adversaries). Share of matches the Player wins:
+
+| Player | Cap of 200 pieces | 300 | 400 |
+|---|---|---|---|
+| Trained to win the match | 91% | 61% | 38% |
+| Trained to clear lines, fine-tuned against Adversaries | 49% | 13% | 5% |
+| `value_v1`, never trained against an Adversary | 59% | 13% | 4% |
+
+These Adversaries had not trained against the Player that plays to win, so expect its lead to shrink. The
+rules, the piece cap and the models may all still change.
+
+- [Decision record](docs/decisions/0013-adversary.md): rules, networks and training
+- [Results and working log](docs/results/adversary-overnight.md), with the commands to reproduce them; the
+  match data is in [docs/results/adversary/](docs/results/adversary/)
+
 ## Status
+
+Player vs Adversary, on this branch, is still being trained in the simulator.
 
 Phases 0 to 5 of the brief are done. Phase 6, long unattended runs on the phone and measuring how play there
 differs from the simulator, is in progress. The project has also grown past the brief, which planned only for
@@ -121,8 +160,11 @@ python tools/phone_model.py use value_v1
 - `docs/`: rules spec, ADRs (`docs/decisions/`), results (`docs/results/`), device notes
 - `sim/reference/`: pure-Python rules (source of truth); `sim/vectorized/`: batched GPU simulator
 - `train/`: training: the baseline (`baseline_cem/`), the Zen and Marathon networks (`value_rl/`) and the marquee
-  modes (`marquee/`, `marquee_board/`); `train/value_rl/checkpoints/v1.pt` is the checkpoint of `value_v1`
+  modes (`marquee/`, `marquee_board/`), and the Adversary with the Players that face it (`adversary/`);
+  `train/value_rl/checkpoints/v1.pt` is the checkpoint of `value_v1`
 - `eval/`: evaluation; `export/`: ONNX export and the exported models
+- `sim/reference/penalty.py`, `sim/vectorized/penalty.py`, `sim/vectorized/chance.py`: the rules that limit the
+  Adversary
 - `testdata/vectors/`: shared JSON test vectors (Python ↔ Kotlin); `testdata/screens/`: golden screenshots from the phone
 - `tools/marquee_board_render.py`: draws the Marquee Board message from the phone's log
 - `tools/phone_model.py`: lists, installs and switches the models on the phone over adb

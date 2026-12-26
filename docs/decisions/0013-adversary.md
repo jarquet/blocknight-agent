@@ -68,3 +68,18 @@ same way from stage 0 of the Adversary's curriculum:
 
 The matchups use their own held-out seeds, and separate validation seeds for choosing checkpoints
 (`train/adversary/match.py`). Neither overlaps the 100 standard evaluation seeds of ADR 0003.
+
+## Update, 2026-12-26: the chance rule, and playing to win
+
+**One threshold for the rule.** The count rule sees only how often each shape came, so an Adversary can deal long
+repeats under it. The chance rule (`sim/vectorized/chance.py`) replaces it with a single p-value: how unlikely the
+recent picks are from a dealer that picks each shape with chance 1/7. It takes the smallest of seven tests (spread,
+commonest shape, rarest shape, S plus Z, repeats, current run, longest current wait), corrected by simulation for looking at
+seven. A pick is penalized if it leaves the p-value below the limit and made one of the offending tests worse.
+First settings: 1%, the last 280 picks, history carried between matches, 3 penalty picks. Not settled yet.
+It has no pure-Python reference class or shared test vectors yet; `tests/test_chance.py` checks its features against plain Python
+and its odds against exact ones.
+
+**A Player that plays to win** (`train/adversary/win.py`, `train_player_win.py`). Its output is the chance of reaching the piece cap,
+not future lines, and it has ten more inputs for the match state: recent shape counts, penalty picks left, pieces left. It is a separate network for this
+mode; v1 stays as it is. Results are in `docs/results/adversary-overnight.md`.
