@@ -111,3 +111,6 @@ Each row is its own Adversary, fine-tuned for 6,000 steps from the 3.0 sd / 3 pi
 - 04:38 Ended the round 5 Player half on Spark B early (18,000 steps without a gain on `adversary_04`), kept its best
   checkpoint and went on with the Adversary half, which still improves.
 - 04:53 `adversary_05` on Spark B (careful half): 183 pieces filtered after 4,000 steps, from 196 at step 2,000.
+- 05:01 `adversary_05` at 165 pieces filtered after 6,000 steps. `rounds_a` round 4: `player_04` gains a little
+  (`adversary_02` 591, `adversary_03` 342); its Adversary half runs until about 05:30. Spark B stops after
+  `adversary_05`, so that both Sparks can start the held-out evaluations at about 05:30.
