@@ -19,7 +19,6 @@ in top-app (cores 0-7).
   agent is scheduled with it: cpuset top-app during play (checked with /proc/<pid>/cpuset).
 - While the phone throttles (thermal status light or worse, or the big or prime cluster capped under 90%),
   planning ahead at high levels uses the quick search only (ADR 0009), with a minute's hold after it clears.
-- Points and Zen models run on 2 threads instead of 4.
 
 ## Result (same heat-then-play test)
 

@@ -121,7 +121,7 @@ class AgentService : AccessibilityService(), Device {
         var model: OnnxValueModel
         val firstPolicy = try {
             val (spec, bytes) = store.load(modelName)
-            model = OnnxValueModel(bytes, threads = if (spec.marqueeBoard != null) 1 else MODEL_THREADS, context = spec.context, planes = spec.planes, rows = spec.rows, width = spec.width)
+            model = OnnxValueModel(bytes, threads = if (spec.marqueeBoard != null) 1 else 4, context = spec.context, planes = spec.planes, rows = spec.rows, width = spec.width)
             log.info("model ${ModelStore.describe(spec)}")
             Policy(model, spec)
         } catch (e: Exception) {
@@ -249,7 +249,7 @@ class AgentService : AccessibilityService(), Device {
                         val wanted = store.activeName()
                         if (wanted != modelName) try {
                             val (spec, bytes) = store.load(wanted)
-                            val next = OnnxValueModel(bytes, threads = if (spec.marqueeBoard != null) 1 else MODEL_THREADS, context = spec.context, planes = spec.planes, rows = spec.rows, width = spec.width)
+                            val next = OnnxValueModel(bytes, threads = if (spec.marqueeBoard != null) 1 else 4, context = spec.context, planes = spec.planes, rows = spec.rows, width = spec.width)
                             val policy = Policy(next, spec)
                             agent.policy = policy
                             apiAgent.policy = policy
@@ -410,11 +410,6 @@ class AgentService : AccessibilityService(), Device {
         const val ACTION_STOP_HOME = "dev.blocknightagent.agent.STOP_HOME"
         private const val NOTIFICATION_ID = 1
         private const val MAX_STEP_ERRORS = 5
-        /**
-         * Threads for a points or Zen model. Four kept every core the agent gets busy during a plan-ahead
-         * search, and on a throttled phone the game's messages waited for one; two leave room for them.
-         */
-        private const val MODEL_THREADS = 2
         @Volatile var instance: AgentService? = null
     }
 }
