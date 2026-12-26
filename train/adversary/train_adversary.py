@@ -45,7 +45,7 @@ from .model import CONTEXT, AdversaryNet, encode, load_adversary, load_player
 DEFAULTS = dict(
     name="adversary", players=["train/value_rl/checkpoints/v1.pt"], envs=1024, gamma=0.985, n_step=3,
     lr=1e-4, batch=2048, updates_per_step=4, replay_steps=1500, warmup_steps=60, target_tau=0.005,
-    eps_max=0.3, eps_power=6.0, sz_games=0.1, avoid_games=0.0, max_pieces=800, shape_height=0.3, shape_holes=0.3,
+    eps_max=0.3, eps_power=6.0, sz_games=0.1, avoid_games=0.0, val_avoid=False, max_pieces=800, shape_height=0.3, shape_holes=0.3,
     channels=32, hidden=256, init=None, conv_from="train/value_rl/checkpoints/v1.pt",
     stages=[{"steps": 20000, "penalty": None}], max_minutes=None,
     val_every=2000, val_players=3, val_games=64, val_cap=600, log_every=250, save_every=2000, seed=0, device="cuda",
@@ -298,10 +298,12 @@ def train(cfg: dict, run_dir: Path) -> None:
                 net.eval()
                 rows = [M.summarize(M.play(p, G.Net(net), val_seeds, cfg["val_cap"], rule, device), cfg["val_cap"])
                         for p in players[-cfg["val_players"]:]]
-                avoid = [M.summarize(M.play(players[-1], G.Net(net, avoid=True), val_seeds, cfg["val_cap"], rule, device), cfg["val_cap"])]
+                avoid = [M.summarize(M.play(p, G.Net(net, avoid=True), val_seeds, cfg["val_cap"], rule, device), cfg["val_cap"])
+                         for p in players[-(cfg["val_players"] if cfg["val_avoid"] else 1):]]
                 net.train()
                 w = weights[-cfg["val_players"]:]
-                mean = sum(k * r["mean_pieces"] for k, r in zip(w, rows)) / sum(w)
+                # `val_avoid` chooses checkpoints by the filtered games instead.
+                mean = sum(k * r["mean_pieces"] for k, r in zip(w, avoid if cfg["val_avoid"] else rows)) / sum(w)
                 better = mean < state["best"]
                 state["best"] = min(state["best"], mean)
                 emit({"step": step, "stage": state["stage"], "val_mean_pieces": round(mean, 1), "best": round(state["best"], 1),
@@ -309,7 +311,7 @@ def train(cfg: dict, run_dir: Path) -> None:
                       "penalties_per_100": [r["penalties_per_100"] for r in rows],
                       "avoidable": [r["avoidable_penalties"] for r in rows],
                       "player_share": [r["player_pick_share"] for r in rows],
-                      "with_avoid_filter": avoid[0]["mean_pieces"]})  # better than unfiltered = its penalties are mistakes
+                      "with_avoid_filter": avoid[-1]["mean_pieces"]})  # better than unfiltered = its penalties are mistakes
                 if better:
                     save(run_dir / f"best_stage{state['stage']}.pt", val=rows)
                     save(run_dir / "best.pt", val=rows)

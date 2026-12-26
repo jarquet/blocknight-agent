@@ -44,6 +44,9 @@ def main() -> None:
     ap.add_argument("--pool-size", type=int, default=5, help="newest versions used as opponents")
     ap.add_argument("--stop-at", help="HH:MM local time: start no half round that would end after it")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--avoid", action="store_true",
+                    help="careful rounds: the Player also meets each Adversary with avoidable penalties forbidden, "
+                         "and the Adversary mostly trains and is chosen that way")
     ap.add_argument("--out", default="runs")
     args = ap.parse_args()
     out = Path(args.out)
@@ -97,13 +100,19 @@ def main() -> None:
         rivals = [p for p in rivals if p.stem < f"adversary_{r:02d}"][-args.pool_size:]
         groups = fixed + [{"dealer": f"{p.stem}={p}", "envs": k} for p, k in blocks(rivals, versus)]
         newest = [f"{p.stem}={p}" for p in rivals[-2:]]
+        if args.avoid:
+            groups = fixed + [{"dealer": f"{kind}{p.stem}={p}", "envs": k // 2}
+                              for p, k in blocks(rivals, versus) for kind in ("", "avoid:")]
+            newest = [newest[-1], f"avoid:{newest[-1]}"]
         mine = [p for p in sorted(pool.glob("player_*.pt")) if p.stem < f"player_{r:02d}"]
         if not half("player", r, args.minutes_player,
                     {"init": str(mine[-1]), "groups": groups, "val_dealers": newest + base["val_dealers"]}):
             return
         players = [p for p in sorted(pool.glob("player_*.pt")) if p.stem <= f"player_{r:02d}"][-args.pool_size:]
         weighted = players[:-1] + [players[-1]] * max(1, len(players) - 1)
-        if not half("adversary", r, args.minutes_adversary, {"init": str(rivals[-1]), "players": [str(p) for p in weighted]}):
+        careful = {"val_avoid": True, "avoid_games": 0.7} if args.avoid else {}
+        if not half("adversary", r, args.minutes_adversary,
+                    {"init": str(rivals[-1]), "players": [str(p) for p in weighted]} | careful):
             return
 
 
