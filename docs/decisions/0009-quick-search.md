@@ -16,7 +16,7 @@ the well during the search, landed wrong again, and the stack topped out within 
 
 - From level 10 (or Zen speed 10) up, a move that is off plan uses a **quick search**. The linear
   baseline's hand-made features (train/baseline_cem, ported to `Heuristic.kt`) score every placement in
-  microseconds; the model then chooses among the best 6. Planned moves are unchanged.
+  microseconds; the model then chooses among the best 12 (6 until 2026-12-25: in 64 simulated games of 100,000 pieces, 6 matched the full search on 90.0% of moves and 12 on 97.4%; every size survived). Planned moves are unchanged.
 - The features match `features.py` on 5,258 placements (`testdata/vectors/heuristic.json`,
   `scripts/make_heuristic_vectors.py`). On those positions the quick search picks the full search's move
   in 90 of 120.

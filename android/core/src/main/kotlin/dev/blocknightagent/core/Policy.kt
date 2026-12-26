@@ -176,6 +176,6 @@ class Policy(private val model: ValueModel, val spec: ModelSpec = ModelSpec("val
     }
 
     companion object {
-        const val QUICK_SHORTLIST = 6
+        const val QUICK_SHORTLIST = 12  // 6 matched the full search on 90.0% of moves, 12 on 97.4% (eval/quick_search.py)
     }
 }
