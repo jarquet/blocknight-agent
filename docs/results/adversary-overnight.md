@@ -31,3 +31,11 @@ In progress. The answer goes here once the final evaluations are in.
 - 23:25 `adversary_c6` at step 10,500 (still running) takes v1 out after a median of 213 pieces (mean 218) on the
   validation seeds. The scripted dealers need 278 (avoid) and 693 (fair, then attack). It now breaks the rule
   half as often as before (3.2 penalties per 100 pieces).
+- 23:35 `adversary_c6` finished (best: step 15,000, validation mean 196). Phase D started on Spark A by itself.
+- 23:25 to 23:57 `rounds_b` Player half of round 1 (Spark B): the new Player lasts a mean of 458 pieces against
+  `c6` at step 10,500, where v1 lasts 218. Its normal play at 10% misplays slipped from 891 to 783 lines on the
+  validation seeds, and it still lost no game at 5%.
+- 00:05 Because of that slip, the rounds on Spark A will give normal 7-bag play 576 of the 1,024 games instead of
+  416 (Adversary games 352 instead of 512). `rounds_b` keeps the old split, so the two can be compared.
+- 00:05 First Phase D pair (3 picks) at step 4,500: 214 pieces at 3.0 sd, 254 at 2.5 sd. Both got worse than `c6`
+  (196) at the start of the fine-tune and are recovering.

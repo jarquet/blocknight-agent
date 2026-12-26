@@ -7,7 +7,7 @@
  "groups": [
   {
    "dealer": "bag",
-   "envs": 416,
+   "envs": 576,
    "misplay": [
     0.0,
     0.05,
@@ -25,7 +25,7 @@
    "envs": 48
   }
  ],
- "versus_envs": 512,
+ "versus_envs": 352,
  "val_dealers": [
   "sz"
  ],
