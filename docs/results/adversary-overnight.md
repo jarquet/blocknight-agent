@@ -114,3 +114,6 @@ Each row is its own Adversary, fine-tuned for 6,000 steps from the 3.0 sd / 3 pi
 - 05:01 `adversary_05` at 165 pieces filtered after 6,000 steps. `rounds_a` round 4: `player_04` gains a little
   (`adversary_02` 591, `adversary_03` 342); its Adversary half runs until about 05:30. Spark B stops after
   `adversary_05`, so that both Sparks can start the held-out evaluations at about 05:30.
+- 05:23 `rounds_b` finished with `adversary_05`: 160 pieces over the three newest Players with avoidable penalties
+  forbidden. Choosing the Player before touching the held-out seeds: all Players against b5, a3 (both also filtered),
+  c6 and S/Z on 100 validation games; the best mean wins, among those with at least 90% of v1's normal play.
