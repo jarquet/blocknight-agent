@@ -89,3 +89,6 @@ Each row is its own Adversary, fine-tuned for 6,000 steps from the 3.0 sd / 3 pi
   the newest pair stays near 300 pieces, while normal play is at 722 to 738 lines. After this half round Spark B
   continues with longer ones: 45 minutes for the Adversary and 90 for the Player. `rounds_a` is still moving:
   `player_02` went from 369 to 466 against `adversary_01`, with 828 lines in normal play.
+- 03:08 `player_04` on Spark B did not get better against the Adversary and lost normal play (625 to 738 lines at 10%
+  misplays). The long Player half there will use half the learning rate (1.5e-5) and 704 of 1,024 games of normal
+  play (changed only in that Spark's copy of `player_rounds.json`).
