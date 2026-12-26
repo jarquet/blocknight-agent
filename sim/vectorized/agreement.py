@@ -7,6 +7,9 @@ at random, or greedily on the batched afterstates so that quads, T-spins, combos
 clears happen), and every step-mode field of the resulting states must match.
 
     python -m sim.vectorized.agreement --games 10000 --pieces 60 --device cuda
+
+With --dealt, both sims use the writable queue instead of the seeded bag: every turn a lopsided random
+dealer picks the next piece, and the penalty rule runs on both sides and must agree as well.
 """
 
 from __future__ import annotations
@@ -14,14 +17,17 @@ from __future__ import annotations
 import argparse
 import random
 import time
+from dataclasses import replace
 
 import torch
 
 from sim.reference import engine as E
 from sim.reference import placements as PL
+from sim.reference.penalty import PenaltyRule
 from sim.reference.pieces import PieceType
 
 from . import env as V
+from .penalty import PenaltyConfig, PenaltyRules
 
 MODES = (E.Mode.ZEN, E.Mode.ZEN, E.Mode.MARATHON, E.Mode.SPRINT)
 
@@ -81,19 +87,57 @@ def _vec_fields(b: V.Batch) -> torch.Tensor:
     return torch.stack(cols, 1)
 
 
-def run(games: int, pieces: int, device: str = "cpu", seed: int = 0, chunk: int = 1000) -> dict:
+def _deal(r: random.Random, refs, rules, b: V.Batch, pen: PenaltyRules, stats: dict, where: str):
+    """One lopsided random pick per live game, through both queues and both penalty rules."""
+    alive = [ref.outcome is None for ref in refs]
+    picks = [r.choice((3, 4)) if r.random() < 0.4 else r.randrange(7) for _ in refs]
+    first_hold = [ref.hold is None for ref in refs]
+    left = pen.left.cpu().tolist()
+    for i, ref in enumerate(refs):
+        if alive[i]:
+            if left[i] != rules[i].penalty_left:
+                raise AssertionError(f"{where} game {i}: {left[i]} penalty pieces left vs {rules[i].penalty_left}")
+            refs[i] = E.deal(ref, PieceType(picks[i] + 1))
+    mask, shape = torch.tensor(alive, device=b.device), torch.tensor(picks, device=b.device)
+    b = V.deal(b, shape + 1, mask)
+    started = pen.record(shape, mask).cpu().tolist()
+    nxt = V.queue_at(b, b.next_index).cpu().tolist()
+    after = V.queue_at(b, b.next_index + 1).cpu().tolist()
+    for i, ref in enumerate(refs):
+        if alive[i]:
+            if started[i] != rules[i].record(picks[i]):
+                raise AssertionError(f"{where} game {i}: penalty start differs")
+            stats["penalties"] += started[i]
+            want = [int(t) for t in ref.queue[ref.next_index:]]
+            if want != [nxt[i], after[i]][:len(want)] or len(want) != 1 + first_hold[i]:
+                raise AssertionError(f"{where} game {i}: queue {[nxt[i], after[i]]} vs {want}")
+    return b
+
+
+def run(games: int, pieces: int, device: str = "cpu", seed: int = 0, chunk: int = 1000, dealt: bool = False) -> dict:
     r = random.Random(seed)
     stats = dict(games=0, steps=0, placements=0, lines=0, quads=0, tspins=0, perfect_clears=0,
                  zen_clears=0, won=0, lost=0)
+    if dealt:
+        stats |= dict(penalties=0, first_holds=0)
     t0 = time.perf_counter()
     for start in range(0, games, chunk):
         rules = [random_rules(r) for _ in range(min(chunk, games - start))]
+        if dealt:
+            rules = [replace(rl, opening=()) for rl in rules]
         refs = [E.new_game(rl) for rl in rules]
         b = V.reset(rules, device)
+        if dealt:
+            refs = [E.start_dealt(ref) for ref in refs]
+            b = V.start_dealt(b)
+            cfg = PenaltyConfig()
+            pen, ref_pen = PenaltyRules(b.n, cfg, device), [PenaltyRule() for _ in refs]
         policy = [r.randrange(3) for _ in rules]  # 0 random, 1 greedy, 2 greedy with 10% random
         gen = torch.Generator(device=b.device).manual_seed(seed + start)
         for p in range(pieces):
             _check(refs, b, f"chunk {start} piece {p}")
+            if dealt and p > 0:
+                b = _deal(r, refs, ref_pen, b, pen, stats, f"chunk {start} piece {p}")
             s, after = V.afterstates(b)
             values = heuristic(after, b, s.valid)
             noise = torch.rand(values.shape, generator=gen, device=b.device) * 1e-3  # random tie-break
@@ -121,6 +165,8 @@ def run(games: int, pieces: int, device: str = "cpu", seed: int = 0, chunk: int 
                     j = idx.index(int(greedy[i]))
                 actions.append(idx[j])
                 refs[i] = PL.afterstate(ref, pls[j]).state
+                if dealt:
+                    stats["first_holds"] += ref.hold is None and pls[j].hold
                 stats["steps"] += 1
                 stats["placements"] += len(pls)
             b = V.step(b, torch.tensor(actions, device=b.device), s)
@@ -162,8 +208,9 @@ def main() -> None:
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--chunk", type=int, default=1000)
+    ap.add_argument("--dealt", action="store_true", help="writable queue and penalty rule (Adversary mode)")
     args = ap.parse_args()
-    print(run(args.games, args.pieces, args.device, args.seed, args.chunk))
+    print(run(args.games, args.pieces, args.device, args.seed, args.chunk, args.dealt))
 
 
 if __name__ == "__main__":

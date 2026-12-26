@@ -141,6 +141,7 @@ class GameState:
     zen_clears: int = 0
     ticks: int = 0
     outcome: object = None
+    queue: tuple[PieceType, ...] | None = None  # writable queue (Adversary mode); None = the seeded bag
 
     @property
     def is_finished(self) -> bool:
@@ -153,8 +154,16 @@ class GameState:
         return self.rules.speed_level
 
     def preview(self) -> list[PieceType]:
+        if self.queue is not None:
+            return list(self.queue[self.next_index:self.next_index + 1])
         return [piece_at(self.rules.seed, self.rules.opening, self.next_index + i)
                 for i in range(self.rules.preview_count)]
+
+    def piece_at(self, index: int) -> PieceType:
+        """The piece at a queue position. A writable queue must have been filled up to there."""
+        if self.queue is not None:
+            return self.queue[index]
+        return piece_at(self.rules.seed, self.rules.opening, index)
 
 
 # ---------------------------------------------------------------------------- board helpers
@@ -380,7 +389,7 @@ def _spawn(state: GameState) -> GameState:
     s = state
     attempts = 0
     while True:
-        t = piece_at(s.rules.seed, s.rules.opening, s.next_index)
+        t = s.piece_at(s.next_index)
         s = replace(s, next_index=s.next_index + 1)
         base = ActivePiece(t, 0, P.spawn_x(t), P.spawn_y(t))
         if can_place_piece(s.board, base):
@@ -581,6 +590,26 @@ def down_step(state: GameState) -> GameState | None:
     if not can_place_piece(state.board, moved):
         return None
     return replace(state, active=moved, last_was_rotation=False, last_kick=-1)
+
+
+# ---------------------------------------------------------------------------- writable queue (Adversary mode)
+
+def start_dealt(state: GameState) -> GameState:
+    """Switch a new game to a writable queue. Active and Next come from the seeded bag, uncounted. The
+    third entry is the filler a first hold would use up (see `deal`)."""
+    r = state.rules
+    return replace(state, queue=tuple(piece_at(r.seed, r.opening, i) for i in range(3)))
+
+
+def deal(state: GameState, shape: PieceType) -> GameState:
+    """Put `shape` in Next. While the hold slot is empty, a hold would use up two entries, so the one
+    after Next is filled as well, from the seeded bag. That filler is replaced by the next deal unless the
+    Player does make its first hold; it is never counted by the penalty rule."""
+    r, i = state.rules, state.next_index
+    queue = state.queue[:i] + (shape,)
+    if state.hold is None:
+        queue += (piece_at(r.seed, r.opening, i + 1),)
+    return replace(state, queue=queue)
 
 
 # ---------------------------------------------------------------------------- hashing (parity tests)

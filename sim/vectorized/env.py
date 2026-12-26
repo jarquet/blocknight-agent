@@ -63,6 +63,7 @@ class Batch:
     opening: torch.Tensor      # (N, 14) piece codes
     opening_len: torch.Tensor
     objective_lines: torch.Tensor  # 0 = none
+    dealt: torch.Tensor        # bool: writable queue (Adversary mode), kept in `opening` as a ring
 
     @property
     def n(self) -> int:
@@ -116,6 +117,7 @@ def reset(rules: list[E.Rules], device: torch.device | str = "cpu") -> Batch:
         opening=opening,
         opening_len=torch.tensor([len(r.opening) for r in rules], **i64),
         objective_lines=torch.tensor([r.objective_lines or 0 for r in rules], **i64),
+        dealt=torch.zeros(n, dtype=torch.bool, device=device),
     )
     return spawn(b, torch.ones(n, dtype=torch.bool, device=device))
 
@@ -134,7 +136,48 @@ def reset_rows(b: Batch, mask: torch.Tensor, seeds: torch.Tensor) -> Batch:
         perfect_clears=z(b.perfect_clears, 0), zen_clears=z(b.zen_clears, 0), outcome=z(b.outcome, 0),
         seed=torch.where(m, seeds, b.seed), opening_len=z(b.opening_len, 0),
     )
+    fill = m & b.dealt
+    if bool(fill.any()):
+        b = _fill_opening(b, fill)
     return spawn(b, m)
+
+
+# ---------------------------------------------------------------------------- writable queue (Adversary mode)
+
+def _fill_opening(b: Batch, mask: torch.Tensor) -> Batch:
+    """The first three queue entries of a dealt game: active, Next and the first-hold filler, from the bag."""
+    first = torch.cat([rng.bag_permutation(b.seed, torch.zeros_like(b.seed))[:, :3], b.opening[:, 3:]], 1)
+    return replace(b, opening=torch.where(mask.unsqueeze(1), first, b.opening))
+
+
+def start_dealt(b: Batch, mask: torch.Tensor | None = None) -> Batch:
+    """Switch new games (empty `Rules.opening`) to a writable queue (sim.reference.engine.start_dealt).
+    Restarts through `reset_rows` keep the writable queue."""
+    mask = torch.ones(b.n, dtype=torch.bool, device=b.device) if mask is None else mask
+    return replace(_fill_opening(b, mask), dealt=b.dealt | mask)
+
+
+def deal(b: Batch, piece: torch.Tensor, mask: torch.Tensor) -> Batch:
+    """Put piece codes (N,) in Next where mask is set, plus the first-hold filler while hold is empty
+    (sim.reference.engine.deal)."""
+    i = b.next_index
+    opening = b.opening.scatter(1, (i % MAX_OPENING).unsqueeze(1), piece.unsqueeze(1))
+    empty = mask & (b.hold == 0)
+    if bool(empty.any()):
+        filler = rng.piece_at(b.seed, b.opening, torch.zeros_like(i), i + 1)
+        filled = opening.scatter(1, ((i + 1) % MAX_OPENING).unsqueeze(1), filler.unsqueeze(1))
+        opening = torch.where(empty.unsqueeze(1), filled, opening)
+    return replace(b, opening=torch.where(mask.unsqueeze(1), opening, b.opening))
+
+
+def queue_at(b: Batch, index: torch.Tensor) -> torch.Tensor:
+    """Piece code at queue position `index` (N,): the writable ring for dealt games, else opening + bag."""
+    if not bool(b.dealt.any()):
+        return rng.piece_at(b.seed, b.opening, b.opening_len, index)
+    ring = b.opening.gather(1, (index % MAX_OPENING).unsqueeze(1)).squeeze(1)
+    if bool(b.dealt.all()):
+        return ring
+    return torch.where(b.dealt, ring, rng.piece_at(b.seed, b.opening, b.opening_len, index))
 
 
 # ---------------------------------------------------------------------------- geometry
@@ -210,7 +253,7 @@ def spawn(b: Batch, mask: torch.Tensor) -> Batch:
     """Engine.spawn for games in mask, with Zen's clear-and-retry (up to 4 times)."""
     pending = mask
     for attempt in range(5):
-        t = rng.piece_at(b.seed, b.opening, b.opening_len, b.next_index)
+        t = queue_at(b, b.next_index)
         b = replace(b, next_index=b.next_index + pending.to(torch.int64))
         zero = torch.zeros_like(t)
         fits = can_place(b.board, t, zero, on("SPAWN_X", b.device)[t], on("SPAWN_Y", b.device)[t])
