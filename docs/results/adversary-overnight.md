@@ -110,3 +110,4 @@ Each row is its own Adversary, fine-tuned for 6,000 steps from the 3.0 sd / 3 pi
   Against weaker Adversaries the trained Players do last longer (`rounds_a`'s `adversary_03`: v1 236, others 290 to 349).
 - 04:38 Ended the round 5 Player half on Spark B early (18,000 steps without a gain on `adversary_04`), kept its best
   checkpoint and went on with the Adversary half, which still improves.
+- 04:53 `adversary_05` on Spark B (careful half): 183 pieces filtered after 4,000 steps, from 196 at step 2,000.
