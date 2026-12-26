@@ -20,6 +20,13 @@ you did not want: a strong Adversary does best when it never breaks it. The pric
 another night of training, because everything after Phase D ran at 3 and 3, as you asked. If you would rather keep
 tonight's models, stay at 3 and 3.
 
+> **Correction, 2026-12-26 09:50.** The case for 2.5 sd below rests on the Phase D Adversary for that setting, which was weak.
+> Played at 2.5 sd without any retraining, the final Adversary `b5` still does better when it never breaks the rule on
+> purpose (64 validation games, median: v1 228 against 290.5, `a3` 214 against 271). So 2.5 may not make a penalty worth
+> taking for a strong Adversary. It does weaken the Adversary somewhat: `b5` at its best needs 214 to 228 pieces for v1 and
+> `a3` instead of about 150 to 160. Jonathan chose to try 2.5 and 3; rounds at that setting run since 09:35
+> (`rounds_c` on Spark A, `rounds_d` on Spark B) and will settle it.
+
 ## What finished
 
 | Part | State |
@@ -368,3 +375,7 @@ current half round.
   misplays: a3 1,611 mean lines, a1 1,956, v1 2,653 (baseline 770). Both are weaker than v1 there.
 - 06:41 All held-out games done. Phase B repeated against the trained Adversaries on validation seeds.
 - 06:45 p1 measured on ADR 0003 too: 99/100 at 5% misplays, so it does not pass. a3 and a1 do.
+- 09:35 Jonathan: try 2.5 sd and 3 picks first; the Adversary's advantage should shrink without making it trivial for the
+  Player. `rounds_c` (Spark A: Players v1, p1, a3; Adversaries `d_t2.5_p3`, a4) and `rounds_d` (Spark B, careful rounds:
+  Players v1, a3, a1; Adversaries `d_t2.5_p3`, b5) start with `player_rounds25.json` and `adversary_rounds25.json`, 30 minutes per
+  Player half and 45 per Adversary half, last half ending by 15:30.
