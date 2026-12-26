@@ -19,3 +19,8 @@ In progress. The answer goes here once the final evaluations are in.
   penalties per 100 pieces), never topped v1 out, and so had nothing to learn from. `adversary_c4` (Spark A) and
   `c5` (Spark B) restart with 40% of the training games played with the "avoid" filter, as a source of
   experience only. The trained policy itself has no filter.
+- 22:51 `adversary_c4` and `c5` stopped: same collapse, so the missing "avoid" experience was not the cause. The
+  logs show the damage in the first 250 to 750 steps, before the first top-out: a new stage empties the replay
+  and starts all games at piece 0, so about 1,000 updates bootstrap from states with no outcome and erase what
+  the network knew. `adversary_c6` (Spark A) and `c7` (Spark B) collect 600 steps with the frozen network before
+  the first update, with half the learning rate.

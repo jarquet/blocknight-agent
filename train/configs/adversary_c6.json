@@ -1,0 +1,13 @@
+{
+ "name": "adversary_c6",
+ "init": "runs/adversary_c/best_stage1.pt",
+ "gamma": 0.99,
+ "n_step": 5,
+ "lr": 5e-5,
+ "eps_max": 0.15,
+ "sz_games": 0.03,
+ "avoid_games": 0.3,
+ "warmup_steps": 600,
+ "val_every": 1500,
+ "stages": [{"steps": 16000, "penalty": {"threshold_sd": 3.0, "penalty_picks": 3}}]
+}
