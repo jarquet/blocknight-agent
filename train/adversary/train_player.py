@@ -7,7 +7,8 @@ number of trained Adversaries. The penalty rule applies to all but the 7-bag, an
 being trained picks the pieces itself.
 
 Checkpoints are chosen on validation seeds: mean pieces survived over the validation dealers, scaled down
-when normal play gets worse (10% misplays: lines below `keep_lines`; 5% misplays: any lost game).
+when normal play gets worse than the original v1's (10% misplays: lines below `keep_normal` of its
+lines on the same seeds; 5% misplays: any lost game).
 
     python -m train.adversary.train_player --config train/configs/player_scripted.json [--resume]
 """
@@ -23,7 +24,7 @@ from pathlib import Path
 import torch
 import torch.nn.functional as Fn
 
-from eval.harness import eval_seeds, play as harness_play, value_policy_from_net, zen_rules
+from eval.harness import eval_seeds, play as harness_play, zen_rules
 from sim.vectorized import env as V
 from sim.vectorized.penalty import PenaltyConfig
 from train.value_rl.model import ROWS, ValueNet, encode
@@ -33,11 +34,11 @@ from . import game as G, match as M
 from .model import load_player
 
 DEFAULTS = dict(
-    name="player", init="train/value_rl/checkpoints/v1.pt", gamma=0.99, lr=3e-5, batch=2048,
+    name="player", init="train/value_rl/checkpoints/v1.pt", normal_from="train/value_rl/checkpoints/v1.pt", gamma=0.99, lr=3e-5, batch=2048,
     updates_per_step=2, buffer=2_000_000, warmup=100_000, target_tau=0.002, eps=0.01, max_pieces=2000,
     penalty={}, steps=1_000_000, max_minutes=None,
     groups=[{"dealer": "bag", "envs": 512, "misplay": [0.0, 0.05, 0.1], "col_off": 0.02, "misread": 0.001}],
-    val_dealers=["sz"], val_every=2000, val_games=48, val_cap=600, keep_lines=1500, normal_cap=5000,
+    val_dealers=["sz"], val_every=3000, val_games=48, val_cap=600, keep_normal=0.9, normal_cap=2500,
     log_every=250, save_every=2000, seed=0, device="cuda",
 )
 
@@ -60,6 +61,20 @@ def main() -> None:
     run_dir.mkdir(parents=True, exist_ok=True)
     (run_dir / "config.json").write_text(json.dumps(cfg, indent=1))
     train(cfg, run_dir)
+
+
+def normal_play(net, gamma: float, seeds: list[int], cap: int, device) -> tuple[float, int]:
+    """Plain 7-bag games: mean lines at 10% misplays, and games lost at 5%. The noise is the same every time."""
+    def act(before, s, aft, ids):
+        board, ctx = encode(aft.after, net.context)
+        q = (aft.after.lines - before.lines[aft.game]).float() + gamma * (~G.topped_out(aft.after)).float() * G.values(net, board, ctx)
+        dense = torch.full(s.valid.shape, float("-inf"), device=board.device)
+        dense[aft.game, aft.slot] = q
+        return dense.argmax(1)
+
+    r10 = harness_play(act, seeds, cap, device, misplay=0.1, noise_seed=1)
+    r5 = harness_play(act, seeds, cap, device, misplay=0.05, noise_seed=2)
+    return sum(r10["lines"]) / len(seeds), len(seeds) - sum(r5["capped"])
 
 
 def train(cfg: dict, run_dir: Path) -> None:
@@ -120,6 +135,10 @@ def train(cfg: dict, run_dir: Path) -> None:
     n, names = len(group), [g["dealer"].split("=")[0] for g in cfg["groups"]]
     val_dealers = [M.make_dealer(spec, net, device) for spec in cfg["val_dealers"]]
 
+    if "normal_ref" not in state:  # v1, whatever this run starts from
+        ref = load_player(cfg["normal_from"], device).to(memory_format=torch.channels_last)
+        state["normal_ref"], lost5 = normal_play(ref, cfg["gamma"], val_seeds, cfg["normal_cap"], device)
+        emit({"step": state["step"], "normal_ref_lines_at_10": round(state["normal_ref"], 1), "lost_at_5": lost5})
     arena = G.Arena(V.reset(zen_rules(seeds(n).tolist()), device), rule, dealers, device)
     buf = Buffer(cfg["buffer"], device, arch["context"])
     prev_board, prev_ctx = torch.zeros(n, 1, ROWS, V.W, device=device), torch.zeros(n, arch["context"], device=device)
@@ -208,13 +227,9 @@ def train(cfg: dict, run_dir: Path) -> None:
                 r = M.summarize(M.play(net, dealer, val_seeds, cfg["val_cap"], rule, device), cfg["val_cap"])
                 entry[f"val_{name}"] = {"mean": r["mean_pieces"], "median": r["median_pieces"], "capped": r["capped"]}
                 total += r["mean_pieces"] / len(val_dealers)
-            pol = value_policy_from_net(net, cfg["gamma"], bf16=False)
-            r10 = harness_play(pol, val_seeds, cfg["normal_cap"], device, misplay=0.1, noise_seed=step)
-            r5 = harness_play(pol, val_seeds, cfg["normal_cap"], device, misplay=0.05, noise_seed=step + 1)
+            lines, lost5 = normal_play(net, cfg["gamma"], val_seeds, cfg["normal_cap"], device)
             net.train()
-            lines = sum(r10["lines"]) / len(val_seeds)
-            lost5 = len(val_seeds) - sum(r5["capped"])
-            val = total * min(1.0, lines / cfg["keep_lines"]) * (1 - lost5 / len(val_seeds)) ** 2
+            val = total * min(1.0, lines / (cfg["keep_normal"] * state["normal_ref"])) * (1 - lost5 / len(val_seeds)) ** 2
             better = val > state["best"]
             state["best"] = max(state["best"], val)
             emit(entry | {"val_pieces": round(total, 1), "lines_at_10": round(lines, 1), "lost_at_5": lost5,
