@@ -126,3 +126,4 @@ Each row is its own Adversary, fine-tuned for 6,000 steps from the 3.0 sd / 3 pi
   HELD-OUT SEEDS, second use: the six Phase D Adversaries against v1 and a3, on Spark A.
 - 05:53 Held-out matrix: v1, a1 and b5 done or nearly so, the rest is running on both Sparks. a1 and a3 survived all
   100 clean ADR 0003 games to the cap; the runs with misplays continue.
+- 06:08 Phase D repeated on held-out seeds: same picture as on validation. ADR 0003 at 5% misplays done, 10% running.
