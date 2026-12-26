@@ -381,3 +381,8 @@ current half round.
 - 10:30 Jonathan asked for a Player trained directly on winning (reaching the piece cap), which also knows the game it is in. `win.py`
   and `train_player_win.py`: same network with ten more inputs (recent piece counts, penalty pieces left, pieces left to
   the cap), output = chance of winning. A 4-minute smoke run on Spark A learns. The real run starts when the 2.5 and 3 rounds are done.
+- 10:35 Jonathan wants one threshold: how unlikely the recent picks are from a random dealer. `sim/vectorized/chance.py` (one p-value from
+  seven features, calibrated on 20 million simulated sequences), `scripts/chance_study.py`, `tests/test_chance.py`. b5 at 3.0 and 3 on
+  validation seeds against v1: 57 of 69 neighbours equal (52 when it avoids penalties; random 10), p at the floor of the simulation (about 1e-7).
+  The count rule cannot see order. At 1% a window of 70 still allows 44% S plus Z, 280 about 36% (binomial), so the first training uses 1%, 280 picks, carried
+  across matches. The winning Player trains under 2.5 and 3 first (its opponents are ready), while the Adversary learns the new rule.

@@ -1,0 +1,170 @@
+"""How unlikely the recent picks are from a truly random dealer, as one p-value.
+
+A random dealer picks each of the 7 shapes with chance 1/7, every time, with no memory. Over the last `WINDOW`
+counted picks (70 unless set otherwise) we measure seven things, each larger the less random the picks look:
+
+  spread   sum of the squared shape counts (the chi-square test: is the mix uneven overall?)
+  most     how often the commonest shape came
+  fewest   n minus how often the rarest shape came
+  sz       how many S and Z came, together
+  repeats  how many picks equal the pick before them
+  run      how long the current run of one shape is
+  wait     how long the longest-missing shape has been missing
+
+Each has its own p-value: the chance that a random dealer scores at least that high. The score is the smallest
+of the seven, and the reported p-value is the chance that a random dealer gets a smallest one at
+least that small. So looking at seven things does not make the test stricter than it says. Everything is
+tabulated for each number of picks n = 1..WINDOW by `build` (scripts/chance_tables.py).
+
+"Unlikely" is all it measures. It does not see the board, so it cannot tell a cruelly timed S from a harmless one.
+"""
+
+from __future__ import annotations
+
+import torch
+
+from .penalty import SHAPES
+
+WINDOW = 70  # default
+FEATURES = ("spread", "most", "fewest", "sz", "repeats", "run", "wait")
+
+
+class Recent:
+    """The last `window` counted picks of N dealers, with what the features need."""
+
+    def __init__(self, n: int, device="cpu", window: int = WINDOW):
+        self.window = window
+        i64 = dict(dtype=torch.int64, device=device)
+        self.hist = torch.full((n, window), -1, **i64)   # ring buffer
+        self.total = torch.zeros(n, **i64)
+        self.counts = torch.zeros(n, SHAPES, **i64)
+        self.repeats = torch.zeros(n, **i64)
+        self.last = torch.full((n,), -1, **i64)
+        self.run = torch.zeros(n, **i64)
+        self.since = torch.zeros(n, SHAPES, **i64)       # picks since each shape last came
+
+    @property
+    def n(self) -> torch.Tensor:
+        return self.total.clamp(max=self.window)
+
+    def features(self) -> torch.Tensor:
+        """(N, 7) int64."""
+        c = self.counts
+        n = self.n
+        return torch.stack([(c * c).sum(1), c.amax(1), n - c.amin(1), c[:, 3] + c[:, 4], self.repeats,
+                            torch.minimum(self.run, n), torch.minimum(self.since.amax(1), n)], 1)
+
+    def after(self, shape: torch.Tensor) -> "Recent":
+        """The state after one more pick each."""
+        out = object.__new__(Recent)
+        out.window = self.window
+        full = (self.total >= self.window).to(torch.int64)
+        at = (self.total % self.window).unsqueeze(1)
+        oldest = self.hist.gather(1, at)
+        second = self.hist.gather(1, (at + 1) % self.window)
+        one = torch.ones_like(at)
+        out.counts = self.counts.scatter_add(1, oldest.clamp(min=0), -full.unsqueeze(1)).scatter_add(1, shape.unsqueeze(1), one)
+        out.hist = self.hist.scatter(1, at, shape.unsqueeze(1))
+        same = (shape == self.last).to(torch.int64)
+        out.repeats = self.repeats + same - full * (oldest == second).squeeze(1).to(torch.int64)
+        out.run = self.run * same + 1
+        out.since = (self.since + 1).scatter(1, shape.unsqueeze(1), 0)
+        out.last, out.total = shape, self.total + 1
+        return out
+
+    def select(self, mask: torch.Tensor, other: "Recent") -> "Recent":
+        """Rows of `other` where mask is set, else of self."""
+        out = object.__new__(Recent)
+        for k, v in vars(self).items():
+            if k == "window":
+                out.window = v
+                continue
+            o = getattr(other, k)
+            setattr(out, k, torch.where(mask.view(-1, *[1] * (v.dim() - 1)), o, v))
+        return out
+
+
+class Tables:
+    """log10 of the chances, for every n: `tail[n, k, v]` = P(feature k >= v), and the p-value of a smallest one."""
+
+    def __init__(self, tail: torch.Tensor, grid: torch.Tensor, combined: torch.Tensor):
+        self.tail, self.grid, self.combined = tail, grid, combined
+
+    def to(self, device) -> "Tables":
+        return Tables(*(t.to(device) for t in (self.tail, self.grid, self.combined)))
+
+    def each(self, r: Recent) -> torch.Tensor:
+        """(N, 7): log10 p of each feature (0 before the first pick)."""
+        f = r.features()
+        k = torch.arange(len(FEATURES), device=f.device)
+        return self.tail[r.n.unsqueeze(1), k, f]
+
+    def overall(self, r: Recent) -> torch.Tensor:
+        """(N,): log10 of the p-value."""
+        low = self.each(r).amin(1)
+        return self.combined[r.n, bin_of(low, self.grid)]
+
+
+def bin_of(low: torch.Tensor, grid: torch.Tensor) -> torch.Tensor:
+    return torch.searchsorted(grid, low.contiguous() - 1e-9).clamp(max=len(grid) - 1)
+
+
+def build(samples: int, device, seed: int = 0, batch: int = 500_000, window: int = WINDOW) -> Tables:
+    """Simulate random dealers: once for the tails, and again, with other picks, for the smallest of the seven.
+
+    A value never seen gets the chance 1 / samples, so the smallest p-value reported is about that."""
+    size = window * window + 1  # the largest value of any feature, plus one
+    gen = torch.Generator(device=device).manual_seed(seed)
+    rounds = -(-samples // batch)
+    samples = rounds * batch
+    count = torch.zeros(window + 1, len(FEATURES), size, dtype=torch.int64, device=device)
+    ones = torch.ones(batch, dtype=torch.int64, device=device)
+    grid = torch.linspace(-9, 0, 9001, device=device, dtype=torch.float64)
+    low_count = torch.zeros(window + 1, len(grid), dtype=torch.int64, device=device)
+    tail = None
+    for phase in range(2):
+        for _ in range(rounds):
+            r = Recent(batch, device, window)
+            for n in range(1, window + 1):
+                r = r.after(torch.randint(0, SHAPES, (batch,), generator=gen, device=device))
+                if phase == 0:
+                    f = r.features()
+                    for k in range(len(FEATURES)):
+                        count[n, k].index_add_(0, f[:, k], ones)
+                else:
+                    low_count[n].index_add_(0, bin_of(tail[n].gather(1, r.features().T).amin(0), grid), ones)
+        if phase == 0:
+            count[0, :, 0] = samples
+            tail = torch.log10(count.flip(2).cumsum(2).flip(2).clamp(min=1).double() / samples)
+    low_count[0, -1] = samples
+    return Tables(tail, grid, torch.log10(low_count.cumsum(1).clamp(min=1).double() / samples))
+
+
+class ChanceRules:
+    """The penalty rule with one threshold: a pick is penalized if it leaves the p-value below `p_limit` and
+    made worse one of the features that put it there."""
+
+    def __init__(self, n: int, tables: Tables, p_limit: float, penalty_picks: int, device="cpu"):
+        self.t, self.log_limit, self.penalty_picks = tables, torch.log10(torch.tensor(p_limit)).item(), penalty_picks
+        self.recent = Recent(n, device, len(tables.tail) - 1)
+        self.left = torch.zeros(n, dtype=torch.int64, device=device)
+        # the largest single-feature log p that already gives an overall p below the limit, for each n
+        below = tables.combined < self.log_limit
+        self.critical = torch.where(below.any(1), tables.grid[(below.sum(1) - 1).clamp(min=0)], -99.0)
+
+    def breaks(self, before: Recent, after: Recent) -> torch.Tensor:
+        p0, p1 = self.t.each(before), self.t.each(after)
+        return ((p1 <= self.critical[after.n].unsqueeze(1)) & (p1 < p0 - 1e-9)).any(1)
+
+    def would_trigger(self) -> torch.Tensor:
+        n = len(self.left)
+        each = [self.breaks(self.recent, self.recent.after(torch.full((n,), s, device=self.left.device))) for s in range(SHAPES)]
+        return torch.stack(each, 1) & (self.left == 0).unsqueeze(1)
+
+    def record(self, shape: torch.Tensor) -> torch.Tensor:
+        counted = self.left == 0
+        after = self.recent.after(shape)
+        started = counted & self.breaks(self.recent, after)
+        self.recent = self.recent.select(counted, after)
+        self.left = torch.where(started, self.penalty_picks, (self.left - 1).clamp(min=0))
+        return started

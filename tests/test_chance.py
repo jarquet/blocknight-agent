@@ -1,0 +1,73 @@
+"""The one-threshold randomness measure (sim/vectorized/chance.py) against plain Python and exact chances."""
+
+from __future__ import annotations
+
+import random
+from math import comb
+
+import pytest
+import torch
+
+from sim.vectorized import chance as C
+
+DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
+
+
+def plain_features(picks: list[int], window: int) -> list[int]:
+    w = picks[-window:]
+    c = [w.count(s) for s in range(7)]
+    run = next((i for i, s in enumerate(reversed(w)) if s != w[-1]), len(w))
+    wait = max(w[::-1].index(s) if s in w else len(w) for s in range(7))
+    return [sum(x * x for x in c), max(c), len(w) - min(c), c[3] + c[4], sum(a == b for a, b in zip(w, w[1:])), run, wait]
+
+
+@pytest.mark.parametrize("window", [70, 20])
+def test_features_match_plain_python(window):
+    r = random.Random(window)
+    n, length = 60, 170
+    seqs = []
+    for g in range(n):  # from random to very lumpy
+        q = [r.randrange(7)]
+        while len(q) < length:
+            q.append(q[-1] if r.random() < g / n else r.choice((0, 1, 2, 3, 4, 5, 6) if g % 2 else (3, 4, 4, 6)))
+        seqs.append(q)
+    rec, picks = C.Recent(n, DEVICE, window), torch.tensor(seqs, device=DEVICE)
+    for i in range(length):
+        rec = rec.after(picks[:, i])
+        assert rec.features().tolist() == [plain_features(q[: i + 1], window) for q in seqs], i
+
+
+@pytest.fixture(scope="module")
+def tables():
+    return C.build(400_000, DEVICE, batch=200_000)
+
+
+def test_tails_match_exact_chances(tables):
+    tail = 10 ** tables.tail[70].cpu()
+    for k in (25, 30):  # S plus Z is binomial with chance 2/7
+        exact = sum(comb(70, i) * (2 / 7) ** i * (5 / 7) ** (70 - i) for i in range(k, 71))
+        assert abs(float(tail[3, k]) - exact) < 5 * (exact / 400_000) ** 0.5
+    for k in (2, 3, 4):  # a run of at least k ends here
+        assert abs(float(tail[5, k]) - 7.0 ** (1 - k)) < 5 * (7.0 ** (1 - k) / 400_000) ** 0.5
+
+
+def test_a_random_dealer_falls_below_p_about_p_of_the_time(tables):
+    """At any one moment. Discrete counts make it somewhat rarer, never clearly more often."""
+    gen = torch.Generator(device=DEVICE).manual_seed(5)
+    rec = C.Recent(100_000, DEVICE)
+    for i in range(1, 121):
+        rec = rec.after(torch.randint(0, 7, (100_000,), generator=gen, device=DEVICE))
+        if i in (20, 70, 120):
+            p = 10 ** tables.overall(rec)
+            for limit in (0.05, 0.01):
+                share = float((p <= limit).float().mean())
+                assert 0.4 * limit < share < 1.12 * limit, (i, limit, share)
+
+
+def test_rule_trips_on_a_run_and_on_a_long_wait(tables):
+    rule = C.ChanceRules(1, tables, 0.01, 3, DEVICE)
+    tripped = [bool(rule.record(torch.tensor([3], device=DEVICE))[0]) for _ in range(6)]
+    assert True in tripped[:5]
+    rule = C.ChanceRules(1, tables, 0.01, 3, DEVICE)
+    at = next(i for i in range(200) if bool(rule.record(torch.tensor([1 + i % 6], device=DEVICE))[0]))
+    assert 25 < at < 60  # no I at all, otherwise perfectly even
