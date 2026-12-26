@@ -1,0 +1,7 @@
+{
+ "name": "adversary_d",
+ "init": "runs/adversary_c/best.pt",
+ "eps_max": 0.3,
+ "sz_games": 0.05,
+ "stages": [{"steps": 6000, "penalty": {"threshold_sd": 3.0, "penalty_picks": 3}}]
+}
