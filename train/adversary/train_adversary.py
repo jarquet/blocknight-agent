@@ -9,6 +9,11 @@ Transitions go into a time-ordered replay (steps x games), from which n-step dou
 At a penalty state the Adversary does not choose, so the target bootstraps from the value of the pick that
 the Player actually made there, not from the maximum.
 
+Exploration: each game has its own epsilon, a few games deal alternating S and Z, and `avoid_games` of the
+games apply the scripted filter (no avoidable penalty) to the network's own ranking. Without those games a
+policy that starts to break the rule all the time never tops the Player out again, and has nothing to learn
+from (runs adversary_c2 and c3). The filter is only a source of experience: the trained policy is unfiltered.
+
 The curriculum is a list of stages, each with its own penalty settings (null = rule off). A new stage starts
 fresh games and an empty replay, and keeps the network. After every `val_every` steps the trainer plays
 the validation seeds without exploration under the current stage's rule. The best network of each stage is
@@ -40,7 +45,7 @@ from .model import CONTEXT, AdversaryNet, encode, load_adversary, load_player
 DEFAULTS = dict(
     name="adversary", players=["train/value_rl/checkpoints/v1.pt"], envs=1024, gamma=0.985, n_step=3,
     lr=1e-4, batch=2048, updates_per_step=4, replay_steps=1500, warmup_steps=60, target_tau=0.005,
-    eps_max=0.3, eps_power=6.0, sz_games=0.1, max_pieces=800, shape_height=0.3, shape_holes=0.3,
+    eps_max=0.3, eps_power=6.0, sz_games=0.1, avoid_games=0.0, max_pieces=800, shape_height=0.3, shape_holes=0.3,
     channels=32, hidden=256, init=None, conv_from="train/value_rl/checkpoints/v1.pt",
     stages=[{"steps": 20000, "penalty": None}], max_minutes=None,
     val_every=2000, val_games=64, val_cap=600, log_every=250, save_every=2000, seed=0, device="cuda",
@@ -200,6 +205,7 @@ def train(cfg: dict, run_dir: Path) -> None:
         arena = G.Arena(b, rule, [(n, G.Net(net))], device)
         replay.clear()
         sz = torch.rand(n, generator=gen, device=device) < cfg["sz_games"]
+        careful = torch.rand(n, generator=gen, device=device) < cfg["avoid_games"]
         phi = torch.zeros(n, device=device)
         # Finished games since the last log: count, pieces; plus penalties and picks.
         fin = torch.zeros(6, device=device)
@@ -207,6 +213,8 @@ def train(cfg: dict, run_dir: Path) -> None:
         tick, tick_step = time.perf_counter(), state["step"]
 
         def explore(turn: G.Turn, shape: torch.Tensor) -> torch.Tensor:
+            if cfg["avoid_games"]:
+                shape = torch.where(careful, G.avoiding(arena.dealers[0][1].q(turn), turn.would), shape)
             shape = torch.where(sz, 3 + turn.b.next_index % 2, shape)
             rnd = torch.randint(0, SHAPES, (n,), generator=gen, device=device)
             return torch.where(torch.rand(n, generator=gen, device=device) < eps, rnd, shape)
@@ -239,6 +247,7 @@ def train(cfg: dict, run_dir: Path) -> None:
             arena.restart(over, seeds(n))
             phi = new_phi * (~over).float()
             sz = torch.where(over, torch.rand(n, generator=gen, device=device) < cfg["sz_games"], sz)
+            careful = torch.where(over, torch.rand(n, generator=gen, device=device) < cfg["avoid_games"], careful)
             state["step"] += 1
             state["stage_step"] += 1
             step = state["step"]
@@ -280,6 +289,7 @@ def train(cfg: dict, run_dir: Path) -> None:
             if step % cfg["val_every"] == 0 or last or out_of_time:
                 net.eval()
                 rows = [M.summarize(M.play(p, G.Net(net), val_seeds, cfg["val_cap"], rule, device), cfg["val_cap"]) for p in players]
+                avoid = [M.summarize(M.play(players[-1], G.Net(net, avoid=True), val_seeds, cfg["val_cap"], rule, device), cfg["val_cap"])]
                 net.train()
                 mean = sum(r["mean_pieces"] for r in rows) / len(rows)
                 better = mean < state["best"]
@@ -288,7 +298,8 @@ def train(cfg: dict, run_dir: Path) -> None:
                       "median": [r["median_pieces"] for r in rows], "capped": [r["capped"] for r in rows],
                       "penalties_per_100": [r["penalties_per_100"] for r in rows],
                       "avoidable": [r["avoidable_penalties"] for r in rows],
-                      "player_share": [r["player_pick_share"] for r in rows]})
+                      "player_share": [r["player_pick_share"] for r in rows],
+                      "with_avoid_filter": avoid[0]["mean_pieces"]})  # better than unfiltered = its penalties are mistakes
                 if better:
                     save(run_dir / f"best_stage{state['stage']}.pt", val=rows)
                     save(run_dir / "best.pt", val=rows)

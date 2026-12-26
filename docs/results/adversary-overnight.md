@@ -15,3 +15,7 @@ In progress. The answer goes here once the final evaluations are in.
 - 22:09 `player_scripted` stopped after 12,000 steps, no gain since step 9,000. Best checkpoint = p1.
 - 22:09 `adversary_c2` (Spark A: discount 0.99, 8-step returns) and `adversary_c3` (Spark B: 0.995, 12-step) start
   from `adversary_c`'s 4 sd stage.
+- 22:33 `adversary_c2` and `c3` stopped: after the switch to 3 sd they broke the rule all the time (13 to 17
+  penalties per 100 pieces), never topped v1 out, and so had nothing to learn from. `adversary_c4` (Spark A) and
+  `c5` (Spark B) restart with 40% of the training games played with the "avoid" filter, as a source of
+  experience only. The trained policy itself has no filter.
