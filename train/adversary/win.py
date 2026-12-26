@@ -40,6 +40,8 @@ def placements(net, b: V.Batch, pen: PenaltyRules, cap):
     left = cap[aft.game] - aft.after.pieces
     board, ctx = encode(aft.after, 16)
     ctx = context(ctx, pen, aft.game, left)
+    if getattr(net, "blind", False):  # trained without the match state, to tell its effect from the goal's
+        ctx[:, 16:] = 0
     logit = G.values(net, board, ctx)
     logit = torch.where(G.topped_out(aft.after), -SURE, torch.where(left <= 0, SURE, logit))
     return s, aft, logit, board, ctx
