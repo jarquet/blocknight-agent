@@ -401,6 +401,7 @@ current half round.
 - 13:17 The winning Player got steadily worse after step 4000 (84, 74, 71, 60%) while its loss rose. Stopped. My guess: at lr 1e-4 it loses the fine board
   sense it inherited, because the chance of winning hardly differs between good placements early in a match. `player_win2` continues from the best version
   (w1) with lr 2e-5, a 4 times larger buffer, batch 4096, lam 0.9 and a slower target.
-- 13:45 `player_win2` reaches 93% (95, 94, 91) against the same frozen Adversaries; a3 had 57%. `rounds_c` had also levelled off (Adversary round 3 never beat
+- 13:36 `player_win2` reaches 93% (95, 94, 91) against the same frozen Adversaries; a3 had 57%. `rounds_c` had also levelled off (Adversary round 3 never beat
   its first validation), so it is stopped early too, at the round 2 versions. Spark A now trains the Adversary under the chance rule (1%, 280 picks, carried) on real matches: caps of
   100 to 400, a win is a top-out before the cap, it sees the pieces left like the Player, and its opponents are the winning Player (two thirds) and a3.
+- 13:45 Held-out seeds used: w2, a3 and v1 against c2, d2 filtered and b5 filtered at 2.5 and 3, caps 200, 300, 400 and 600 (100 games each).
