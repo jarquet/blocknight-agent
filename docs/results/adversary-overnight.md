@@ -50,3 +50,6 @@ In progress. The answer goes here once the final evaluations are in.
   training. `rounds_b` round 2: the Player gets better against the Adversaries, but its normal play at 10% misplays
   slips again (793, 752, 732 lines), so `rounds_b` also moves to the mix with more normal play from its next half
   round. Its last half round may now end at 06:00.
+- 01:01 `rounds_b` restarted with the new mix; its Adversary half of round 2 is running. The round 2 Player reached a
+  mean of 590 against `adversary_00b` and 461 against `adversary_01`, with 738 lines in normal play at 10% misplays.
+- 01:08 Phase D, 5 picks at step 4,500: 230 (3.0 sd) and 300 (2.5 sd). More picks for the Player help it, as expected.
