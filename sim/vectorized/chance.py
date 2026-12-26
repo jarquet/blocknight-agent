@@ -176,7 +176,10 @@ class ChanceRules:
 
     What counts is the pick, not whether the feature changed. In a full window a new S can replace an old S: nothing
     changes, but the picks stay as unlikely as before. An earlier version asked for a change, and an Adversary learned to
-    pay once and then deal 90% S and Z for free, across matches."""
+    pay once and then deal 90% S and Z for free, across matches.
+
+    The tests can also contradict each other (the rarest shape is not the longest missing), so that every pick pushes one.
+    Then the picks that push the fewest are free: there is always a way out without a penalty."""
 
     def __init__(self, n: int, tables: Tables, p_limit: float, penalty_picks: int, device="cpu", carry: bool = False):
         self.carry, self.size = carry, len(tables.tail) - 1
@@ -200,23 +203,26 @@ class ChanceRules:
                             (shape == 3) | (shape == 4), repeat, repeat,
                             before.since.gather(1, s).squeeze(1) < before.since.amax(1)], 1)  # wait: not the longest missing
 
-    def breaks(self, before: Recent, shape: torch.Tensor, after: Recent) -> torch.Tensor:
+    def faults(self, before: Recent, shape: torch.Tensor) -> torch.Tensor:
+        """(N,): how many tests this pick leaves too unlikely and pushes further."""
+        after = before.after(shape)
         far = self.t.each(after) <= self.critical[after.n].unsqueeze(1)
-        return (far & self.pushes(before, shape, after)).any(1)
+        return (far & self.pushes(before, shape, after)).sum(1)
 
     def would_trigger(self) -> torch.Tensor:
         n = len(self.left)
         each = []
         for s in range(SHAPES):
             shape = torch.full((n,), s, device=self.left.device)
-            each.append(self.breaks(self.recent, shape, self.recent.after(shape)))
-        return torch.stack(each, 1) & (self.left == 0).unsqueeze(1)
+            each.append(self.faults(self.recent, shape))
+        faults = torch.stack(each, 1)
+        return (faults > faults.amin(1, keepdim=True)) & (self.left == 0).unsqueeze(1)
 
     def record(self, shape: torch.Tensor, mask: torch.Tensor | None = None) -> torch.Tensor:
         mask = torch.ones_like(self.left, dtype=torch.bool) if mask is None else mask
         counted = mask & (self.left == 0)
         after = self.recent.after(shape)
-        started = counted & self.breaks(self.recent, shape, after)
+        started = counted & self.would_trigger().gather(1, shape.unsqueeze(1)).squeeze(1)
         self.recent = self.recent.select(counted, after)
         self.left = torch.where(started, self.penalty_picks, (self.left - mask.to(torch.int64)).clamp(min=0))
         return started

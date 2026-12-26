@@ -146,6 +146,8 @@ def make_dealer(spec: str, player_net, device) -> tuple[str, object]:
                       "worst": lambda: G.PlayersWorst(player_net, GAMMA)}[spec]()
     kind, _, rest = spec.rpartition(":") if spec.split("=")[0].count(":") else ("", "", spec)
     name, path = rest.split("=", 1)
+    if kind == "judge":  # deals what this lines Player would find worst, without avoidable penalties
+        return f"{kind}:{name}", G.PlayersWorst(load_player(path, device), GAMMA)
     net = load_adversary(path, device)
     return (f"{kind}:{name}" if kind else name), {"": lambda: G.Net(net), "avoid": lambda: G.Net(net, avoid=True),
                                                   "fair": lambda: G.FairThenAttack(net)}[kind]()

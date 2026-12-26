@@ -141,3 +141,14 @@ def test_a_random_dealer_is_penalized_on_at_most_p_of_its_picks(tables):
         rule = C.ChanceRules(20_000, tables, limit, 3, DEVICE)
         hits = sum(int(rule.record(torch.randint(0, 7, (20_000,), generator=gen, device=DEVICE)).sum()) for _ in range(400))
         assert 0.1 * limit < hits / (20_000 * 400) < 1.05 * limit
+
+
+def test_there_is_always_a_free_pick(tables):
+    """Also for dealers that got themselves deep into trouble."""
+    r = random.Random(21)
+    rule = C.ChanceRules(64, tables, 0.05, 3, DEVICE, carry=True)
+    for i in range(500):
+        would = rule.would_trigger()
+        assert not bool(would.all(1).any())
+        lumpy = [r.choice((3, 4, 4, g % 7)) if i < 250 else r.randrange(7) for g in range(64)]
+        rule.record(torch.tensor(lumpy, device=DEVICE))

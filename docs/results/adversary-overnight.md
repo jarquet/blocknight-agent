@@ -417,7 +417,7 @@ current half round.
 - 14:39 Jonathan asked for both READMEs to match the repo. Main's is updated (df91070, local), merged here, and this branch's README and ADR 0013 now cover the
   chance rule and the Player that plays to win.
 - 14:39 `adversary_chance2` at the 0.1% limit jumps at step 10000: at a cap of 600 the Player keeps 33% of validation matches as w2 and 2% as a3 (73% and 96% at step 7500).
-- 15:15 The jump of `adversary_chance2` was a loophole in the chance rule, not play: penalties fell to 0.06 per 100 pieces while it dealt about 90% S and Z. The rule only
+- 15:09 The jump of `adversary_chance2` was a loophole in the chance rule, not play: penalties fell to 0.06 per 100 pieces while it dealt about 90% S and Z. The rule only
   charged for getting worse, and a full window can stay equally bad for free. Fixed (a pick that keeps the p-value under the limit pays), tested, and the results of `adversary_chance2` and
   `adversary_chance3` are void. A random dealer now pays on 0.54% of picks at 1%, 0.06% at 0.1%. Restarted as `adversary_chance4` (Spark A: 0.01%, 0.1%, 1%) and `adversary_chance5`
   (Spark B: 0.1%). Without the match state the winning Player ended at 95% on validation, with it at 94%: the goal gives nearly all of the gain.
