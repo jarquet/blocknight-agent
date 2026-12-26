@@ -100,3 +100,5 @@ Each row is its own Adversary, fine-tuned for 6,000 steps from the 3.0 sd / 3 pi
   ended it before its first validation.
 - 03:42 Half the learning rate works: `adversary_04` on Spark B reached 258 pieces over the three newest Players (196
   filtered), the best so far. Spark A also uses 2.5e-5 from its round 3 Adversary half (changed in that Spark's copy).
+- 03:53 `adversary_04` keeps improving: 220 pieces on average over the three newest Players, all within 5 pieces of
+  each other in the median. On Spark A `player_03` went from 433 to 520 against `adversary_02`, normal play 833 lines.
