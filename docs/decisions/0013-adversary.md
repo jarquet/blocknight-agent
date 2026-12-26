@@ -39,8 +39,17 @@ hold would place Next itself and the game is expanded seven times.
 ### Training
 
 - **Adversary** (`train/adversary/train_adversary.py`): n-step double Q-learning on 7 outputs, one per shape.
-  Reward 1 for a top-out, discount 0.985, potential-based shaping on stack height and holes, no cost for
-  penalties. During a penalty the target bootstraps from the pick the Player made.
+  Reward 1 for a top-out, discount 0.99, 5-step returns, potential-based shaping on stack height and holes, no
+  cost for penalties. During a penalty the target bootstraps from the pick the Player made.
+- **Starting from a trained network needs a warm-up.** Every new stage empties the replay and starts all games
+  at piece 0. The first few hundred updates then see no finished game, bootstrap only from the network's own
+  estimates and erase what it knew (four runs collapsed this way). `warmup_steps` collects 600 steps with the
+  frozen network before the first update, and the learning rate is halved.
+- 30% of the Adversary's training games play its picks with avoidable penalties forbidden, for experience only.
+- PPO (`train_adversary_ppo.py`) also works, but was no better or faster than Q-learning in 15 minutes of
+  training, so the rounds use Q-learning.
+- **Normal play in the Player's mix.** With 416 of 1,024 games on the 7-bag, normal play at 10% misplays drifted
+  down by 10 to 17%. With 576 it holds better, at no visible cost against the Adversary.
 - **Player** (`train/adversary/train_player.py`): the TD rule of ADR 0004, same network and inputs, with some
   games against dealers and the rest normal 7-bag games with the ADR 0004 noise.
 - **Rounds** (`train/adversary/rounds.py`): the two in turns, against a pool of earlier versions.

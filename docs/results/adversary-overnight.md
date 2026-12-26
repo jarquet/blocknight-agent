@@ -74,3 +74,7 @@ Each row is its own Adversary, fine-tuned for 6,000 steps from the 3.0 sd / 3 pi
   This number moves by about 100 lines between neighboring checkpoints, so differences below that mean little.
 - 01:31 `rounds_b` round 2 finished: `adversary_02` takes out all three Player versions it was tested on after a
   median of about 280 to 300 pieces. Round 3 is running with the new mix: normal play back up to 816 lines.
+- 02:03 `rounds_b` round 3, Player half: hardly any gain against the newest Adversary (mean 304 to 307 pieces), some
+  against the one before it (445 to 552). The Player may be close to what this network can do against these picks;
+  even plain S/Z alternation tops it out after a mean of about 380 pieces.
+- 02:08 Both Sparks healthy. ADR 0013 updated with what training taught us.
