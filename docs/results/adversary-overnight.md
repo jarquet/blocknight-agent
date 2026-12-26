@@ -217,10 +217,9 @@ load v1 for the normal modes and the new Player only in Adversary mode, which co
 
 ## What I need from you
 
-1. **Choose `threshold_sd` and `penalty_picks`.** I recommend 2.5 and 3.
-2. **May I push the branch** `claude/project-thread-d13wu2`? It holds all commits so far, starting from the tag
-   `adversary-baseline`.
-3. **Go-ahead for Phase F** when your throttling test results are in.
+1. **Rule settings.** Answered: try 2.5 and 3 first (running, see the correction at the top).
+2. **Pushing the branch.** Answered: renamed to `adversary-training` and pushed on 2026-12-26.
+3. **Go-ahead for Phase F** when the throttling test results are in.
 
 ## Commands
 
