@@ -391,3 +391,5 @@ current half round.
   so the 2.5 and 3 rounds keep theirs. b5 without retraining: 16 penalties per 100 pieces, the Player picks 48%.
 - 11:03 Round 1 done on both Sparks, round 2 running. Adversary validation means: Spark A 253 to 203 (best step 13427), Spark B 238 to 202.
   Trial under the chance rule (1%, 280 picks, carried): b5, all but untrained for it, wins nothing by 600 pieces against any of 3 Players (24 games each).
+- 12:03 Round 2, Adversary halves: Spark A 182 (from 203), Spark B 197 (from 202). At 2.5 the plain Adversary on Spark A now does better taking penalties than
+  with the filter that avoids them (182 against 232 on validation), so it uses some on purpose; the careful one on Spark B does not gain from them (199 against 189).
