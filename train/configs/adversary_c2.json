@@ -1,0 +1,12 @@
+{
+ "name": "adversary_c2",
+ "init": "runs/adversary_c/best_stage1.pt",
+ "gamma": 0.99,
+ "n_step": 8,
+ "eps_max": 0.15,
+ "sz_games": 0.03,
+ "stages": [
+  {"steps": 4000, "penalty": {"threshold_sd": 3.5, "penalty_picks": 3}},
+  {"steps": 14000, "penalty": {"threshold_sd": 3.0, "penalty_picks": 3}}
+ ]
+}
