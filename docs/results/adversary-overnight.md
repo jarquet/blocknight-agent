@@ -393,3 +393,5 @@ current half round.
   Trial under the chance rule (1%, 280 picks, carried): b5, all but untrained for it, wins nothing by 600 pieces against any of 3 Players (24 games each).
 - 12:03 Round 2, Adversary halves: Spark A 182 (from 203), Spark B 197 (from 202). At 2.5 the plain Adversary on Spark A now does better taking penalties than
   with the filter that avoids them (182 against 232 on validation), so it uses some on purpose; the careful one on Spark B does not gain from them (199 against 189).
+- 12:35 Stopped `rounds_d` on Spark B early: three Player halves without a gain, and its Adversary flat (202, then 197). Its versions are kept, and the
+  same command resumes it. The winning Player starts there now, against c2, d2 (raw and filtered), c1 and b5, validated at a cap of 200.

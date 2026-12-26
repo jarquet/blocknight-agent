@@ -6,39 +6,42 @@
  },
  "groups": [
   {
-   "dealer": "b5=runs/final/adversaries/b5.pt",
-   "envs": 224
+   "dealer": "c2=runs/final25/c2.pt",
+   "envs": 288
+  },
+  {
+   "dealer": "avoid:d2=runs/final25/d2.pt",
+   "envs": 288
+  },
+  {
+   "dealer": "d2=runs/final25/d2.pt",
+   "envs": 160
+  },
+  {
+   "dealer": "c1=runs/final25/c1.pt",
+   "envs": 96
   },
   {
    "dealer": "avoid:b5=runs/final/adversaries/b5.pt",
-   "envs": 224
-  },
-  {
-   "dealer": "a4=runs/final/adversaries/a4.pt",
-   "envs": 160
-  },
-  {
-   "dealer": "avoid:a4=runs/final/adversaries/a4.pt",
-   "envs": 160
+   "envs": 96
   },
   {
    "dealer": "d25=runs/final/d25.pt",
-   "envs": 128
+   "envs": 32
   },
   {
    "dealer": "sz",
-   "envs": 64
+   "envs": 32
   },
   {
    "dealer": "uniform",
-   "envs": 64
+   "envs": 32
   }
  ],
  "val_dealers": [
-  "b5=runs/final/adversaries/b5.pt",
-  "avoid:b5=runs/final/adversaries/b5.pt",
-  "a4=runs/final/adversaries/a4.pt",
-  "avoid:a4=runs/final/adversaries/a4.pt"
+  "c2=runs/final25/c2.pt",
+  "avoid:d2=runs/final25/d2.pt",
+  "d2=runs/final25/d2.pt"
  ],
- "val_cap": 220
+ "val_cap": 200
 }
