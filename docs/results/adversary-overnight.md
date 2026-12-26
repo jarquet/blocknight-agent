@@ -98,3 +98,5 @@ Each row is its own Adversary, fine-tuned for 6,000 steps from the 3.0 sd / 3 pi
   version, and the Adversary trains mostly on filtered games and is chosen by them. Spark A stays with the plain rounds.
   A short smoke run on Spark B passed for the Player half; the Adversary half started but the smoke run's time limit
   ended it before its first validation.
+- 03:42 Half the learning rate works: `adversary_04` on Spark B reached 258 pieces over the three newest Players (196
+  filtered), the best so far. Spark A also uses 2.5e-5 from its round 3 Adversary half (changed in that Spark's copy).
