@@ -389,3 +389,5 @@ current half round.
 - 10:47 The chance rule is wired into the arena, the trainers and `match.py` (`--p-limit 0.01 --window 280 --carry`). The Adversary gets 28 more
   inputs under it (how close each feature is, which picks would be penalized, the last pick, waits). Its code runs from `~/blocknight-chance` on the Sparks,
   so the 2.5 and 3 rounds keep theirs. b5 without retraining: 16 penalties per 100 pieces, the Player picks 48%.
+- 11:03 Round 1 done on both Sparks, round 2 running. Adversary validation means: Spark A 253 to 203 (best step 13427), Spark B 238 to 202.
+  Trial under the chance rule (1%, 280 picks, carried): b5, all but untrained for it, wins nothing by 600 pieces against any of 3 Players (24 games each).
