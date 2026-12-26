@@ -127,3 +127,5 @@ Each row is its own Adversary, fine-tuned for 6,000 steps from the 3.0 sd / 3 pi
 - 05:53 Held-out matrix: v1, a1 and b5 done or nearly so, the rest is running on both Sparks. a1 and a3 survived all
   100 clean ADR 0003 games to the cap; the runs with misplays continue.
 - 06:08 Phase D repeated on held-out seeds: same picture as on validation. ADR 0003 at 5% misplays done, 10% running.
+- 06:15 ADR 0003 (100 games, cap 10,000, fp32): a3 and a1 both pass, 100/100 capped clean and with 5% misplays. At 10%
+  misplays: a3 1,611 mean lines, a1 1,956, v1 2,653 (baseline 770). Both are weaker than v1 there.
