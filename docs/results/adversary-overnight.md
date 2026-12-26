@@ -92,3 +92,9 @@ Each row is its own Adversary, fine-tuned for 6,000 steps from the 3.0 sd / 3 pi
 - 03:08 `player_04` on Spark B did not get better against the Adversary and lost normal play (625 to 738 lines at 10%
   misplays). The long Player half there will use half the learning rate (1.5e-5) and 704 of 1,024 games of normal
   play (changed only in that Spark's copy of `player_rounds.json`).
+- 03:31 On Spark B the gap keeps growing: `adversary_04` needs 305 pieces with its own choices and 214 with avoidable
+  penalties forbidden. Taking a penalty now costs it about a third. The Player only ever trained against the weaker
+  version, so Spark B's next rounds are "careful": half of the Player's Adversary games are against the filtered
+  version, and the Adversary trains mostly on filtered games and is chosen by them. Spark A stays with the plain rounds.
+  A short smoke run on Spark B passed for the Player half; the Adversary half started but the smoke run's time limit
+  ended it before its first validation.
