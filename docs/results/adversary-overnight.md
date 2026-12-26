@@ -386,3 +386,6 @@ current half round.
   validation seeds against v1: 57 of 69 neighbours equal (52 when it avoids penalties; random 10), p at the floor of the simulation (about 1e-7).
   The count rule cannot see order. At 1% a window of 70 still allows 44% S plus Z, 280 about 36% (binomial), so the first training uses 1%, 280 picks, carried
   across matches. The winning Player trains under 2.5 and 3 first (its opponents are ready), while the Adversary learns the new rule.
+- 10:55 The chance rule is wired into the arena, the trainers and `match.py` (`--p-limit 0.01 --window 280 --carry`). The Adversary gets 28 more
+  inputs under it (how close each feature is, which picks would be penalized, the last pick, waits). Its code runs from `~/blocknight-chance` on the Sparks,
+  so the 2.5 and 3 rounds keep theirs. b5 without retraining: 16 penalties per 100 pieces, the Player picks 48%.
