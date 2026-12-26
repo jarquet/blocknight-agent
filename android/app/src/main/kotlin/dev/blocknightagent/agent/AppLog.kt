@@ -15,7 +15,7 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Local logging: rotating text logs (files/logs/agent.log, then .1 .. .4, 1 MB each) and a stats file
+ * Local logging: rotating text logs (files/logs/agent.log, then .1 .. .4, 4 MB each) and a stats file
  * (files/stats.json). Read them with `adb shell run-as dev.blocknightagent.agent cat files/stats.json`.
  */
 class AppLog(context: Context) : AgentLog {
@@ -107,7 +107,7 @@ class AppLog(context: Context) : AgentLog {
 
     companion object {
         const val TAG = "BlockNightAgent"
-        private const val MAX_BYTES = 1_000_000L
+        private const val MAX_BYTES = 4_000_000L  // 5 files, 20 MB: about 10 days of play
         private const val KEEP = 5
     }
 }
