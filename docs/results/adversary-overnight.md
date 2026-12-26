@@ -82,3 +82,6 @@ Each row is its own Adversary, fine-tuned for 6,000 steps from the 3.0 sd / 3 pi
 - 02:28 `rounds_a` round 1 finished (Adversary mean over three Players 315), round 2 running, normal play 854 lines.
   On Spark B `adversary_03` does better with avoidable penalties forbidden (238 to 272) than on its own choice
   (290 to 313): at 3 sd the penalties it takes are now a mistake, not a tactic. The final matrix will play both.
+- 02:33 `adversary_03` on Spark B stopped improving after step 4,000 (validation means 312, 290, 313, 334). From its
+  next Adversary half, Spark B uses half the learning rate (2.5e-5, changed only in that Spark's copy of
+  `adversary_rounds.json`). Spark A keeps 5e-5 as the comparison. The best checkpoint is kept either way.
