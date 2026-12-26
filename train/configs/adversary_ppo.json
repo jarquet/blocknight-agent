@@ -1,0 +1,4 @@
+{
+ "name": "adversary_ppo",
+ "init": "runs/adversary_c/best_stage1.pt"
+}
