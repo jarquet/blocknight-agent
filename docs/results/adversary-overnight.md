@@ -24,3 +24,6 @@ In progress. The answer goes here once the final evaluations are in.
   and starts all games at piece 0, so about 1,000 updates bootstrap from states with no outcome and erase what
   the network knew. `adversary_c6` (Spark A) and `c7` (Spark B) collect 600 steps with the frozen network before
   the first update, with half the learning rate.
+- 23:00 `adversary_c6` no longer collapses and is improving (validation mean 345 to 283 pieces). `c7` (discount
+  0.985) was much worse and was stopped. `adversary_c8` (Spark B) tries 20-step returns: with 5-step returns a
+  top-out 250 pieces away needs 50 rounds of bootstrapping to reach the opening.
