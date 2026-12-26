@@ -1,0 +1,34 @@
+{
+ "name": "player_rounds25",
+ "penalty": {
+  "threshold_sd": 2.5,
+  "penalty_picks": 3
+ },
+ "groups": [
+  {
+   "dealer": "bag",
+   "envs": 640,
+   "misplay": [
+    0.0,
+    0.05,
+    0.1
+   ],
+   "col_off": 0.02,
+   "misread": 0.001
+  },
+  {
+   "dealer": "sz",
+   "envs": 48
+  },
+  {
+   "dealer": "uniform",
+   "envs": 48
+  }
+ ],
+ "versus_envs": 288,
+ "val_dealers": [
+  "sz"
+ ],
+ "val_cap": 1000,
+ "val_every": 3000
+}
