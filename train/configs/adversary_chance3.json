@@ -1,0 +1,37 @@
+{
+ "name": "adversary_chance3",
+ "gamma": 0.995,
+ "n_step": 5,
+ "lr": 0.0001,
+ "eps_max": 0.2,
+ "sz_games": 0.03,
+ "avoid_games": 0.6,
+ "warmup_steps": 600,
+ "val_every": 2500,
+ "val_games": 48,
+ "stages": [
+  {
+   "steps": 1000000,
+   "penalty": {
+    "window": 280,
+    "penalty_picks": 3,
+    "p_limit": 0.001,
+    "carry": true
+   }
+  }
+ ],
+ "init": "runs/final25/ch2s0.pt",
+ "players": [
+  "runs/final25/w2.pt",
+  "runs/final/players/a3.pt"
+ ],
+ "caps": [
+  150,
+  900
+ ],
+ "val_cap": 600,
+ "val_players": 2,
+ "max_pieces": 1000,
+ "val_avoid": false,
+ "seed": 3
+}

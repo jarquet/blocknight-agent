@@ -411,3 +411,6 @@ current half round.
 - 14:03 `win_blind1` (Spark B): the winning goal without the match state, on the same schedule as w1 then w2. After 2000 steps 75% of validation matches, the same as with it.
   `adversary_chance2` at the 0.01% limit: wins 36% of its training matches after 2500 steps, so it has something to learn from now.
   Cap 600, held out: w2 survives 7 to 11 of 100, a3 0 to 1, v1 0.
+- 14:35 Without the match state the winning Player reaches 88, 90 and 91% after 2000, 4000 and 6000 steps of the second part; with it, 89, 89 and 93%. So on validation
+  the goal gives nearly all of the gain. `adversary_chance2` (Player's wins at a cap of 600): 72% at the 0.01% limit, 85% at 0.1% so far. 95% of
+  its penalties are avoidable, and avoiding them all leaves it harmless. Next on Spark B: `adversary_chance3`, at 0.1% only, lr 1e-4 and 60% careful games.
