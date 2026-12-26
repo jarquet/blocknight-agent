@@ -1,0 +1,60 @@
+# ADR 0013: BlockNightAdversary, a second model that deals the pieces
+
+Status: accepted for the simulator, evaluation and training (Phases A to E), 2026-12-25.
+The phone and the game fork are not covered yet.
+
+## Context
+
+A second model, the Adversary, chooses which piece comes next and tries to make the Player top out. It has no
+hard limits. If its picks stray too far from uniform, the Player chooses the next few pieces.
+
+## Decisions
+
+### Turn order and queue
+
+- `sim/reference/engine.py` has a writable queue (`start_dealt`, `deal`), and `sim/vectorized/env.py` mirrors
+  it. The batched version stores it as a ring in the existing `opening` tensor and marks such games with a
+  new `dealt` flag, so the seeded path runs the same code as before.
+- One preview piece. A game starts with two pieces from the seeded 7-bag, which are not counted.
+- **First hold.** With the hold slot empty, a hold uses up two queue entries. The second one is a filler from
+  the seeded 7-bag, uncounted, at most once per game. This keeps the prototype's choice. The alternative, the
+  Adversary choosing both, would make it commit a turn ahead. The filler is replaced by the next pick
+  unless the Player makes its first hold.
+
+### Penalty rule
+
+- `sim/reference/penalty.py` is the source of truth, copied from the instructions.
+  `sim/vectorized/penalty.py` is the batched port and uses float64 with the same order of operations, so the
+  two give identical skews. `testdata/vectors/penalty.json` is the contract for the Kotlin port.
+- Pieces count when they are dealt into Next, not when they are placed.
+- The state lives beside the game batch, not in it: a pick is made once per turn, so the history does not have
+  to travel through the afterstate expansion.
+
+### The Player's penalty picks
+
+For each shape, the best placement value if that shape were Next; the Player takes the highest. The
+convolutions run once and the head seven times, except while the hold slot is empty, where a first
+hold would place Next itself and the game is expanded seven times.
+
+### Training
+
+- **Adversary** (`train/adversary/train_adversary.py`): n-step double Q-learning on 7 outputs, one per shape.
+  Reward 1 for a top-out, discount 0.985, potential-based shaping on stack height and holes, no cost for
+  penalties. During a penalty the target bootstraps from the pick the Player made.
+- **Player** (`train/adversary/train_player.py`): the TD rule of ADR 0004, same network and inputs, with some
+  games against dealers and the rest normal 7-bag games with the ADR 0004 noise.
+- **Rounds** (`train/adversary/rounds.py`): the two in turns, against a pool of earlier versions.
+- All passes are fp32. The Player's values reach about 40, where bf16 resolves only 0.25.
+
+### Scripted dealers
+
+The prototype's dealers were a network trained without the penalty rule plus a filter. We rebuild them the
+same way from stage 0 of the Adversary's curriculum:
+
+- **avoid**: that network's best shape among those that start no penalty.
+- **fair**: the 7-bag for the first 300 pieces, then *avoid*.
+
+### Seeds
+
+The matchups use their own held-out seeds, and separate validation seeds for choosing checkpoints
+(`train/adversary/match.py`). Neither overlaps the 100 standard evaluation seeds of ADR 0003.

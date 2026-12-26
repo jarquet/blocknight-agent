@@ -1,0 +1,8 @@
+{
+ "name": "adversary_c",
+ "stages": [
+  {"steps": 12000, "penalty": null},
+  {"steps": 12000, "penalty": {"threshold_sd": 4.0, "penalty_picks": 3}},
+  {"steps": 24000, "penalty": {"threshold_sd": 3.0, "penalty_picks": 3}}
+ ]
+}
