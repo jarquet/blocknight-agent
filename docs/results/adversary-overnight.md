@@ -69,3 +69,8 @@ Each row is its own Adversary, fine-tuned for 6,000 steps from the 3.0 sd / 3 pi
 - 01:08 Phase D, 5 picks at step 4,500: 230 (3.0 sd) and 300 (2.5 sd). More picks for the Player help it, as expected.
 - 01:16 Phase D finished (100 validation games each against v1, table above). `rounds_a` (Phase E on Spark A)
   started by itself. At 01:27 its Player keeps 817 lines in normal play at 10% misplays with the new mix.
+- 01:47 `rounds_a` round 1, Player half done: with the new mix it is as good against the Adversary as `rounds_b`'s
+  round 1 Player (mean 452 against `c6`, v1 has 196) and keeps v1's normal play (893 lines at 10% misplays; v1 has 891).
+  This number moves by about 100 lines between neighboring checkpoints, so differences below that mean little.
+- 01:31 `rounds_b` round 2 finished: `adversary_02` takes out all three Player versions it was tested on after a
+  median of about 280 to 300 pieces. Round 3 is running with the new mix: normal play back up to 816 lines.
