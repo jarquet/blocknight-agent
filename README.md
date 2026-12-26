@@ -1,10 +1,17 @@
 # blocknight-agent
 
-A game-playing agent that runs entirely on an Android phone. It was trained on two NVIDIA DGX Sparks and
-deployed to an offline Samsung Galaxy S22, where it plays an unmodified open-source falling-block game,
-[Block Night](docs/decisions/0001-game-choice.md) (MIT), by reading the screen and tapping the on-screen
-buttons through an Android AccessibilityService. The phone has no network connection while it plays, and
-the app has no INTERNET permission.
+An agent that plays falling-block games entirely on an Android phone. Its neural networks were trained on
+two NVIDIA DGX Sparks and run offline on a Samsung Galaxy S22, playing
+[Block Night](docs/decisions/0001-game-choice.md), an open-source (MIT) game. The app has no INTERNET
+permission.
+
+It plays in two ways:
+
+- **Through the screen.** It reads the unmodified F-Droid game from screenshots and taps the on-screen
+  buttons through an Android AccessibilityService.
+- **Through a game API.** Our [public fork of Block Night](https://github.com/jarquet/block-night) installs
+  beside the original. It tells the agent the board as each piece appears and takes its moves through the
+  game's own input path. This is much faster, and it is how the long Marathon games below were played.
 
 <p align="center"><img src="docs/results/marquee-board-blocknight-agent.gif" alt="The agent spelling BLOCKNIGHT-AGENT in the gaps of its stack on Marquee Board, shown sideways" width="640"></p>
 
@@ -31,9 +38,12 @@ Turn the phone on its side to read it, and the message scrolls by as the game re
    board from screenshots, and runs the network with ONNX Runtime on the CPU. A thin AccessibilityService
    takes the screenshots and performs the taps. See [android/README.md](android/README.md).
 6. **Fast modes** (ADR 0007). With screen recording allowed, the agent reads live frames instead of
-   screenshots. Optionally, a ~100-line patch to the game (`game-mod/`) adds a local API that reports the
-   board on every spawn and takes the agent's moves through the game's own input path; that build installs
-   beside the normal one.
+   screenshots. With the game API, it reads no pixels at all. The fork is the submodule
+   `game-mod/block-night` (ADR 0012, [game-mod/README.md](game-mod/README.md)).
+7. **Playing fast on a hot phone.** The agent plans the next move while the current piece falls, and uses a
+   quicker search when it is short of time ([ADR 0009](docs/decisions/0009-quick-search.md)). The game also
+   links to the agent so that Android gives both the phone's fast cores
+   ([ADR 0012](docs/decisions/0012-game-binds-agent.md)).
 
 Python and Kotlin share JSON test vectors (`testdata/vectors/`), so both implementations are checked
 against the same rules, placements, network outputs and move choices.
@@ -49,14 +59,34 @@ Evaluation: 100 fixed seeds, Zen mode, capped at 10,000 pieces per game, with si
 | Learned v1 (bf16) | 100/100 reach the cap | 100/100 reach the cap | 1,980 |
 | Learned v1 (fp32, as shipped) | 100/100 reach the cap | 100/100 reach the cap | 2,653 |
 
-On the phone (Galaxy S22, Zen mode), the screenshot agent places about one piece per second. Through the
-game API it places about 4.2 pieces per second; choosing a move takes about 0.13 s, and most of the rest is
-the game's own spawn and line-clear delays.
+### On the phone
+
+- **Speed.** In Zen, the agent places about one piece per second from screenshots, and about 4.2 per second
+  through the game API, where most of the time is the game's own spawn and line-clear delays.
+- **Longest finished Marathon:** 3,536,087,602 points, 774,845 lines and 1,937,142 pieces, from December 21 to
+  25, 2026, through the game API with the points model. It ended when the phone overheated in direct sun and
+  its moves arrived too late.
+- **Sun test after the fix:** on December 26, 2026, the next Marathon kept playing in direct sun for 2 hours
+  13 minutes while the phone throttled, with no mistakes or late moves. It was at 852 million points and still
+  running at the last check.
+
+## Models
+
+All of these are in `export/` and are bundled into the app, which can switch between them mid-game
+([ADR 0008](docs/decisions/0008-model-selection.md)).
+
+| Model | Mode | What it was trained for |
+|---|---|---|
+| `value_v1` (default) | Zen | Clearing lines and surviving |
+| `value_marathon_points` | Marathon | Points, with bonuses for four-line clears, back-to-backs and combos |
+| `value_marquee` | Zen | Spelling a message in the gaps of its stack ([ADR 0010](docs/decisions/0010-zen-marquee.md)) |
+| `value_marquee_board` and its `_frame`, `_night` and `_agent` versions | Marquee Board | Spelling larger, readable letters on a 20-column board. This mode exists only in our fork ([ADR 0011](docs/decisions/0011-marquee-board.md)) |
 
 ## Status
 
-Phases 0–5 of the brief are done. Phase 6 (long soak tests on the phone and measuring the sim-to-real gap)
-is in progress.
+Phases 0 to 5 of the brief are done. Phase 6, long unattended runs on the phone and measuring how play there
+differs from the simulator, is in progress. The project has also grown past the brief, which planned only for
+the unmodified game: the game API, the Marathon points model and the marquee modes came later.
 
 ## Running it
 
@@ -90,10 +120,13 @@ python tools/phone_model.py use value_v1
 
 - `docs/`: rules spec, ADRs (`docs/decisions/`), results (`docs/results/`), device notes
 - `sim/reference/`: pure-Python rules (source of truth); `sim/vectorized/`: batched GPU simulator
-- `train/`, `eval/`, `export/`: training, evaluation, ONNX export; `train/value_rl/checkpoints/v1.pt` is the shipped model
+- `train/`: training: the baseline (`baseline_cem/`), the Zen and Marathon networks (`value_rl/`) and the marquee
+  modes (`marquee/`, `marquee_board/`); `train/value_rl/checkpoints/v1.pt` is the checkpoint of `value_v1`
+- `eval/`: evaluation; `export/`: ONNX export and the exported models
 - `testdata/vectors/`: shared JSON test vectors (Python ↔ Kotlin); `testdata/screens/`: golden screenshots from the phone
+- `tools/marquee_board_render.py`: draws the Marquee Board message from the phone's log
 - `tools/phone_model.py`: lists, installs and switches the models on the phone over adb
 - `tools/oracle/`: builds the game's own engine on the JVM to generate ground-truth games
 - `android/`: the Kotlin app
-- `game-mod/`: optional patch adding the agent API to the game, with build steps
+- `game-mod/`: the optional game build with the agent API and Marquee Board, as a submodule, with build steps
 - `scripts/`: benchmarks and test-vector generators
