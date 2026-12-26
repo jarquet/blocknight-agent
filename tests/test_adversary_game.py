@@ -86,3 +86,48 @@ def test_seed_sets_are_disjoint():
 
     sets = [set(eval_seeds(1000)), set(M.seeds_for("eval", 1000)), set(M.seeds_for("val", 1000))]
     assert not sets[0] & sets[1] and not sets[0] & sets[2] and not sets[1] & sets[2]
+
+
+def _win_net():
+    from train.adversary.train_player_win import DEFAULTS, start_net
+    return start_net(DEFAULTS | {"init": str(V1)}, DEVICE)[0].eval()
+
+
+def test_win_player_starts_with_the_lines_players_ranking():
+    """Widening and rescaling keep the order of placements that clear no line; decided games are extreme."""
+    from train.adversary import win as W
+    b = _mid_game(24, 8).to(DEVICE) if hasattr(V.Batch, "to") else _mid_game(24, 8).map(lambda t: t.to(DEVICE))
+    pen = PenaltyRules(b.n, PenaltyConfig(), DEVICE)
+    lines = load_player(V1, DEVICE)
+    _, aft, logit, _, _ = W.placements(_win_net(), b, pen, 500)
+    _, _, q = G.placement_values(lambda bd, cx, g: G.values(lines, bd, cx), 1.0, b)
+    same = ~G.topped_out(aft.after) & (aft.after.lines == b.lines[aft.game])
+    assert same.sum() > 100
+    assert torch.allclose(logit[same], (q[same] - 15) / 4, atol=1e-3)
+    _, aft, logit, _, _ = W.placements(_win_net(), b, pen, int(b.pieces.max()) + 1)
+    at_cap = ~G.topped_out(aft.after) & (aft.after.pieces >= int(b.pieces.max()) + 1)
+    assert bool(at_cap.any()) and bool((logit[at_cap] == W.SURE).all())
+
+
+def test_win_player_penalty_values_match_dealing_each_shape():
+    """The pick it makes in a penalty sees the state it will place in: Next filled, one penalty piece fewer."""
+    from train.adversary import win as W
+    b = _mid_game(12, 7).map(lambda t: t.to(DEVICE))
+    pen = PenaltyRules(b.n, PenaltyConfig(), DEVICE)
+    pen.left += 2
+    net = _win_net()
+    with torch.no_grad():
+        net.head[0].weight[:, -10:] = torch.randn_like(net.head[0].weight[:, -10:]) / 10
+    got = W.penalty_values(net, b, pen, 200)
+    for shape in range(7):
+        c = V.deal(b, torch.full((b.n,), shape + 1, device=DEVICE), torch.ones(b.n, dtype=torch.bool, device=DEVICE))
+        after = pen.take(torch.arange(b.n, device=DEVICE))
+        after.record(torch.full((b.n,), shape, device=DEVICE))
+        _, aft, logit, _, _ = W.placements(net, c, after, 200)
+        want = torch.full((b.n,), -2 * W.SURE, device=DEVICE).scatter_reduce(0, aft.game, logit, "amax")
+        assert torch.allclose(got[:, shape], want, atol=1e-3)
+
+
+def test_win_player_plays_a_match():
+    r = M.play(_win_net(), G.AlternateSZ(), list(range(8)), 60, PenaltyConfig(), DEVICE)
+    assert all(p <= 60 for p in r["pieces"]) and sum(r["player_picks"]) > 0

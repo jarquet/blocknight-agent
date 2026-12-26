@@ -1,0 +1,44 @@
+{
+ "name": "player_win",
+ "penalty": {
+  "threshold_sd": 2.5,
+  "penalty_picks": 3
+ },
+ "groups": [
+  {
+   "dealer": "b5=runs/final/adversaries/b5.pt",
+   "envs": 224
+  },
+  {
+   "dealer": "avoid:b5=runs/final/adversaries/b5.pt",
+   "envs": 224
+  },
+  {
+   "dealer": "a4=runs/final/adversaries/a4.pt",
+   "envs": 160
+  },
+  {
+   "dealer": "avoid:a4=runs/final/adversaries/a4.pt",
+   "envs": 160
+  },
+  {
+   "dealer": "d25=runs/final/d25.pt",
+   "envs": 128
+  },
+  {
+   "dealer": "sz",
+   "envs": 64
+  },
+  {
+   "dealer": "uniform",
+   "envs": 64
+  }
+ ],
+ "val_dealers": [
+  "b5=runs/final/adversaries/b5.pt",
+  "avoid:b5=runs/final/adversaries/b5.pt",
+  "a4=runs/final/adversaries/a4.pt",
+  "avoid:a4=runs/final/adversaries/a4.pt"
+ ],
+ "val_cap": 220
+}

@@ -23,7 +23,7 @@ from eval.harness import EVAL_SEED_BASE, eval_seeds, zen_rules
 from sim.vectorized import env as V
 from sim.vectorized.penalty import SHAPES, PenaltyConfig
 
-from . import game as G
+from . import game as G, win as W
 from .model import load_adversary, load_player
 
 GAMMA = 0.99
@@ -56,6 +56,8 @@ def play(net, dealer, seeds: list[int], cap: int, penalty: PenaltyConfig, device
     def players_pick(b, rows):
         if random_penalty_picks:
             return torch.randint(0, SHAPES, (b.n,), device=device, generator=gen)
+        if W.wins(net):
+            return W.penalty_values(net, b, arena.pen.take(rows), cap).argmax(1)
         return G.penalty_values(net, GAMMA, b).argmax(1)
 
     for p in range(cap):
@@ -77,7 +79,10 @@ def play(net, dealer, seeds: list[int], cap: int, penalty: PenaltyConfig, device
         st["longest_wait_i"][row] = torch.maximum(st["longest_wait_i"][row], wait)
 
         b = arena.b
-        s, aft, q = G.placement_values(lambda bd, cx, g: G.values(net, bd, cx), GAMMA, b, net.context)
+        if W.wins(net):
+            s, aft, q, _, _ = W.placements(net, b, arena.pen, cap)
+        else:
+            s, aft, q = G.placement_values(lambda bd, cx, g: G.values(net, bd, cx), GAMMA, b, net.context)
         b = aft.after.take(G.chosen_row(q, s, aft, b.n))
         arena.advance(b)
         ended = G.topped_out(b)

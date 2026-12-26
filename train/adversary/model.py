@@ -55,5 +55,6 @@ def load_player(path, device="cpu") -> ValueNet:
     ck = torch.load(path, map_location=device, weights_only=False)
     cfg = ck["config"]
     net = ValueNet(cfg["channels"], cfg["hidden"], cfg.get("context", 16)).to(device).eval()
+    net.wins = cfg.get("objective") == "win"  # plays for the cap instead of lines, see win.py
     net.load_state_dict(ck["model"])
     return net
