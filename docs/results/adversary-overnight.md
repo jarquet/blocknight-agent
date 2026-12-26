@@ -398,3 +398,6 @@ current half round.
 - 13:08 The winning Player after 13 minutes (step 4000): reaches 200 pieces in 84% of validation games against c2, d2 filtered and d2 raw (78, 78, 96). The
   lines-trained a3 gets 57% (55, 51, 65) and v1 52% (64, 35, 58) in the same games. 100 seeds, about 75 distinct games each. Later steps are lower
   (74%, then 71%), so the best version is kept and the drop is being watched. The Adversaries are frozen and have not met this Player yet.
+- 13:17 The winning Player got steadily worse after step 4000 (84, 74, 71, 60%) while its loss rose. Stopped. My guess: at lr 1e-4 it loses the fine board
+  sense it inherited, because the chance of winning hardly differs between good placements early in a match. `player_win2` continues from the best version
+  (w1) with lr 2e-5, a 4 times larger buffer, batch 4096, lam 0.9 and a slower target.
