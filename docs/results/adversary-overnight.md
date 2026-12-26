@@ -395,3 +395,6 @@ current half round.
   with the filter that avoids them (182 against 232 on validation), so it uses some on purpose; the careful one on Spark B does not gain from them (199 against 189).
 - 12:35 Stopped `rounds_d` on Spark B early: three Player halves without a gain, and its Adversary flat (202, then 197). Its versions are kept, and the
   same command resumes it. The winning Player starts there now, against c2, d2 (raw and filtered), c1 and b5, validated at a cap of 200.
+- 13:08 The winning Player after 13 minutes (step 4000): reaches 200 pieces in 84% of validation games against c2, d2 filtered and d2 raw (78, 78, 96). The
+  lines-trained a3 gets 57% (55, 51, 65) and v1 52% (64, 35, 58) in the same games. 100 seeds, about 75 distinct games each. Later steps are lower
+  (74%, then 71%), so the best version is kept and the drop is being watched. The Adversaries are frozen and have not met this Player yet.
