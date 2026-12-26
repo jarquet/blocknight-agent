@@ -121,3 +121,6 @@ Each row is its own Adversary, fine-tuned for 6,000 steps from the 3.0 sd / 3 pi
 - 05:33 ADR 0003 evaluation of a3 and a1 started on Spark A. HELD-OUT SEEDS, first use: the final Player x Adversary
   matrix (every version, comparison dealers, every Adversary also filtered), started on Spark B after the validation
   games and on Spark A after ADR 0003.
+- 05:35 Player chosen on validation: `a3` (`rounds_a`, round 3), mean 317 over the six dealers, v1 238. `a4` had 329 but
+  only 86% of v1's normal play. The versions lie close together (297 to 329), so this is a narrow pick.
+  HELD-OUT SEEDS, second use: the six Phase D Adversaries against v1 and a3, on Spark A.
