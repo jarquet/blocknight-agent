@@ -10,6 +10,7 @@ runs/
 checkpoints/
 # versioned release checkpoints (small)
 !train/value_rl/checkpoints/
+!train/adversary/checkpoints/
 *.onnx
 !export/value_*.onnx
 wandb/
