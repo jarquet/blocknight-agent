@@ -161,7 +161,7 @@ def test_the_inputs_name_the_penalized_picks(tables):
     from train.adversary.train_adversary import WOULD
     b = _mid_game(16, 6).map(lambda t: t.to(DEVICE))
     rule = C.ChanceRules(16, tables, 0.05, 3, DEVICE)
-    for i in range(3):  # three S in a row in the even games: a fourth would be penalized
+    for i in range(2):  # two S to open the even games: a third would be penalized (1 in 49)
         rule.record(torch.tensor([3 if g % 2 == 0 else (g + i) % 7 for g in range(16)], device=DEVICE))
     _, ctx = encode(b, rule, MATCH_CONTEXT, torch.full((16,), 300, device=DEVICE))
     assert ctx.shape == (16, MATCH_CONTEXT) and bool(rule.would_trigger()[::2, 3].all())
