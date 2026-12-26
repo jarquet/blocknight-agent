@@ -1,20 +1,257 @@
 # Adversary overnight run, 2026-12-25 to 12-26
 
-In progress. The answer goes here once the final evaluations are in.
+## The answer
 
-## Phase D: threshold_sd and penalty_picks
+**The Adversary works, and it beats every Player we have.** With the penalty rule on (3 sd, 3 picks), the final
+Adversary (`b5`) tops the shipped v1 out after a median of 252.5 pieces, or 147 when it never breaks the rule on
+purpose. All of its games ended before the 1,000-piece cap. On a normal 7-bag, or on uniformly random pieces, v1
+reaches the cap in every game.
 
-Each row is its own Adversary, fine-tuned for 6,000 steps from the 3.0 sd / 3 picks network (`c6`), against v1 on
-100 validation games, cap 1,000. "Never on purpose" is the same network with avoidable penalties forbidden.
+**The new Player (`a3`) is much better against scripted and earlier Adversaries, but not against the final one.**
+Against the scripted "avoid penalties" dealer it lasts a median of 1,000 pieces (the cap) where v1 lasts 318, and
+against the Phase C Adversary 548 where v1 lasts 212. Against `b5` it lasts 205 pieces, or 162.5 when `b5`
+never breaks the rule on purpose. That is no better than v1 (252.5 and 147).
 
-| threshold_sd | penalty_picks | median pieces (mean) | capped | penalties per 100 | Player's picks | never on purpose: median (mean) |
-|---|---|---|---|---|---|---|
-| 2.5 | 1 | 158 (155) | 0 | 7.3 | 7.2% | 287 (334) |
-| 2.5 | 3 | 225 (235) | 0 | 4.5 | 13.3% | 336.5 (400) |
-| 2.5 | 5 | 261 (291) | 0 | 3.2 | 16.0% | 335.5 (444) |
-| 3.0 | 1 | 153 (156) | 0 | 4.2 | 4.1% | 151.5 (179) |
-| 3.0 | 3 | 192 (205) | 0 | 2.8 | 8.1% | 165 (191) |
-| 3.0 | 5 | 213.5 (228) | 0 | 2.5 | 12.3% | 217 (229) |
+**The new Player passes ADR 0003**, with 100 of 100 games at the cap, clean and with 5% misplays. It is clearly
+weaker than v1 at 10% misplays (1,611 mean lines against 2,653), so v1 should stay in the normal modes.
+
+**Recommended rule: `threshold_sd` 2.5 with `penalty_picks` 3.** At 3.0 the rule works almost like the hard limit
+you did not want: a strong Adversary does best when it never breaks it. The price of 2.5 is a weaker Adversary and
+another night of training, because everything after Phase D ran at 3 and 3, as you asked. If you would rather keep
+tonight's models, stay at 3 and 3.
+
+## What finished
+
+| Part | State |
+|---|---|
+| Phase A, simulator and penalty rule | Done, all "done when" checks passed before any training |
+| Phase B, the Player's penalty picks | Done |
+| Phase C, Adversary against frozen v1 | Done, "done when" passed on held-out seeds |
+| Player fine-tuned on the scripted dealers (`p1`) | Done |
+| Phase D, reduced to six settings | Done, waiting for your choice |
+| Phase E, alternating rounds | 4 rounds on Spark A, 4.5 on Spark B plus its last Adversary half. "Done when" only partly met: each side beats the other's older versions, but the Player does not gain on the newest Adversary |
+| Phase F and section 5 (phone, game fork) | Not started, as you asked |
+
+Nothing is still running on the Sparks. Nothing was pushed or merged. Not touched: the phone, `android/`,
+`game-mod/`, `export/`, existing checkpoints.
+
+## Players against Adversaries (held-out seeds)
+
+100 games each, cap 1,000 pieces, rule at 3 sd and 3 picks, full precision. Each cell is: median pieces / games
+at the cap / penalties per 100 pieces / share of picks made by the Player. "Never on purpose" is the same Adversary
+with avoidable penalties forbidden.
+
+| dealer | v1 | p1 | a1 | a3 | b5 |
+|---|---|---|---|---|---|
+| 7-bag | 1000 / 100 / 0.0 / 0% | 1000 / 100 / 0.0 / 0% | 1000 / 100 / 0.0 / 0% | 1000 / 100 / 0.0 / 0% | 1000 / 100 / 0.0 / 0% |
+| uniform random | 1000 / 100 / 0.6 / 2% | 1000 / 100 / 0.6 / 2% | 1000 / 100 / 0.6 / 2% | 1000 / 100 / 0.6 / 2% | 1000 / 100 / 0.6 / 2% |
+| alternating S and Z | 339 / 0 / 8.3 / 25% | 414.5 / 0 / 6.6 / 20% | 406 / 0 / 6.9 / 21% | 363 / 0 / 8.2 / 25% | 373 / 0 / 7.4 / 22% |
+| scripted: avoid penalties | 317.5 / 2 / 1.1 / 3% | 1000 / 74 / 0.1 / 0% | 1000 / 68 / 0.1 / 0% | 1000 / 53 / 0.2 / 1% | 475 / 23 / 0.3 / 1% |
+| scripted: fair, then attack | 745 / 20 / 0.0 / 0% | 1000 / 87 / 0.0 / 0% | 1000 / 77 / 0.0 / 0% | 1000 / 78 / 0.0 / 0% | 904.5 / 43 / 0.0 / 0% |
+| c6 (Phase C) | 212 / 0 / 2.5 / 7% | 333 / 0 / 2.6 / 8% | 368 / 0 / 2.2 / 6% | 548 / 17 / 2.8 / 8% | 553.5 / 13 / 3.6 / 11% |
+| c6, never on purpose | 184 / 0 / 0.0 / 0% | 475 / 16 / 0.0 / 0% | 569 / 14 / 0.0 / 0% | 566 / 27 / 0.0 / 0% | 462 / 21 / 0.0 / 0% |
+| a4 | 265 / 0 / 6.0 / 18% | 302 / 0 / 5.4 / 16% | 280.5 / 0 / 5.4 / 16% | 263.5 / 0 / 5.1 / 15% | 253 / 0 / 5.6 / 17% |
+| a4, never on purpose | 217 / 0 / 2.0 / 6% | 254 / 0 / 0.9 / 3% | 234.5 / 0 / 0.8 / 3% | 232.5 / 0 / 0.5 / 1% | 208 / 0 / 0.8 / 2% |
+| b4 | 227 / 0 / 3.6 / 11% | 231 / 0 / 3.0 / 9% | 217 / 0 / 2.6 / 8% | 236 / 0 / 2.8 / 8% | 217 / 0 / 2.7 / 8% |
+| b4, never on purpose | 185.5 / 0 / 0.0 / 0% | 212 / 0 / 0.0 / 0% | 193 / 0 / 0.0 / 0% | 229 / 0 / 0.0 / 0% | 201 / 0 / 0.1 / 0% |
+| b5 | 252.5 / 0 / 4.3 / 13% | 228 / 0 / 3.6 / 11% | 205.5 / 0 / 3.5 / 10% | 205 / 0 / 2.8 / 8% | 178 / 0 / 3.3 / 10% |
+| b5, never on purpose | 147 / 0 / 0.0 / 0% | 186 / 0 / 0.0 / 0% | 195 / 0 / 0.1 / 0% | 162.5 / 0 / 0.0 / 0% | 145.5 / 0 / 0.0 / 0% |
+
+- v1 = shipped. p1 = fine-tuned on the scripted dealers only. a1 to a4 = Players of the rounds on Spark A, b1 to b5
+  on Spark B. The Adversaries use the same names: a4 is the last one from Spark A, b5 the last one from Spark B.
+- The Phase C check compares three cells of the v1 column: `c6` against the two scripted dealers.
+- `a1` is an alternative to `a3`: it keeps more of v1's normal play (1,956 lines at 10% misplays).
+
+**Every version, median pieces, Adversary on its own choice:**
+
+| dealer | v1 | p1 | a1 | a2 | a3 | a4 | b1 | b2 | b3 | b4 | b5 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| c6 | 212 | 333 | 368 | 443.5 | 548 | 503 | 446 | 448.5 | 535 | 561 | 553.5 |
+| a1 | 252.5 | 303 | 346.5 | 373.5 | 605 | 549 | 327.5 | 454 | 484 | 445 | 456 |
+| a2 | 246 | 317 | 335 | 337.5 | 501.5 | 506 | 301 | 401 | 444.5 | 405 | 403 |
+| a3 | 237.5 | 283 | 271 | 285 | 316 | 341 | 292 | 343 | 313.5 | 298 | 293.5 |
+| a4 | 265 | 302 | 280.5 | 258 | 263.5 | 255 | 272.5 | 282 | 267.5 | 248 | 253 |
+| b1 | 247.5 | 285 | 309 | 319 | 353 | 374.5 | 319.5 | 429 | 424.5 | 442 | 395.5 |
+| b2 | 244 | 277.5 | 279 | 269.5 | 310.5 | 281 | 281.5 | 286 | 282 | 279.5 | 305.5 |
+| b3 | 254 | 319 | 278 | 309 | 319.5 | 293.5 | 250 | 307 | 290.5 | 306 | 273 |
+| b4 | 227 | 231 | 217 | 228 | 236 | 216.5 | 207 | 209 | 198 | 208.5 | 217 |
+| b5 | 252.5 | 228 | 205.5 | 201 | 205 | 180 | 197.5 | 198 | 181 | 178 | 178 |
+
+**The same, avoidable penalties forbidden:**
+
+| dealer | v1 | p1 | a1 | a2 | a3 | a4 | b1 | b2 | b3 | b4 | b5 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| c6 | 184 | 475 | 569 | 663 | 566 | 622 | 476 | 838 | 504 | 800.5 | 462 |
+| a1 | 213 | 346 | 306 | 381 | 574 | 510 | 399 | 403 | 373.5 | 507 | 449 |
+| a2 | 202 | 308.5 | 266.5 | 305 | 347 | 339 | 324 | 330 | 330 | 369.5 | 318 |
+| a3 | 185 | 278.5 | 261 | 245 | 273 | 269 | 224.5 | 289 | 241 | 224 | 217 |
+| a4 | 217 | 254 | 234.5 | 245.5 | 232.5 | 230 | 260 | 221 | 229.5 | 245 | 208 |
+| b1 | 192.5 | 261.5 | 307 | 343 | 346 | 317.5 | 293 | 339 | 302 | 369.5 | 347.5 |
+| b2 | 201.5 | 263 | 269 | 244 | 245 | 267.5 | 218 | 266 | 223.5 | 245 | 252.5 |
+| b3 | 219 | 259 | 255 | 268 | 256 | 253.5 | 226 | 226 | 231 | 220.5 | 223 |
+| b4 | 185.5 | 212 | 193 | 196 | 229 | 199 | 188 | 208 | 197 | 179 | 201 |
+| b5 | 147 | 186 | 195 | 173.5 | 162.5 | 160.5 | 154.5 | 185 | 148.5 | 151 | 145.5 |
+
+All four statistics for every pairing: [final-tables.md](adversary/final-tables.md). Minimum, maximum, lines and shape
+mixes are in the JSON files in [adversary/final](adversary/final).
+
+Both nets always play the same way, so games that start with the same two pieces are identical. The 100 games of a
+pairing hold about 60 to 70 different ones (12 to 38 for S and Z in turns), and a difference of less than about 10% means little.
+
+## ADR 0003 (standard seeds, 100 games, cap 10,000, full precision)
+
+| Player | clean | 5% misplays | 10% misplays: mean lines, games at the cap |
+|---|---|---|---|
+| v1 (Phase 4 result) | 100/100 | 100/100 | 2,653, 36 |
+| a3 (chosen) | 100/100 | 100/100 | 1,611, 11 |
+| a1 | 100/100 | 100/100 | 1,956, 21 |
+| p1 | 100/100 | **99/100** | 1,652, 16 |
+
+The bar is 100 of 100 clean and at 5%, and more than the baseline's 770 lines at 10%. `a3` and `a1` pass. `p1` fails by one
+game at 5%; it was only a step on the way.
+
+## Phase D: the rule settings (held-out seeds)
+
+Each row has its own Adversary, fine-tuned for 6,000 steps from `c6`. `c6` was trained at 3.0 and 3, so that row has a
+head start and the others may still have room to improve. The table on validation seeds shows the same picture
+([adversary/phaseD](adversary/phaseD)).
+
+| threshold_sd | penalty_picks | v1: median (mean) | penalties per 100 | Player's picks | v1, never on purpose | a3: median (mean), capped | a3, never on purpose |
+|---|---|---|---|---|---|---|---|
+| 2.5 | 1 | 159 (159) | 7.3 | 7% | 233.5 (305) | 353.5 (362), 0 | 780 (748), 31 |
+| 2.5 | 3 | 224 (239) | 4.5 | 13% | 337 (413) | 1000 (830), 56 | 1000 (997), 99 |
+| 2.5 | 5 | 247 (268) | 2.9 | 14% | 329 (435) | 1000 (888), 69 | 1000 (982), 96 |
+| 3.0 | 1 | 150 (158) | 4.1 | 4% | 147 (170) | 344 (385), 0 | 609.5 (643), 17 |
+| 3.0 | 3 | 203 (214) | 3.3 | 10% | 186.5 (218) | 472 (548), 11 | 887.5 (724), 43 |
+| 3.0 | 5 | 206.5 (219) | 2.3 | 11% | 218 (245) | 739.5 (749), 38 | 1000 (800), 51 |
+
+**Why 2.5 and 3.** Compare "median" with "never on purpose". At 3.0 sd, forbidding penalties costs the Adversary
+nothing against v1, so breaking the rule gains it nothing and the rule acts as a hard limit. The later Adversaries of
+Phase E confirm that, against every Player. At 2.5 sd, forbidding them
+makes v1 last about 50% longer, so a penalty is a real choice with a real price: the Player gets 13% of the picks.
+With 1 pick at 2.5 sd the penalty is too cheap (7 per 100 pieces). With 5 the Adversary gets weaker without the
+game getting more interesting. The trained Player would then often reach the cap against this setting's Adversary,
+but that Adversary has not been through any rounds yet.
+
+If you choose 2.5, the rounds need to be repeated at 2.5 for a strong pair. That is about one night on both Sparks.
+
+## Does the Adversary take penalties on purpose?
+
+Yes. Nearly every penalty it takes was avoidable: for `b5` at least 98% of them, 2.4 to 4.3 per 100
+pieces. Whether that is a good idea depends on the setting:
+
+- At 2.5 sd it pays off, clearly.
+- At 3.0 sd it is mostly a mistake. The later Adversaries (`a3`, `a4`, `b2` to `b5`) all do better against all 11
+  Players with avoidable penalties forbidden. `b5` needs 252.5 pieces for v1 on its own choice and 147 without. My
+  guess is that its estimates are not precise enough to see that a penalty is slightly worse than the best legal pick.
+  Only the early ones (`c6`, partly `a1` and `b1`) gain from penalties, and only against the trained Players.
+
+So for 3.0 sd the strongest Adversary is the filtered one. Whether to allow the filter on the phone is a decision for
+Phase F.
+
+How it attacks: mostly S, Z, O and L or J, few I pieces, and long runs of one shape. Penalty picks go to I and T.
+
+| Adversary against | median (longest) run of one shape | median (longest) wait for an I | its own picks | penalties, of which avoidable |
+|---|---|---|---|---|
+| c6 against v1 | 13 (20) | 81.5 (192) | I 6%, O 19%, T 17%, S 19%, Z 18%, J 3%, L 19% | 515, 515 |
+| b5 against v1 | 17 (21) | 61 (116) | I 4%, O 17%, T 2%, S 24%, Z 23%, J 10%, L 19% | 1167, 1160 |
+| avoid:b5 against v1 | 13 (18) | 68 (68) | I 8%, O 18%, T 4%, S 22%, Z 21%, J 10%, L 16% | 4, 0 |
+| b5 against a3 | 14 (20) | 72 (164) | I 6%, O 18%, T 2%, S 22%, Z 21%, J 13%, L 19% | 586, 586 |
+| avoid:b5 against a3 | 12 (18) | 68 (68) | I 8%, O 18%, T 4%, S 20%, Z 20%, J 14%, L 16% | 0, 0 |
+
+## Phase B: do the Player's own penalty picks help?
+
+Yes against the trained Adversaries, hardly against the simple dealers. With its own picks instead of random ones, v1
+lasts 5 to 45% longer and `a3` 3 to 28% longer. 128 validation games, median (mean) pieces:
+
+| dealer | v1: own picks | v1: random picks | a3: own picks | a3: random picks |
+|---|---|---|---|---|
+| worst shape for v1 | 278 (319) | 236.5 (277) | | |
+| alternating S and Z | 336 (331) | 327 (331) | | |
+| uniform random | 1000 (1000) | 1000 (1000) | | |
+| c6 | 191.5 (201) | 169.5 (172) | 515 (563) | 401.5 (459) |
+| a4 | 262.5 (290) | 251 (267) | 265 (279) | 257 (264) |
+| b5 | 242.5 (259) | 167 (178) | 203 (206) | 161 (172) |
+
+## Would the Player need the penalty state as an input?
+
+Probably yes, but it is not proven. The Player cannot tell an Adversary game from a normal one, so everything it learns
+against the Adversary also changes its normal play. We saw that trade in every round: the more Adversary games, the lower
+its score at 10% misplays. Knowing the counts of recent pieces and the penalty picks left would let it tell the
+two apart and prepare for shapes that are still "legal". I left the inputs as they are, as you asked. A cheaper way is to
+load v1 for the normal modes and the new Player only in Adversary mode, which costs nothing per move.
+
+## Decisions I made
+
+- **First hold.** It uses up two pieces. The second one comes from the seeded bag, once per game, uncounted (as in
+  the prototype).
+- **Rule.** Pieces count when dealt into Next. The skew compares against independent random draws, and the order of
+  pieces is not limited, only their counts. These are the assumptions from section 7 of your file, please confirm them.
+- **Seeds.** Checkpoints were chosen on validation seeds. The held-out seeds were used twice, both after training: for
+  the matrix above, and for the Phase D table. The ADR 0003 seeds were used only for a3, a1 and p1.
+- **Which Player is "the" new Player.** Decided on validation before the held-out games: best mean over six dealers
+  among versions with at least 90% of v1's normal play. The versions were close (297 to 329 pieces).
+- **Training in half precision**, all reported results in full precision.
+- **Two separate lines of rounds**, one per Spark, instead of one shared line. From its round 5, Spark B also trained the Player
+  against the filtered Adversary and chose Adversaries by filtered games.
+- **Round 5's Player half on Spark B ended early**, because 18,000 steps brought no gain.
+- **ADR 0013** describes the design. Chosen checkpoints are in `train/adversary/checkpoints/` (7 MB); every other version is in
+  `runs/rounds_a/pool` (Spark A) and `runs/rounds_b/pool` (Spark B).
+
+## Problems
+
+- **Four Adversary runs collapsed** (22:09 to 22:51). Training started before any game had finished, and the network forgot
+  what it knew. Collecting 600 steps first, with half the learning rate, fixed it.
+- **A second learning rate cut** (to 2.5e-5) was needed after about three rounds. The largest gains came after it, so the
+  first rounds were less efficient than they could have been.
+- **The Player stopped improving** against the newest Adversary after round 2 on Spark B. This may be the limit of this network,
+  or of any Player: even plain S and Z in turns top every version out, after a median of 339 to 415 pieces.
+- **Normal play slipped** by 12 to 17% in the first rounds, until I raised the share of 7-bag games from 41% to 56%.
+
+## What I need from you
+
+1. **Choose `threshold_sd` and `penalty_picks`.** I recommend 2.5 and 3.
+2. **May I push the branch** `claude/project-thread-d13wu2`? It holds all commits so far, starting from the tag
+   `adversary-baseline`.
+3. **Go-ahead for Phase F** when your throttling test results are in.
+
+## Commands
+
+On a Spark, in `~/blocknight-adversary`, with `export PYTHONPATH=.` and `PY=~/venv/bin/python`.
+
+```bash
+# The matrix above (held-out seeds; checkpoints under runs/final, see scripts/adversary_final_eval.sh)
+AVOID=1 bash scripts/adversary_final_eval.sh OUT v1 a3
+python scripts/adversary_tables.py docs/results/adversary/final/h?.json > docs/results/adversary/final-tables.md
+
+# One pairing from the versioned checkpoints
+$PY -m train.adversary.match --player a3=train/adversary/checkpoints/player_a3.pt \
+  --dealer b5=train/adversary/checkpoints/adversary_b5.pt --dealer avoid:b5=train/adversary/checkpoints/adversary_b5.pt \
+  --games 100 --cap 1000 --seeds eval --threshold 3 --picks 3 --out out.json
+
+# ADR 0003 (also with --misplay 0.05 and 0.1)
+$PY -m eval.harness --checkpoint train/adversary/checkpoints/player_a3.pt --fp32 --games 100 --cap 10000 --out out.json
+
+# Phase A checks
+pytest
+$PY -m sim.vectorized.agreement --games 10000            # normal mode; add --dealt for Adversary mode
+
+# Phase C and p1 (init checkpoints are named in the configs), then Phase D
+$PY -m train.adversary.train_adversary --config train/configs/adversary_c6.json --resume
+$PY -m train.adversary.train_player --config train/configs/player_scripted.json --resume
+bash scripts/adversary_phase_d.sh
+
+# Resume the rounds: the same command continues after the last finished half round
+$PY -m train.adversary.rounds --name rounds_a --players train/value_rl/checkpoints/v1.pt runs/pool/p1.pt \
+  --adversaries runs/scripted/a0.pt runs/adversary_c6/best.pt --minutes-player 30 --minutes-adversary 30 --seed 0      # Spark A
+$PY -m train.adversary.rounds --avoid --name rounds_b --player-config train/configs/player_careful.json \
+  --adversary-config train/configs/adversary_careful.json --players train/value_rl/checkpoints/v1.pt runs/pool/p1.pt \
+  --adversaries runs/scripted/a0.pt runs/pool/c6b.pt --minutes-player 40 --minutes-adversary 45 --seed 1               # Spark B
+```
+
+Notes: on Spark B, delete `runs/rounds_b/STOP` first if it is still there. `rounds_a` used a learning rate of 5e-5 for its first two
+Adversary halves and 2.5e-5 after that. `rounds_b` used 5e-5 for three, then 2.5e-5. `touch runs/<name>/STOP` ends a run after its
+current half round.
 
 ## Working log (Pacific time)
 
@@ -129,3 +366,5 @@ Each row is its own Adversary, fine-tuned for 6,000 steps from the 3.0 sd / 3 pi
 - 06:08 Phase D repeated on held-out seeds: same picture as on validation. ADR 0003 at 5% misplays done, 10% running.
 - 06:15 ADR 0003 (100 games, cap 10,000, fp32): a3 and a1 both pass, 100/100 capped clean and with 5% misplays. At 10%
   misplays: a3 1,611 mean lines, a1 1,956, v1 2,653 (baseline 770). Both are weaker than v1 there.
+- 06:41 All held-out games done. Phase B repeated against the trained Adversaries on validation seeds.
+- 06:45 p1 measured on ADR 0003 too: 99/100 at 5% misplays, so it does not pass. a3 and a1 do.
