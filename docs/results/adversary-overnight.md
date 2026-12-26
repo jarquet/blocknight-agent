@@ -414,5 +414,6 @@ current half round.
 - 14:35 Without the match state the winning Player reaches 88, 90 and 91% after 2000, 4000 and 6000 steps of the second part; with it, 89, 89 and 93%. So on validation
   the goal gives nearly all of the gain. `adversary_chance2` (Player's wins at a cap of 600): 72% at the 0.01% limit, 85% at 0.1% so far. 95% of
   its penalties are avoidable, and avoiding them all leaves it harmless. Next on Spark B: `adversary_chance3`, at 0.1% only, lr 1e-4 and 60% careful games.
-- 14:55 Jonathan asked for both READMEs to match the repo. Main's is updated (df91070, local), merged here, and this branch's README and ADR 0013 now cover the
+- 14:39 Jonathan asked for both READMEs to match the repo. Main's is updated (df91070, local), merged here, and this branch's README and ADR 0013 now cover the
   chance rule and the Player that plays to win.
+- 14:39 `adversary_chance2` at the 0.1% limit jumps at step 10000: at a cap of 600 the Player keeps 33% of validation matches as w2 and 2% as a3 (73% and 96% at step 7500).
