@@ -431,3 +431,7 @@ current half round.
   can end in a top-out, discount 0.99, lr 2e-5, limit 0.01%, 0.1%, then 1%.
 - 16:35 `adversary_chance7` learns: at the 0.01% limit the top-outs rise from 70% to 87% of training matches; at a cap of 800 the Player keeps 15% of validation matches. It moved on to 0.1%. `player_win3`
   stopped at its best version (w4, step 5000): at 98% it had nothing left to learn from those opponents. `player_win4` continues against the new Adversary (e7, its 0.01% stage) at the 1% limit.
+- 17:35 Validation at 1%, 280 picks, carried, cap 2000 (64 games, median pieces survived). The strongest Adversary is e7s1, the best of the 0.1% stage: w5 1184, w4 1301, a3 335. Training on at
+  1% made it weaker (e7s2: w5 2000 or more, a3 587; the Player's validation share kept rising from 60 to 86%), so `adversary_chance7` is stopped. It wins with S plus Z at 27%, I at 20%, no run over 4, no
+  avoidable penalties, and all 64 games differ. Chosen pair: w5 (from `player_win4`) and e7s1.
+- 17:35 Held-out seeds used: w5, a3 and v1 against e7s1 at 1%, w5 against e7 and a random dealer at 1%, and w5 and a3 against e7s1 at 0.1%, cap 3000 (100 games each).
