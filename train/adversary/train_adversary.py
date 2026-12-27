@@ -41,7 +41,7 @@ from sim.vectorized.penalty import OFF, SHAPES, PenaltyConfig
 from train.value_rl.model import ROWS
 
 from . import game as G, match as M, win as W
-from .model import CHANCE_CONTEXT, CONTEXT, MATCH_CONTEXT, AdversaryNet, encode, load_adversary, load_player
+from .model import CHANCE_CONTEXT, CONTEXT, MATCH_CONTEXT, ORDER_CONTEXT, AdversaryNet, encode, load_adversary, load_player
 
 WOULD = slice(CONTEXT + 7, CONTEXT + 14)  # where the inputs say which picks would be penalized (ChanceRules.extra)
 
@@ -185,7 +185,9 @@ def train(cfg: dict, run_dir: Path) -> None:
 
     chance = any((s["penalty"] or {}).get("p_limit") for s in cfg["stages"])
     assert chance or not (cfg["caps"] or cfg["masked"])
-    context = MATCH_CONTEXT if cfg["caps"] else CHANCE_CONTEXT if chance else CONTEXT
+    order = any((s["penalty"] or {}).get("order") for s in cfg["stages"])
+    assert cfg["caps"] or not order
+    context = ORDER_CONTEXT if order else MATCH_CONTEXT if cfg["caps"] else CHANCE_CONTEXT if chance else CONTEXT
     assert cfg["caps"] or not any(map(W.wins, players))
     net = AdversaryNet(cfg["channels"], cfg["hidden"], context).to(device).to(memory_format=torch.channels_last)
     if cfg["init"]:

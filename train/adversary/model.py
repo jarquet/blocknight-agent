@@ -17,12 +17,14 @@ import torch
 from torch import nn
 
 from sim.vectorized import env as V
+from sim.vectorized.order import OrderRules
 from sim.vectorized.penalty import SHAPES, PenaltyRules
 from train.value_rl.model import ROWS, ValueNet, load_widened
 
 CONTEXT = 25
 CHANCE_CONTEXT = CONTEXT + 28
 MATCH_CONTEXT = CHANCE_CONTEXT + 1  # and the pieces left to the cap / 300, which the winning Player sees too
+ORDER_CONTEXT = MATCH_CONTEXT + OrderRules.MORE  # and the other tests of the order rule (sim/vectorized/order.py)
 
 
 def encode(b: V.Batch, pen: PenaltyRules, context: int = CONTEXT, cap=None) -> tuple[torch.Tensor, torch.Tensor]:
@@ -36,8 +38,10 @@ def encode(b: V.Batch, pen: PenaltyRules, context: int = CONTEXT, cap=None) -> t
     ctx[:, 24] = pen.left.float() / 5
     if context > CONTEXT:
         ctx = torch.cat([ctx, pen.extra()], 1)
-    if context == MATCH_CONTEXT:
+    if context >= MATCH_CONTEXT:
         ctx = torch.cat([ctx, ((cap - b.pieces).clamp(0, 400).float() / 300).unsqueeze(1)], 1)
+    if context == ORDER_CONTEXT:
+        ctx = torch.cat([ctx, pen.more()], 1)
     return board, ctx
 
 

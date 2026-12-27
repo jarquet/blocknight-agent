@@ -168,8 +168,12 @@ def penalty_args(ap: argparse.ArgumentParser) -> None:
     ap.add_argument("--carry", action="store_true", help="chance rule: carry the history between matches")
 
 
+def penalty_order(ap: argparse.ArgumentParser) -> None:
+    ap.add_argument("--order", action="store_true", help="the stricter chance rule, which also tests the order (order.py)")
+
+
 def penalty_from(args) -> PenaltyConfig:
-    return PenaltyConfig(args.threshold, args.picks, args.window or None, args.trigger, p_limit=args.p_limit, carry=args.carry)
+    return PenaltyConfig(args.threshold, args.picks, args.window or None, args.trigger, p_limit=args.p_limit, carry=args.carry, order=args.order)
 
 
 def main() -> None:
@@ -185,6 +189,7 @@ def main() -> None:
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--out")
     penalty_args(ap)
+    penalty_order(ap)
     args = ap.parse_args()
     G.EXACT = not args.fast
     cfg, seeds = penalty_from(args), seeds_for(args.seeds, args.skip + args.games)[args.skip:]

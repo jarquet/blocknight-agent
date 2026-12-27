@@ -167,6 +167,10 @@ def cached(window: int, device: str) -> Tables:
 def make_rules(n: int, cfg: PenaltyConfig, device):
     if cfg.p_limit is None:
         return PenaltyRules(n, cfg, device)
+    if cfg.order:
+        from . import order
+        assert cfg.carry, "the order rule always carries its history between matches"
+        return order.OrderRules(n, order.cached(str(device)), cfg.p_limit, cfg.penalty_picks, device)
     return ChanceRules(n, cached(cfg.window, str(device)), cfg.p_limit, cfg.penalty_picks, device, cfg.carry)
 
 
@@ -235,6 +239,9 @@ class ChanceRules:
     @property
     def total(self) -> torch.Tensor:
         return self.recent.total
+
+    def overall(self) -> torch.Tensor:
+        return self.t.overall(self.recent)
 
     def z(self) -> torch.Tensor:
         return z_of(self.recent.counts)

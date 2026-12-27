@@ -25,6 +25,8 @@ class PenaltyConfig:
     p_limit: float | None = None  # if set, the rule of chance.py replaces the count rule: only window and picks still apply
     carry: bool = False           # chance rule only: the history, and a running penalty, go on into the next match
 
+    order: bool = False           # with p_limit: the stricter rule of order.py, which also tests the order of the picks
+
     def __post_init__(self) -> None:
         assert self.trigger in ("worsening", "any")
         assert self.min_picks >= 1 and (self.window is None or self.window >= self.min_picks)
