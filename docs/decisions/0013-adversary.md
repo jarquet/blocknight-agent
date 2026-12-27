@@ -1,7 +1,7 @@
 # ADR 0013: BlockNightAdversary, a second model that deals the pieces
 
 Status: accepted for the simulator, evaluation and training (Phases A to E), 2026-12-25.
-The phone and the game fork are not covered yet.
+The phone and the game fork: 2026-12-26, see the last section.
 
 ## Context
 
@@ -92,3 +92,16 @@ mode; v1 stays as it is. Results are in `docs/results/adversary-overnight.md`.
 **Training the Adversary under this rule.** It learned nothing while it could take penalties (they cost it three quarters of its picks), or while matches were capped so early that it rarely won.
 What worked: never an avoidable penalty (in play, exploration and targets), matches of 600 to 1,500 pieces, lr 2e-5, and a limit of 0.01% first, then 0.1%. Training on at 1% made it weaker,
 so the version chosen for 1% is the best one trained at 0.1%.
+
+## On the phone (Phase F, 2026-12-26)
+
+- **One variable.** Jonathan fixed the match at 1,000 pieces; only the threshold is tuned. 0.5% balances the pair in the simulator.
+- **The game is the referee.** `rules/MatchRule.kt` in the fork ports the chance rule. It needs no tables of chances, only the smallest value of each test that is
+  too unlikely, for each number of picks (`match_limits.txt`, 11 thresholds). The app gets the picks, the waits and which shapes would start a penalty.
+- **Picks go by queue position.** After a lock the position after Next is open, and `MSG_PICK` fills it. The spawn waits up to 60 ticks, then the bag deals an uncounted piece.
+- **The mode is not `endless`**, unlike the brief's suggestion: a match ends on the first top-out, which is the same event as Zen's first wipe.
+- **The app picks, then plans.** The pick is made during the spawn delay, and the Player's move is planned right after it, so nearly every move is ready when the piece appears.
+- **The Adversary never takes an avoidable penalty**, as in training. The Player's penalty picks are ported and tested, but do not come up in normal play.
+- **Between matches** the game keeps the wins per threshold and the pick history (`match.json`), and writes one line per match to `matches.csv`. The agent always starts
+  the next match, whatever the app's "Start a new game after a loss" says.
+- The match uses its own two networks, whichever model is chosen in the app.

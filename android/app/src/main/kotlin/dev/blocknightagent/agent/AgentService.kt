@@ -131,13 +131,14 @@ class AgentService : AccessibilityService(), Device {
         }
         var modelStamp = store.stamp()
         var modelCheckedAt = 0L
+        val api = ApiClient(this, log)
         val agent = Agent(this, firstPolicy, log,
             calibration = Prefs.calibration(this),
             onCalibrated = { Prefs.saveCalibration(this, it) },
             stats = log.loadStats(),
             onGameOver = { r -> if (r.mode != "Adversary" && log.addResult(r)) log.info("a top-10 score: ${r.score}") },
-            playAgain = { Prefs.playAgain(this) })
-        val api = ApiClient(this, log)
+            // Player vs Adversary goes on match after match, to tally the wins; other games follow the app's switch.
+            playAgain = { api.peek()?.mode == "ADVERSARY" || Prefs.playAgain(this) })
         val apiAgent = ApiAgent(api, agent.policy, log, agent.stats).apply { clock = { android.os.SystemClock.uptimeMillis() } }
         // Marquee Board games go to their own agent, with a Marquee Board model (ADR 0011).
         val boardAgent = MarqueeBoardAgent(api, log, agent.stats)
@@ -240,6 +241,8 @@ class AgentService : AccessibilityService(), Device {
                         agent.maxBackoffMs = if (api.connected) 1000 else 30_000
                         val apiPhase = if (inFront) api.peek()?.phase else null
                         if (apiPhase == "PLAYING" || apiPhase == "COUNTDOWN") agent.apiInPlay()
+                        // A match that began since the look above: the match agent takes it from its first piece.
+                        if (inFront && api.peek()?.mode == "ADVERSARY" && apiPhase == "PLAYING") continue
                         val viaApi = apiPhase == "PLAYING" && apiAgent.step()
                         when {
                             viaApi -> api.peek()?.let { agent.noteMode(ApiAgent.hudInfo(it)) }

@@ -1,5 +1,10 @@
 # Adversary overnight run, 2026-12-25 to 12-26
 
+## Update, December 26, night: on the phone at 1,000 pieces and 0.5%
+
+The match is fixed at 1,000 pieces and only the threshold is tuned. **At 0.5% the Player won 287 of 600 held-out matches (48%).** The mode now runs on the S22, match after match; the
+split there still has to be measured. The section below is the earlier step, where the cap was the variable.
+
 ## Update, December 26, evening: a balanced match-up under the chance rule
 
 **At a piece cap of about 1,175 the Player and the Adversary each win about half of the matches in the simulator.** The rule is one threshold: when the
@@ -463,3 +468,6 @@ current half round.
   the threshold is 0.5%. Held-out seeds 300 to 899 used to confirm it (600 matches).
 - 22:47 Held-out at 1,000 pieces and 0.5%: the Player won 287 of 600 matches (47.8%, 148 and 139 of 300). The threshold is set to 0.5%. Kotlin ports: the game's rule agrees on 16,800 vector picks, and the app
   on 354 whole turns (same pick, same placement).
+- 22:52 First match on the S22 (0.5%): the Player won, 1,000 pieces, 385 lines, 3.5 minutes, no penalties, no late picks, 5.6 ms a move and 2.5 ms a pick (max 7), battery 28.4 C. The ordinary model placed its first
+  piece (a race at the end of the countdown, fixed since). Killing the game at piece 197 and reopening it came back to the same match, paused.
+- Side test running on Spark B: w5 and v1 in ordinary 7-bag games, 32 each, up to 250,000 pieces.

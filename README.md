@@ -21,8 +21,8 @@ Turn the phone on its side to read it, and the message scrolls by as the game re
 7 minutes on the Galaxy S22, sped up to 20 seconds.*
 
 > **This is the `adversary-training` branch.** It adds a second network, the Adversary, that chooses the
-> pieces and tries to make the Player top out. It is work in progress, runs only in the simulator so far, and
-> is not on the phone. See [Player vs Adversary](#player-vs-adversary). Everything else here is the same as on `main`.
+> pieces and tries to make the Player top out. The two play match after match on the phone, in a new mode of our
+> Block Night fork. See [Player vs Adversary](#player-vs-adversary). Everything else here is the same as on `main`.
 
 [PROJECT_BRIEF.md](PROJECT_BRIEF.md) is the original plan. Decisions are recorded as short ADRs in
 [docs/decisions/](docs/decisions/), and measured results in [docs/results/](docs/results/).
@@ -101,15 +101,21 @@ are two versions:
 - **Count rule**, the first version: it only limits how far one shape's count in the last 70 picks may stray.
   Order escapes it, so an Adversary could deal long repeats.
 
-**Results so far** (December 26, 2026, in the simulator). With the chance rule at 1%, each side wins about
-half of the matches at a cap of about 1,175 pieces (300 held-out matches). The Adversary's pieces look random: S and
-Z together are 27% of them (a random dealer: 29%), and it never deals more than four of a shape in a row. It
-wins by timing. Against a random dealer, the same Player survived 3,000 pieces in all 100 matches.
+**One number sets the balance.** A match is 1,000 pieces, and only the threshold is tuned. In the simulator the
+Player wins this share of matches (300 per threshold, validation games):
 
-This Player was trained to win the match instead of to clear lines, and has met Adversaries like this one. The
-best lines-trained Player, which has not, breaks even at a cap of only about 620 pieces.
+| Threshold | 0.2% | 0.3% | **0.5%** | 1% |
+|---|---|---|---|---|
+| Player wins | 40% | 42% | **49%** | 63% |
 
-The balance will need measuring again on the phone, and more training of either side can shift it.
+At 0.5%, on 600 held-out matches, the Player won 287 (48%). The Adversary's pieces look random: S and Z
+together are about 27% of them (a random dealer: 29%), and long repeats are rare. It wins by timing. The split
+on the phone is still being measured.
+
+**On the phone.** Free play has a "Player vs Adversary" card in the fork's `adversary-mode` branch. The game keeps
+the queue, the rule and the tally of wins; the agent app runs both networks. A 1,000-piece match takes about 3.5 minutes on
+the Galaxy S22, and the next one starts by itself. `python -m export.export_match` writes the networks and the
+test vectors that both ports are checked against.
 
 - [Decision record](docs/decisions/0013-adversary.md): rules, networks and training
 - [Results and working log](docs/results/adversary-overnight.md), with the commands to reproduce them; the
@@ -117,8 +123,7 @@ The balance will need measuring again on the phone, and more training of either 
 
 ## Status
 
-On this branch, Player vs Adversary has a first balanced pair in the simulator. Next: matches fixed at 1,000 pieces,
-with the threshold tuned to balance them, and the mode itself on the phone.
+On this branch, Player vs Adversary runs on the phone. Next: measuring the split there over many matches.
 
 Phases 0 to 5 of the brief are done. Phase 6, long unattended runs on the phone and measuring how play there
 differs from the simulator, is in progress. The project has also grown past the brief, which planned only for
