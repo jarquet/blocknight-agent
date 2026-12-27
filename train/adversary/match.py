@@ -40,8 +40,9 @@ def seeds_for(kind: str, n: int) -> list[int]:
 
 @torch.no_grad()
 def play(net, dealer, seeds: list[int], cap: int, penalty: PenaltyConfig, device="cuda",
-         random_penalty_picks: bool = False, noise_seed: int = 0, pen=None) -> dict[str, list]:
-    """One game per seed. Returns per-game lists. `pen` is the dealers' history from earlier games, see `series`."""
+         random_penalty_picks: bool = False, noise_seed: int = 0, pen=None, watch=None) -> dict[str, list]:
+    """One game per seed. Returns per-game lists. `pen` is the dealers' history from earlier games, see `series`.
+    `watch(row, before, dealt)`, if given, sees every turn: the games' numbers, the arena before the deal, and the deal."""
     n = len(seeds)
     arena = G.Arena(V.reset(zen_rules(seeds), device), penalty, [(n, dealer)], device, cap)
     arena.pen = arena.pen if pen is None else pen
@@ -65,7 +66,10 @@ def play(net, dealer, seeds: list[int], cap: int, penalty: PenaltyConfig, device
     for p in range(cap):
         if p % 10_000 == 0 and p:
             print(f"# {p} pieces: {len(row)} of {n} games still going", flush=True)
+        before = (arena.b, arena.pen.take(slice(None))) if watch else None
         d = arena.deal(players_pick)
+        if watch:
+            watch(row, before, d)
         picked = ~d.first
         adv = picked & ~d.by_player
         st["penalties"][row] += d.started
@@ -111,14 +115,14 @@ def play(net, dealer, seeds: list[int], cap: int, penalty: PenaltyConfig, device
     return out
 
 
-def series(net, dealer, seeds: list[int], cap: int, penalty: PenaltyConfig, device="cuda", warm: int = 2, **kw) -> dict[str, list]:
+def series(net, dealer, seeds: list[int], cap: int, penalty: PenaltyConfig, device="cuda", warm: int = 2, watch=None, **kw) -> dict[str, list]:
     """`play`, but where the history is carried into the next match, each seed's game comes after `warm` others.
 
     The earlier games are not counted. Their seeds are the counted game's plus a large offset, never used elsewhere."""
     pen = None
     for i in range(warm if penalty.carry else 0):
         pen = play(net, dealer, [s + (i + 1) * 10**12 for s in seeds], cap, penalty, device, pen=pen, **kw)["pen"]
-    return play(net, dealer, seeds, cap, penalty, device, pen=pen, **kw)
+    return play(net, dealer, seeds, cap, penalty, device, pen=pen, watch=watch, **kw)
 
 
 def summarize(r: dict[str, list], cap: int) -> dict:
