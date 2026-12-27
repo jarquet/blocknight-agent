@@ -49,6 +49,7 @@ DEFAULTS = dict(
     name="adversary", players=["train/value_rl/checkpoints/v1.pt"], envs=1024, gamma=0.985, n_step=3,
     lr=1e-4, batch=2048, updates_per_step=4, replay_steps=1500, warmup_steps=60, target_tau=0.005,
     eps_max=0.3, eps_power=6.0, sz_games=0.1, avoid_games=0.0, val_avoid=False, max_pieces=800, shape_height=0.3, shape_holes=0.3,
+    pressure=0.0,  # reward per turn for a high, holey board: something to learn from when no match is ever lost
     channels=32, hidden=256, init=None, conv_from="train/value_rl/checkpoints/v1.pt",
     masked=False,  # chance rule: never take an avoidable penalty, in play, exploration, targets and validation
     caps=None,  # [low, high]: each match has its own piece cap, and reaching it ends the game with no reward
@@ -284,7 +285,7 @@ def train(cfg: dict, run_dir: Path) -> None:
             done = lost | survived
             cut = ~done & (after.pieces >= cfg["max_pieces"])
             new_phi = potential(after, cfg) * (~done).float()
-            reward = lost.float() + cfg["gamma"] * new_phi - phi
+            reward = lost.float() + cfg["gamma"] * new_phi - phi + cfg["pressure"] * new_phi
             replay.add(*obs, d.shape, reward, done, cut, d.by_player, ~d.first)
             fin += torch.stack([lost.sum(), (lost * after.pieces).sum(), (cut | survived).sum(), d.started.sum(),
                                 d.by_player.sum(), (d.started & d.free).sum()]).float()
@@ -324,7 +325,7 @@ def train(cfg: dict, run_dir: Path) -> None:
                 picks = n * cfg["log_every"]
                 emit({"step": step, "stage": state["stage"], "minutes": round(state["minutes"], 1),
                       "loss": round(float(torch.stack(losses).mean()), 5) if losses else None,
-                      "topped_out": int(f[0]), "pieces": round(f[1] / max(1, f[0]), 1), "cut": int(f[2]),
+                      "topped_out": int(f[0]), "pieces": round(f[1] / max(1, f[0]), 1), "cut": int(f[2]), "danger": round(float(phi.mean()), 4),
                       "penalties_per_100": round(100 * f[3] / picks, 2), "player_share": round(f[4] / picks, 3),
                       "avoidable_share": round(f[5] / max(1, f[3]), 2),
                       "steps_per_s": round((step - tick_step) / (time.perf_counter() - tick), 1)})
