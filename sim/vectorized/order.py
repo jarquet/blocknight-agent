@@ -91,8 +91,8 @@ class History:
         new = self.ago(k).unsqueeze(2) * SHAPES + torch.arange(SHAPES, device=dev)                                    # (N, 3, 7)
         psq = ((left * left).sum(2, keepdim=True) + 2 * left.gather(2, new) + 1).transpose(1, 2)                       # (N, 7, 3)
         last = self.ago(at(1))
-        run = torch.where(last == torch.arange(SHAPES, device=dev), self.run.unsqueeze(1) + 1, 1)
-        wait = ((self.since + 1).unsqueeze(1) * (1 - eye)).amax(2)
+        run = torch.where(last == torch.arange(SHAPES, device=dev), self.run.unsqueeze(1) + 1, 1).clamp(max=LONG)
+        wait = ((self.since + 1).unsqueeze(1) * (1 - eye)).amax(2).clamp(max=LONG)
         out = []
         for t in TESTS:
             match t:
