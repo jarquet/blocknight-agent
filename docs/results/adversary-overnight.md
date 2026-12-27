@@ -473,3 +473,6 @@ current half round.
 - Side test running on Spark B: w5 and v1 in ordinary 7-bag games, 32 each, up to 250,000 pieces.
 - 23:02 After a kill the agent did not resend the pick that the saved game had lost (one late pick, dealt by the bag). It now starts afresh when the game's numbering does; a second kill gave no late pick. The first
   three matches on the S22 went to the Player, all at the cap. Too few to judge the split.
+- Dec 27, 07:52 **First night on the S22** (0.5%, 1,000 pieces): 198 matches in 9 hours, the Player won 101 and the Adversary 97. That is 51% for the Player, 95% interval 44% to 58%, so it fits both an even split and the
+  simulator's 48%. No penalties, no board mismatches, one late pick (the known one, from the first restart). Moves take 2.7 ms and picks 2.2 ms on average (slowest pick 15 ms); no throttling, battery 24 to 28 C.
+- Side test: w5 and v1 both finished all 32 ordinary 7-bag games at the 250,000-piece limit (median 99,990 and 99,999 lines). No top-outs, so their real limit is higher than this test shows.
