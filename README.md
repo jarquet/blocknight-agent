@@ -106,8 +106,8 @@ half of the matches at a cap of about 1,175 pieces (300 held-out matches). The A
 Z together are 27% of them (a random dealer: 29%), and it never deals more than four of a shape in a row. It
 wins by timing. Against a random dealer, the same Player survived 3,000 pieces in all 100 matches.
 
-Training the Player to win the match, instead of to clear lines, made the biggest difference. The balanced cap
-for the best lines-trained Player is only about 620 pieces.
+This Player was trained to win the match instead of to clear lines, and has met Adversaries like this one. The
+best lines-trained Player, which has not, breaks even at a cap of only about 620 pieces.
 
 The balance will need measuring again on the phone, and more training of either side can shift it.
 
