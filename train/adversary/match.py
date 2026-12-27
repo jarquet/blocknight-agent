@@ -171,6 +171,7 @@ def main() -> None:
     ap.add_argument("--player", action="append", required=True, help="NAME=CKPT")
     ap.add_argument("--dealer", action="append", required=True)
     ap.add_argument("--games", type=int, default=100)
+    ap.add_argument("--skip", type=int, default=0, help="leave out the first SKIP seeds, to use fresh ones")
     ap.add_argument("--cap", type=int, default=1000)
     ap.add_argument("--seeds", choices=("val", "eval"), default="val")
     ap.add_argument("--random-penalty-picks", action="store_true")
@@ -180,7 +181,7 @@ def main() -> None:
     penalty_args(ap)
     args = ap.parse_args()
     G.EXACT = not args.fast
-    cfg, seeds = penalty_from(args), seeds_for(args.seeds, args.games)
+    cfg, seeds = penalty_from(args), seeds_for(args.seeds, args.skip + args.games)[args.skip:]
     results = []
     for p in args.player:
         pname, path = p.split("=", 1)
