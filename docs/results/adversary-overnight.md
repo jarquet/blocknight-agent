@@ -476,3 +476,23 @@ current half round.
 - Dec 27, 07:52 **First night on the S22** (0.5%, 1,000 pieces): 198 matches in 9 hours, the Player won 101 and the Adversary 97. That is 51% for the Player, 95% interval 44% to 58%, so it fits both an even split and the
   simulator's 48%. No penalties, no board mismatches, one late pick (the known one, from the first restart). Moves take 2.7 ms and picks 2.2 ms on average (slowest pick 15 ms); no throttling, battery 24 to 28 C.
 - Side test: w5 and v1 both finished all 32 ordinary 7-bag games at the 250,000-piece limit (median 99,990 and 99,999 lines). No top-outs, so their real limit is higher than this test shows.
+
+## Do the pieces look random? No (December 27)
+
+100 validation matches at 0.5% and 1,000 pieces, every pick recorded (`python -m train.adversary.looks`):
+
+| | Adversary | Random dealer |
+|---|---|---|
+| Pick equals the one 2 before | 45% | 14% |
+| Pick equals the one before | 20% | 14% |
+| After an I comes a T, or after a T an I | 43 to 44% | 14% |
+| I pieces | 20.3% | 14.3% |
+| T pieces | 16.6% | 14.3% |
+| 30-pick stretches with more "equal to 2 before" than a random dealer passes 1 time in 200 | 78% | 0.5% |
+| The dealt piece was the worst of the seven for the Player | 21% | 14% |
+| The dealt piece was the best | 17% | 14% |
+
+The last 280 picks on the S22 agree: 52% equal the one 2 before, and 63% of the 14-pick stretches use at most 4 shapes (random: 1.3%).
+
+**Another rule was tried without retraining**: the Adversary chooses a fixed share of the pieces, the rest is truly random, and there is no chance rule (200 matches each). The Player won 113 at 75%, 196 at 50%
+and 200 at 25%. At 25% the order looks nearly random (18% equal the one 2 before), but 27% are I pieces. The Adversary was not trained for this, so these are only a first look.

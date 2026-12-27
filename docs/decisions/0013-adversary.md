@@ -105,3 +105,13 @@ so the version chosen for 1% is the best one trained at 0.1%.
 - **Between matches** the game keeps the wins per threshold and the pick history (`match.json`), and writes one line per match to `matches.csv`. The agent always starts
   the next match, whatever the app's "Start a new game after a loss" says.
 - The match uses its own two networks, whichever model is chosen in the app.
+
+## The pieces do not look random (2026-12-27)
+
+Jonathan watched matches and said so, and the measurements agree (docs/results/adversary-overnight.md). The chance rule has two gaps:
+
+- **It does not test order.** Within the allowed counts, the Adversary alternates two or three shapes for a while, then moves on to others.
+- **Being past the limit is free as long as no pick pushes it further.** The rule's own p-value is under 0.5% after 18% of the picks.
+
+Proposed, not built: the same single p-value threshold, with more tests under it: picks equal to the one 2, 3 and 4 before, how few shapes fill the last 14 and 30 picks, and the
+shares over the last 1,000 picks. Both networks then need new training, and the balance at 1,000 pieces has to be measured again. It will move towards the Player.
