@@ -1,0 +1,48 @@
+{
+ "name": "adversary_order2",
+ "players": [
+  "train/adversary/checkpoints/player_w5.pt",
+  "train/adversary/checkpoints/player_w5.pt",
+  "train/adversary/checkpoints/player_a3.pt"
+ ],
+ "envs": 1024,
+ "gamma": 0.995,
+ "n_step": 5,
+ "lr": 4e-05,
+ "batch": 2048,
+ "updates_per_step": 4,
+ "replay_steps": 1500,
+ "warmup_steps": 600,
+ "target_tau": 0.005,
+ "eps_max": 0.1,
+ "eps_power": 6.0,
+ "sz_games": 0,
+ "avoid_games": 0,
+ "val_avoid": true,
+ "max_pieces": 1600,
+ "shape_height": 0.3,
+ "shape_holes": 0.3,
+ "init": "train/adversary/checkpoints/adversary_e7s1.pt",
+ "masked": true,
+ "caps": [
+  600,
+  1500
+ ],
+ "val_every": 2500,
+ "val_players": 2,
+ "val_games": 64,
+ "val_cap": 1000,
+ "seed": 1,
+ "stages": [
+  {
+   "steps": 1000000,
+   "penalty": {
+    "window": 280,
+    "penalty_picks": 3,
+    "p_limit": 0.005,
+    "carry": true,
+    "order": true
+   }
+  }
+ ]
+}
