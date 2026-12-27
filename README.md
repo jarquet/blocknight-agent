@@ -117,7 +117,8 @@ The balance will need measuring again on the phone, and more training of either 
 
 ## Status
 
-Player vs Adversary, on this branch, is still being trained in the simulator.
+On this branch, Player vs Adversary has a first balanced pair in the simulator. Next: matches fixed at 1,000 pieces,
+with the threshold tuned to balance them, and the mode itself on the phone.
 
 Phases 0 to 5 of the brief are done. Phase 6, long unattended runs on the phone and measuring how play there
 differs from the simulator, is in progress. The project has also grown past the brief, which planned only for

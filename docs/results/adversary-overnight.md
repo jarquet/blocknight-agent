@@ -458,3 +458,4 @@ current half round.
 - 17:35 Held-out seeds used: w5, a3 and v1 against e7s1 at 1%, w5 against e7 and a random dealer at 1%, and w5 and a3 against e7s1 at 0.1%, cap 3000 (100 games each).
 - 17:42 Held-out median at 1%: w5 1246.5, a3 623.5, v1 302; at 0.1%: w5 928.5, a3 321. Held-out seeds 100 to 299 used to test the caps directly: w5 against e7s1, cap 1250 at 1% and 930 at 0.1% (200 games each).
 - 17:55 Caps tested on 200 fresh held-out matches each: the Player won 40% at 1,250 (1%) and 38% at 930 (0.1%). Pooled over 300 matches the balanced caps are about 1,175 and 880. Both Sparks idle.
+- 22:35 Jonathan fixed the match at 1,000 pieces: only the threshold is tuned from here. Phase F (the phone) may start. Validation sweep running: 0.2, 0.3, 0.5 and 1%, 300 matches each.
