@@ -471,3 +471,5 @@ current half round.
 - 22:52 First match on the S22 (0.5%): the Player won, 1,000 pieces, 385 lines, 3.5 minutes, no penalties, no late picks, 5.6 ms a move and 2.5 ms a pick (max 7), battery 28.4 C. The ordinary model placed its first
   piece (a race at the end of the countdown, fixed since). Killing the game at piece 197 and reopening it came back to the same match, paused.
 - Side test running on Spark B: w5 and v1 in ordinary 7-bag games, 32 each, up to 250,000 pieces.
+- 23:02 After a kill the agent did not resend the pick that the saved game had lost (one late pick, dealt by the bag). It now starts afresh when the game's numbering does; a second kill gave no late pick. The first
+  three matches on the S22 went to the Player, all at the cap. Too few to judge the split.

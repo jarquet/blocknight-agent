@@ -122,5 +122,9 @@ class MatchTest {
         assertEquals(1, stats.plannedAhead)
         game.states += s(4, null, emptyList(), h, -1, phase = "RESULT")
         assertEquals(false, agent.step())
+        // The game was killed and resumed from before the pick: its numbering starts again, and the pick is sent again.
+        game.states += s(2, null, listOf(PieceType.T), h, 7)
+        assertTrue(agent.step())
+        assertEquals(2, game.picks.size)
     }
 }

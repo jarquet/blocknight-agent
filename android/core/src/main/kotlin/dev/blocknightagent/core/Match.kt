@@ -193,6 +193,9 @@ class MatchAgent(private val api: GameApi, private val log: AgentLog, val stats:
     /** One state from the game; false when no match is in play. */
     fun step(): Boolean {
         val s = api.await(lastSeq, 250) ?: return api.connected && System.currentTimeMillis() - lastHeard < 3000
+        if (s.seq < lastSeq) {  // the game was restarted, and may have resumed from before our last pick or move
+            actedOnPieces = -1; picked = -1; plan = null; expected = null
+        }
         lastSeq = s.seq
         lastHeard = System.currentTimeMillis()
         val m = s.match ?: return false
