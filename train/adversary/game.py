@@ -146,6 +146,11 @@ class Bag:
         return bag_shape(t.b)
 
 
+class CountedBag(Bag):
+    """The 7-bag, but counted: a Player that sees the counts then gets real ones. (A bag never breaks the rule.)"""
+    ruled = True
+
+
 class Uniform:
     ruled = True
 

@@ -64,8 +64,15 @@ class OnnxValueModel(
         OnnxTensor.createTensor(env, FloatBuffer.wrap(boards, 0, n * planes * rows * width), boardShape).use { b ->
             OnnxTensor.createTensor(env, FloatBuffer.wrap(ctx, 0, n * context), ctxShape).use { c ->
                 session.run(mapOf("board" to b, "ctx" to c)).use { result ->
+                    // One value per row, or (the Adversary) one row of values each: then all of them in a row.
+                    val v = result[0].value
+                    if (v is FloatArray) return v.copyOf()
                     @Suppress("UNCHECKED_CAST")
-                    return (result[0].value as FloatArray).copyOf()
+                    val rows = v as Array<FloatArray>
+                    return FloatArray(rows.sumOf { it.size }).also { out ->
+                        var at = 0
+                        for (r in rows) { r.copyInto(out, at); at += r.size }
+                    }
                 }
             }
         }

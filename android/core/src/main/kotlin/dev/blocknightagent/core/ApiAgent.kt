@@ -21,6 +21,7 @@ data class ApiState(
     val outcome: String? = null,      // how the game ended, as the game words it  // a Marquee Board game (then `board` and `active` are unused)
     val publishedAt: Long = 0,        // SystemClock.uptimeMillis when the game sent it (0: not reported)
     val receivedAt: Long = 0,         // and when this app received it
+    val match: Match.Info? = null,    // a Player vs Adversary match
 )
 
 /**
@@ -35,6 +36,8 @@ interface GameApi {
     val connected: Boolean
     fun await(afterSeq: Long, timeoutMs: Long): ApiState?
     fun send(seq: Long, commands: List<String>)
+    /** Player vs Adversary: deal [shape] into queue position [position]. */
+    fun pick(position: Int, shape: String) {}
 }
 
 /**

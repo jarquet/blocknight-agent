@@ -459,3 +459,7 @@ current half round.
 - 17:42 Held-out median at 1%: w5 1246.5, a3 623.5, v1 302; at 0.1%: w5 928.5, a3 321. Held-out seeds 100 to 299 used to test the caps directly: w5 against e7s1, cap 1250 at 1% and 930 at 0.1% (200 games each).
 - 17:55 Caps tested on 200 fresh held-out matches each: the Player won 40% at 1,250 (1%) and 38% at 930 (0.1%). Pooled over 300 matches the balanced caps are about 1,175 and 880. Both Sparks idle.
 - 22:35 Jonathan fixed the match at 1,000 pieces: only the threshold is tuned from here. Phase F (the phone) may start. Validation sweep running: 0.2, 0.3, 0.5 and 1%, 300 matches each.
+- 22:45 Validation at a fixed cap of 1,000 pieces, 300 matches per threshold: the Player wins 39.7% at 0.2%, 42.0% at 0.3%, 49.0% at 0.5%, 62.7% at 1%. So one variable is enough: the cap stays at 1,000 and
+  the threshold is 0.5%. Held-out seeds 300 to 899 used to confirm it (600 matches).
+- 22:47 Held-out at 1,000 pieces and 0.5%: the Player won 287 of 600 matches (47.8%, 148 and 139 of 300). The threshold is set to 0.5%. Kotlin ports: the game's rule agrees on 16,800 vector picks, and the app
+  on 354 whole turns (same pick, same placement).

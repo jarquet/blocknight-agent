@@ -39,7 +39,7 @@ abstract class CopyModel : DefaultTask() {
 }
 
 val copyModel = tasks.register<CopyModel>("copyModel") {
-    models.from(rootDir.parentFile.resolve("export").listFiles { f -> f.extension == "onnx" || f.extension == "json" })
+    models.from(rootDir.parentFile.resolve("export").listFiles { f -> f.extension == "onnx" || f.extension == "json" || f.extension == "bin" })
 }
 
 androidComponents {

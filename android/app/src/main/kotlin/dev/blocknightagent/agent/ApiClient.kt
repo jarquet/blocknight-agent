@@ -14,6 +14,7 @@ import dev.blocknightagent.core.ApiState
 import dev.blocknightagent.core.GameTiming
 import dev.blocknightagent.core.GameApi
 import dev.blocknightagent.core.MarqueeBoard
+import dev.blocknightagent.core.Match
 import dev.blocknightagent.core.PieceType
 import dev.blocknightagent.core.Rules
 
@@ -101,6 +102,27 @@ class ApiClient(private val context: Context, private val log: AppLog) : GameApi
         try { m.send(msg) } catch (e: Exception) { log.warn("game API send failed: $e") }
     }
 
+    override fun pick(position: Int, shape: String) {
+        val m = service ?: return
+        val msg = Message.obtain(null, MSG_PICK)
+        msg.data = Bundle().apply { putInt("position", position); putString("shape", shape) }
+        try { m.send(msg) } catch (e: Exception) { log.warn("game API pick failed: $e") }
+    }
+
+    private fun parseMatch(b: Bundle): Match.Info? {
+        val picks = b.getIntArray("picks") ?: return null
+        return Match.Info(
+            history = Match.History(picks.toList(), b.getIntArray("since")!!.toList(), b.getInt("run"), b.getInt("penaltyLeft")),
+            wouldTrigger = b.getBooleanArray("wouldTrigger")!!,
+            cap = b.getInt("cap"),
+            openPick = b.getInt("openPick", -1),
+            filler = b.getString("filler")?.let { PieceType.valueOf(it) },
+            limit = b.getDouble("limit"),
+            penalties = b.getInt("penalties"),
+            fallbacks = b.getInt("fallbacks"),
+        )
+    }
+
     private fun parse(b: Bundle): ApiState {
         if (b.getString("mode") == "MARQUEE") {
             // Marquee Board: a 20 x 80 board and twelve pieces, played by MarqueeBoardAgent.
@@ -144,6 +166,8 @@ class ApiClient(private val context: Context, private val log: AppLog) : GameApi
                 b.getLong("lastAnswerTicks"), b.getInt("lastPublishedY"), b.getInt("lastAnsweredY"),
                 b.getLong("lastAnswerAt", 0)) else null,
             publishedAt = b.getLong("publishedAt", 0),
+            outcome = b.getString("outcome"),
+            match = parseMatch(b),
         )
     }
 
@@ -152,5 +176,6 @@ class ApiClient(private val context: Context, private val log: AppLog) : GameApi
         private const val MSG_REGISTER = 1
         private const val MSG_COMMANDS = 2
         private const val MSG_STATE = 3
+        private const val MSG_PICK = 4
     }
 }

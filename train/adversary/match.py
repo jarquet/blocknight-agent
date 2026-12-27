@@ -63,6 +63,8 @@ def play(net, dealer, seeds: list[int], cap: int, penalty: PenaltyConfig, device
         return G.penalty_values(net, GAMMA, b).argmax(1)
 
     for p in range(cap):
+        if p % 10_000 == 0 and p:
+            print(f"# {p} pieces: {len(row)} of {n} games still going", flush=True)
         d = arena.deal(players_pick)
         picked = ~d.first
         adv = picked & ~d.by_player
@@ -141,8 +143,8 @@ def summarize(r: dict[str, list], cap: int) -> dict:
 
 
 def make_dealer(spec: str, player_net, device) -> tuple[str, object]:
-    if spec in ("bag", "uniform", "sz", "worst"):
-        return spec, {"bag": G.Bag, "uniform": G.Uniform, "sz": G.AlternateSZ,
+    if spec in ("bag", "counted-bag", "uniform", "sz", "worst"):
+        return spec, {"bag": G.Bag, "counted-bag": G.CountedBag, "uniform": G.Uniform, "sz": G.AlternateSZ,
                       "worst": lambda: G.PlayersWorst(player_net, GAMMA)}[spec]()
     kind, _, rest = spec.rpartition(":") if spec.split("=")[0].count(":") else ("", "", spec)
     name, path = rest.split("=", 1)

@@ -23,7 +23,18 @@ class ModelStore(private val context: Context) {
     private val dir = File(context.filesDir, "models").apply { mkdirs() }
     val activeFile = File(dir, "active.txt")
 
-    fun list(): List<Entry> {
+    /** The models to choose from. The two of Player vs Adversary are not among them: a match always uses both. */
+    fun list(): List<Entry> = all().filter { !it.spec.name.startsWith(MATCH_PREFIX) }
+
+    /** A match model's bytes: "match_player" or "match_adversary". */
+    fun loadMatch(name: String): ByteArray {
+        val installed = File(dir, "$name.onnx")
+        return if (installed.exists()) installed.readBytes() else context.assets.open("$ASSETS/$name.onnx").use { it.readBytes() }
+    }
+
+    fun matchChance(): ByteArray = context.assets.open("$ASSETS/match_chance.bin").use { it.readBytes() }
+
+    private fun all(): List<Entry> {
         val out = LinkedHashMap<String, Entry>()
         for (f in context.assets.list(ASSETS).orEmpty().filter { it.endsWith(".onnx") }.sorted()) {
             val name = f.removeSuffix(".onnx")
@@ -79,6 +90,7 @@ class ModelStore(private val context: Context) {
     }
 
     companion object {
+        private const val MATCH_PREFIX = "match_"
         const val ASSETS = "models"
         const val DEFAULT = "value_v1"
 

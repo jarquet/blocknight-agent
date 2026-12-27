@@ -1,0 +1,10 @@
+{
+ "name": "match_adversary",
+ "role": "adversary",
+ "mode": "adversary",
+ "context": 54,
+ "reward": "win",
+ "gamma": 1.0,
+ "checkpoint": "train/adversary/checkpoints/adversary_e7s1.pt",
+ "sha256": "7f03daeed32bba95718d236f24a8448dcbbdbbbb4735d34072cae3f2fff5e5b8"
+}

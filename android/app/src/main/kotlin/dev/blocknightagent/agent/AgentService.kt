@@ -15,6 +15,8 @@ import dev.blocknightagent.core.Device
 import dev.blocknightagent.core.Frame
 import dev.blocknightagent.core.MarqueeBoard
 import dev.blocknightagent.core.MarqueeBoardAgent
+import dev.blocknightagent.core.Match
+import dev.blocknightagent.core.MatchAgent
 import dev.blocknightagent.core.Node
 import dev.blocknightagent.core.OnnxValueModel
 import dev.blocknightagent.core.Policy
@@ -133,7 +135,7 @@ class AgentService : AccessibilityService(), Device {
             calibration = Prefs.calibration(this),
             onCalibrated = { Prefs.saveCalibration(this, it) },
             stats = log.loadStats(),
-            onGameOver = { r -> if (log.addResult(r)) log.info("a top-10 score: ${r.score}") },
+            onGameOver = { r -> if (r.mode != "Adversary" && log.addResult(r)) log.info("a top-10 score: ${r.score}") },
             playAgain = { Prefs.playAgain(this) })
         val api = ApiClient(this, log)
         val apiAgent = ApiAgent(api, agent.policy, log, agent.stats).apply { clock = { android.os.SystemClock.uptimeMillis() } }
@@ -147,6 +149,13 @@ class AgentService : AccessibilityService(), Device {
                 .createHintSession(intArrayOf(android.os.Process.myTid()), 100_000_000L)
         } catch (e: Exception) { log.warn("no performance hint session: $e"); null }
         boardAgent.onWork = { ns -> hint?.reportActualWorkDuration(ns.coerceAtLeast(1)) }
+        // Player vs Adversary matches have their own two models, whichever model is chosen (ADR 0013).
+        val matchModels = ArrayList<OnnxValueModel>()
+        val matchAgent = try {
+            val p = OnnxValueModel(store.loadMatch("match_player"), threads = 4, context = Match.PLAYER_CONTEXT).also { matchModels += it }
+            val a = OnnxValueModel(store.loadMatch("match_adversary"), threads = 1, context = Match.ADVERSARY_CONTEXT).also { matchModels += it }
+            MatchAgent(api, log, agent.stats, Match.Adversary(a, Match.ChanceTable(store.matchChance())), Match.Player(p))
+        } catch (e: Exception) { log.warn("no Player vs Adversary: $e"); null }
         if (api.bind()) log.info("the modded game is installed: playing through its API when it is in front")
         log.info("agent started")
         var lastStats = 0L
@@ -214,7 +223,13 @@ class AgentService : AccessibilityService(), Device {
                         lastRoute = route.substringBefore(" seq") + route.substringAfter("pieces ").substringAfter(" ")
                         log.info("route: $route")
                     }
-                    if (inFront && api.peek()?.mode == "MARQUEE" && api.peek()?.phase == "PLAYING") {
+                    val match = if (inFront) pk?.takeIf { it.mode == "ADVERSARY" } else null
+                    if (match != null) matchAgent?.noteEnd(match)
+                    if (match != null && match.phase == "PLAYING") {
+                        agent.apiInPlay()
+                        agent.noteMode(ApiAgent.hudInfo(match))
+                        if (matchAgent?.step() != true) sleep(100)
+                    } else if (inFront && api.peek()?.mode == "MARQUEE" && api.peek()?.phase == "PLAYING") {
                         // Without a Marquee Board model chosen, leave the game to the person.
                         if (!boardAgent.step()) sleep(250)
                     } else if (boardAgent.chooser != null) {
@@ -275,6 +290,7 @@ class AgentService : AccessibilityService(), Device {
             health.stop()
             hint?.close()
             api.unbind()
+            matchModels.forEach { it.close() }
             log.saveStats(agent.stats, agent.phase.name)
             model.close()
             log.info("agent stopped (${agent.phase})")
