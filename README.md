@@ -96,24 +96,20 @@ out first. The goal is a match-up that each side wins about half the time over d
 picks stray too far from what a random dealer would give, the Player chooses the next three pieces. There
 are two versions:
 
-- **Count rule**, used for the results below: it limits how far any one shape's count in the last 70 picks
-  may stray, in standard deviations.
-- **Chance rule**, being trained now: one p-value for how unlikely the recent picks are from a random
-  dealer, covering counts, repeats, runs and long waits. The count rule cannot see order: under it, at 3
-  standard deviations, the strongest Adversary repeated the previous piece in 52 to 57 of a typical 70
-  picks, where a random dealer does so about 10 times.
+- **Chance rule**, the current one: a single threshold for how unlikely the last 280 pieces are from a random
+  dealer, covering counts, S and Z, repeats, runs and long waits.
+- **Count rule**, the first version: it only limits how far one shape's count in the last 70 picks may stray.
+  Order escapes it, so an Adversary could deal long repeats.
 
-**Results so far** (December 26, 2026, count rule at 2.5 standard deviations, 100 held-out games against
-each of three Adversaries). Share of matches the Player wins:
+**Results so far** (December 26, 2026, in the simulator). With the chance rule at 1%, each side wins about
+half of the matches at a cap of about 1,175 pieces (300 held-out matches). The Adversary's pieces look random: S and
+Z together are 27% of them (a random dealer: 29%), and it never deals more than four of a shape in a row. It
+wins by timing. Against a random dealer, the same Player survived 3,000 pieces in all 100 matches.
 
-| Player | Cap of 200 pieces | 300 | 400 |
-|---|---|---|---|
-| Trained to win the match | 91% | 61% | 38% |
-| Trained to clear lines, fine-tuned against Adversaries | 49% | 13% | 5% |
-| `value_v1`, never trained against an Adversary | 59% | 13% | 4% |
+Training the Player to win the match, instead of to clear lines, made the biggest difference. The balanced cap
+for the best lines-trained Player is only about 620 pieces.
 
-These Adversaries had not trained against the Player that plays to win, so expect its lead to shrink. The
-rules, the piece cap and the models may all still change.
+The balance will need measuring again on the phone, and more training of either side can shift it.
 
 - [Decision record](docs/decisions/0013-adversary.md): rules, networks and training
 - [Results and working log](docs/results/adversary-overnight.md), with the commands to reproduce them; the

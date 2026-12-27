@@ -1,5 +1,26 @@
 # Adversary overnight run, 2026-12-25 to 12-26
 
+## Update, December 26, evening: a balanced match-up under the chance rule
+
+**At a piece cap of about 1,175 the Player and the Adversary each win about half of the matches in the simulator.** The rule is one threshold: when the
+last 280 pieces would be less than 1% likely from a random dealer, a pick that keeps them so costs three penalty picks. History carries over between matches.
+
+| Threshold | Balanced cap (Player `w5`) | Balanced cap (lines-trained `a3`) |
+|---|---|---|
+| 1% | about 1,175 pieces | about 620 |
+| 0.1% | about 880 pieces | about 320 |
+
+- `w5` against `e7s1`, held-out seeds: 300 matches per threshold (100 to find a cap, then 200 fresh ones to test it). `a3`: 100 matches. The first estimates, 1,250 and 930, gave the Player only
+  40% and 38% of the 200 fresh matches; the caps above use all 300. The share at a fixed cap is uncertain by about 6 points.
+- The split is not very sensitive to the cap at 1%: 58% for the Player at 900, 54% at 1,000, 49% at 1,200, 44% at 1,250.
+- **The pieces look random.** `e7s1` deals S and Z 27% of the time together (random: 29%), I 20% (random: 14%), never more than 4 of a shape in a row, and takes no penalty (it is
+  not allowed to take an avoidable one). It wins by timing: against a random dealer the same Player survived 3,000 pieces in 100 of 100 matches.
+- **No match repeated:** all 100 and all 200 were different, because the history carried between matches differs.
+- **What can still move the balance:** more training of either side, misplays on the phone, and the phone app's search. The cap has to be measured again there.
+
+Commands: `python -m train.adversary.match --p-limit 0.01 --window 280 --carry --picks 3 --cap 1175 --games 200 --seeds eval --player w5=train/adversary/checkpoints/player_w5.pt
+--dealer avoid:e7s1=train/adversary/checkpoints/adversary_e7s1.pt`. Data: `adversary/chance-final/`. The first run simulates the odds tables (some minutes) into `runs/chance/`.
+
 ## The answer
 
 **The Adversary works, and it beats every Player we have.** With the penalty rule on (3 sd, 3 picks), the final
@@ -435,3 +456,5 @@ current half round.
   1% made it weaker (e7s2: w5 2000 or more, a3 587; the Player's validation share kept rising from 60 to 86%), so `adversary_chance7` is stopped. It wins with S plus Z at 27%, I at 20%, no run over 4, no
   avoidable penalties, and all 64 games differ. Chosen pair: w5 (from `player_win4`) and e7s1.
 - 17:35 Held-out seeds used: w5, a3 and v1 against e7s1 at 1%, w5 against e7 and a random dealer at 1%, and w5 and a3 against e7s1 at 0.1%, cap 3000 (100 games each).
+- 17:42 Held-out median at 1%: w5 1246.5, a3 623.5, v1 302; at 0.1%: w5 928.5, a3 321. Held-out seeds 100 to 299 used to test the caps directly: w5 against e7s1, cap 1250 at 1% and 930 at 0.1% (200 games each).
+- 17:55 Caps tested on 200 fresh held-out matches each: the Player won 40% at 1,250 (1%) and 38% at 930 (0.1%). Pooled over 300 matches the balanced caps are about 1,175 and 880. Both Sparks idle.

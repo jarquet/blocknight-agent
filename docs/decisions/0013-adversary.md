@@ -86,3 +86,9 @@ and its odds against exact ones.
 **A Player that plays to win** (`train/adversary/win.py`, `train_player_win.py`). Its output is the chance of reaching the piece cap,
 not future lines, and it has ten more inputs for the match state: recent shape counts, penalty picks left, pieces left. It is a separate network for this
 mode; v1 stays as it is. Results are in `docs/results/adversary-overnight.md`.
+
+**Always a way out.** The tests can demand different shapes at once. The picks that offend the fewest tests are then free, so no state forces a penalty.
+
+**Training the Adversary under this rule.** It learned nothing while it could take penalties (they cost it three quarters of its picks), or while matches were capped so early that it rarely won.
+What worked: never an avoidable penalty (in play, exploration and targets), matches of 600 to 1,500 pieces, lr 2e-5, and a limit of 0.01% first, then 0.1%. Training on at 1% made it weaker,
+so the version chosen for 1% is the best one trained at 0.1%.
