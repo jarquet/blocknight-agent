@@ -35,15 +35,17 @@ def raise_row(b: V.Batch, mask: torch.Tensor, hole: torch.Tensor) -> tuple[V.Bat
 
 
 @torch.no_grad()
-def play(net, dealer, handicaps: list[dict], games: int, cap: int, rule: PenaltyConfig, device="cuda") -> list[dict]:
+def play(net, dealer, handicaps: list[dict], games: int, cap: int, rule: PenaltyConfig, device="cuda", save=None) -> list[dict]:
     n = games * len(handicaps)
     per = lambda k, dtype: torch.tensor([h.get(k, 0) for h in handicaps], dtype=dtype, device=device).repeat_interleave(games)  # noqa: E731
     every, slip, nohold = per("rows", torch.int64), per("slip", torch.float32), per("nohold", torch.bool)
     arena = G.Arena(V.reset(zen_rules(M.seeds_for("val", games) * len(handicaps)), device), rule, [(n, dealer)], device, cap)
     gen = torch.Generator(device=device).manual_seed(1)
     row, pieces, won = torch.arange(n, device=device), torch.zeros(n, dtype=torch.int64, device=device), torch.zeros(n, dtype=torch.bool, device=device)
+    picks = torch.full((n, cap), -1, dtype=torch.int8, device=device)
     for p in range(cap):
-        arena.deal(lambda b, rows: W.penalty_values(net, b, arena.pen.take(rows), cap).argmax(1))
+        d = arena.deal(lambda b, rows: W.penalty_values(net, b, arena.pen.take(rows), cap).argmax(1))
+        picks[row, p] = torch.where(d.first, -1, d.shape).to(torch.int8)
         b = arena.b
         s, aft, q, _, _ = W.placements(net, b, arena.pen, cap)
         held = s.hold[aft.game, aft.slot].bool()
@@ -66,6 +68,8 @@ def play(net, dealer, handicaps: list[dict], games: int, cap: int, rule: Penalty
         if len(keep) < len(row):
             arena.keep(keep)
             row = row[keep]
+    if save:  # for train.adversary.looks report
+        torch.save({"picks": picks.cpu(), "rank": torch.full((n, 1), -1), "capped": won.tolist()}, save)
     out = []
     for i, h in enumerate(handicaps):
         at = slice(i * games, (i + 1) * games)
@@ -89,13 +93,14 @@ def main() -> None:
     ap.add_argument("--games", type=int, default=64)
     ap.add_argument("--cap", type=int, default=1000)
     ap.add_argument("--p-limit", type=float, default=0.005)
+    ap.add_argument("--save", help="write the picks (one dealer), for `looks report`")
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     a = ap.parse_args()
     net = load_player(a.player, a.device)
     rule = PenaltyConfig(3.0, 3, 280, "worsening", p_limit=a.p_limit, carry=True, order=True)
     for spec in a.dealer:
         name, dealer = M.make_dealer(spec if spec == "uniform" else f"avoid:{spec}", net, a.device)
-        for r in play(net, dealer, [parse(h) for h in a.handicap], a.games, a.cap, rule, a.device):
+        for r in play(net, dealer, [parse(h) for h in a.handicap], a.games, a.cap, rule, a.device, a.save):
             print(json.dumps({"dealer": name, "p_limit": a.p_limit} | r), flush=True)
 
 
