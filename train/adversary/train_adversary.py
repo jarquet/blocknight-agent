@@ -285,7 +285,8 @@ def train(cfg: dict, run_dir: Path) -> None:
             done = lost | survived
             cut = ~done & (after.pieces >= cfg["max_pieces"])
             new_phi = potential(after, cfg) * (~done).float()
-            reward = lost.float() + cfg["gamma"] * new_phi - phi + cfg["pressure"] * new_phi
+            # a win must be worth more than the most pressure a match can go on giving
+            reward = lost.float() * (1 + cfg["pressure"] / (1 - cfg["gamma"])) + cfg["gamma"] * new_phi - phi + cfg["pressure"] * new_phi
             replay.add(*obs, d.shape, reward, done, cut, d.by_player, ~d.first)
             fin += torch.stack([lost.sum(), (lost * after.pieces).sum(), (cut | survived).sum(), d.started.sum(),
                                 d.by_player.sum(), (d.started & d.free).sum()]).float()
