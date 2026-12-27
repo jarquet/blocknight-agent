@@ -426,3 +426,6 @@ current half round.
   75% of the pieces. The rule now always leaves the least offending picks free. Without any training, and never taking an avoidable penalty, c2 and d2 are dangerous again (`adversary/chance-grid/`, 32 validation games, cap 1500):
   at 1% and 280 picks carried, median survival of w3 is 227 (c2) and 259 (d2); at 1% and 70 picks, 233 and 198 for w3, 924 and 790 for a3. w3 had never seen a match longer than 400, where its "pieces left" input
   goes out of range; that input is now cut off at 400. New runs at 1%, 280 picks, carried: `adversary_chance6` (Spark A), which may never take an avoidable penalty, and `player_win3` (Spark B), caps 100 to 800.
+- 16:06 `player_win3`, after 2500 steps at 1%: 98% of validation matches at a cap of 400 against the filtered c2, d2 and the judge. `adversary_chance6` got worse from its first update (16% of
+  training matches won, then 1%): at most caps it wins too rarely to learn from, and it forgot what c2 knew. Restarted as `adversary_chance7`: longer matches (600 to 1500), so that most
+  can end in a top-out, discount 0.99, lr 2e-5, limit 0.01%, 0.1%, then 1%.

@@ -335,9 +335,9 @@ def train(cfg: dict, run_dir: Path) -> None:
             out_of_time = cfg["max_minutes"] is not None and state["minutes"] >= cfg["max_minutes"]
             if step % cfg["val_every"] == 0 or last or out_of_time:
                 net.eval()
-                rows = [M.summarize(M.series(p, G.Net(net), val_seeds, cfg["val_cap"], rule, device), cfg["val_cap"])
+                rows = [M.summarize(M.series(p, G.Net(net, avoid=cfg["masked"]), val_seeds, cfg["val_cap"], rule, device), cfg["val_cap"])
                         for p in players[-cfg["val_players"]:]]
-                avoid = [M.summarize(M.series(p, G.Net(net, avoid=True), val_seeds, cfg["val_cap"], rule, device), cfg["val_cap"])
+                avoid = rows if cfg["masked"] else [M.summarize(M.series(p, G.Net(net, avoid=True), val_seeds, cfg["val_cap"], rule, device), cfg["val_cap"])
                          for p in players[-(cfg["val_players"] if cfg["val_avoid"] else 1):]]
                 net.train()
                 w = weights[-cfg["val_players"]:]
