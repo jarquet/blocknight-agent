@@ -124,7 +124,7 @@ def train(cfg: dict, run_dir: Path) -> None:
     val_dealers = [M.make_dealer(spec, net, device) for spec in cfg["val_dealers"]]
 
     arena = G.Arena(V.reset(zen_rules(seeds(n).tolist()), device), rule, dealers, device)
-    cap = new_caps(n)
+    cap = arena.cap = new_caps(n)  # the Adversary may see the pieces left too
     buf = Buffer(cfg["buffer"], device, W.CONTEXT)
     h = cfg["segment"]
     board = torch.zeros(h, n, ROWS, V.W, dtype=torch.bool, device=device)  # the afterstate each turn started from
@@ -164,7 +164,7 @@ def train(cfg: dict, run_dir: Path) -> None:
         fin.index_add_(1, group, torch.stack([over, won, lost * after.pieces, d.started]).float())
         arena.advance(after)
         arena.restart(over, seeds(n))
-        cap = torch.where(over, new_caps(n), cap)
+        cap = arena.cap = torch.where(over, new_caps(n), cap)
         state["step"] += 1
         step = state["step"]
 

@@ -429,3 +429,5 @@ current half round.
 - 16:06 `player_win3`, after 2500 steps at 1%: 98% of validation matches at a cap of 400 against the filtered c2, d2 and the judge. `adversary_chance6` got worse from its first update (16% of
   training matches won, then 1%): at most caps it wins too rarely to learn from, and it forgot what c2 knew. Restarted as `adversary_chance7`: longer matches (600 to 1500), so that most
   can end in a top-out, discount 0.99, lr 2e-5, limit 0.01%, 0.1%, then 1%.
+- 16:35 `adversary_chance7` learns: at the 0.01% limit the top-outs rise from 70% to 87% of training matches; at a cap of 800 the Player keeps 15% of validation matches. It moved on to 0.1%. `player_win3`
+  stopped at its best version (w4, step 5000): at 98% it had nothing left to learn from those opponents. `player_win4` continues against the new Adversary (e7, its 0.01% stage) at the 1% limit.

@@ -1,16 +1,16 @@
 {
- "name": "player_win3",
- "init": "runs/final25/w3.pt",
+ "name": "player_win4",
+ "init": "runs/final25/w4.pt",
  "lr": 2e-05,
  "buffer": 2000000,
  "warmup": 300000,
  "target_tau": 0.002,
  "lam": 0.9,
  "batch": 4096,
- "seed": 2,
+ "seed": 3,
  "caps": [
   100,
-  800
+  1000
  ],
  "penalty": {
   "window": 280,
@@ -20,20 +20,20 @@
  },
  "groups": [
   {
+   "dealer": "avoid:e7=runs/final25/e7.pt",
+   "envs": 512
+  },
+  {
    "dealer": "avoid:c2=runs/final25/c2.pt",
-   "envs": 320
-  },
-  {
-   "dealer": "avoid:d2=runs/final25/d2.pt",
-   "envs": 320
-  },
-  {
-   "dealer": "avoid:b5=runs/final/adversaries/b5.pt",
    "envs": 128
   },
   {
-   "dealer": "judge:a3=runs/final/players/a3.pt",
+   "dealer": "avoid:d2=runs/final25/d2.pt",
    "envs": 192
+  },
+  {
+   "dealer": "judge:a3=runs/final/players/a3.pt",
+   "envs": 128
   },
   {
    "dealer": "uniform",
@@ -41,11 +41,10 @@
   }
  ],
  "val_dealers": [
-  "avoid:c2=runs/final25/c2.pt",
-  "avoid:d2=runs/final25/d2.pt",
-  "judge:a3=runs/final/players/a3.pt"
+  "avoid:e7=runs/final25/e7.pt",
+  "avoid:d2=runs/final25/d2.pt"
  ],
- "val_cap": 400,
+ "val_cap": 600,
  "val_games": 64,
  "val_every": 2500
 }
