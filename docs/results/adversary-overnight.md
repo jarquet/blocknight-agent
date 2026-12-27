@@ -496,3 +496,22 @@ The last 280 picks on the S22 agree: 52% equal the one 2 before, and 63% of the 
 
 **Another rule was tried without retraining**: the Adversary chooses a fixed share of the pieces, the rest is truly random, and there is no chance rule (200 matches each). The Player won 113 at 75%, 196 at 50%
 and 200 at 25%. At 25% the order looks nearly random (18% equal the one 2 before), but 27% are I pieces. The Adversary was not trained for this, so these are only a first look.
+
+## A stricter rule, and what then balances the matches (December 27, afternoon)
+
+`sim/vectorized/order.py` puts 34 tests and their sum under the one threshold: the seven old ones, plus the mix in the last 14 to 1,000 picks, picks equal to the one 1 to 7 before, and pairs.
+Past the limit, only the picks that lead back fastest are free. Validation seeds throughout, 1,000 pieces, Player w5.
+
+- **The pieces then look far more random, but the Player always wins**: 64 of 64 against e7s1 at each of 7 thresholds, from 20% to 0.0001%.
+- **Training did not help**: two Adversaries trained for 45 minutes under the rule (thresholds 0.01%, then 0.5%), with a reward for a high, messy board, won none of their 64 test matches at any check.
+- **Longer matches do not help**: all 64 games reached 20,000 pieces, against e7s1 at 0.5% and against a random dealer.
+- **Handicaps at 0.5%** (64 matches each, Player's share of wins, e7s1 / random dealer): a grey row every 15 pieces 42% / 100%, every 10 pieces 16% / 100%; 2% of the pieces misplaced 75% / 92%, 5% misplaced
+  6% / 72%; **no Hold 11% / 100%**.
+- **Without Hold the threshold sets the balance again** (200 matches each, e7s1, nothing retrained):
+
+| Threshold | 0.5% | 2% | 5% | 10% | 20% | 30% | **40%** |
+|---|---|---|---|---|---|---|---|
+| Player wins | 16% | 22% | 27% | 28% | 38% | 41% | **54%** |
+
+At 40%, 15% of the picks equal the one 2 before (random: 14%; on the phone now: 45%), I pieces are 17%, and 0.3% of the 14-pick stretches pass a random dealer's 1-in-200 point on any test.
+What remains is a slight lean over a whole match, and a dependence on the pick about 100 before (20%), which no test covers. Both networks were trained with Hold; training them without it will move the balance.

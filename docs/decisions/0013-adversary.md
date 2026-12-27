@@ -115,3 +115,6 @@ Jonathan watched matches and said so, and the measurements agree (docs/results/a
 
 Proposed, not built: the same single p-value threshold, with more tests under it: picks equal to the one 2, 3 and 4 before, how few shapes fill the last 14 and 30 picks, and the
 shares over the last 1,000 picks. Both networks then need new training, and the balance at 1,000 pieces has to be measured again. It will move towards the Player.
+
+Built the same day as `sim/vectorized/order.py` (in the simulator only). It works for the looks, but the Player then always wins, at any match length tried. Without Hold the threshold balances the matches
+again, near 40% with the current networks. Whether to play without Hold is Jonathan's choice.
