@@ -20,6 +20,19 @@ from .match import SHAPE_NAMES, seeds_for, series
 LIMIT = 0.005
 
 
+class Mixed:
+    """`dealer` chooses only a share of the pieces; the others are truly random."""
+
+    def __init__(self, dealer, share: float, device):
+        self.dealer, self.share, self.ruled = dealer, share, dealer.ruled
+        self.gen = torch.Generator(device=device).manual_seed(0)
+
+    def __call__(self, turn):
+        s = self.dealer(turn)
+        own = torch.rand(s.shape, generator=self.gen, device=s.device) < self.share
+        return torch.where(own, s, torch.randint(0, 7, s.shape, generator=self.gen, device=s.device))
+
+
 def record(args) -> None:
     from sim.vectorized.penalty import PenaltyConfig
 
@@ -43,7 +56,10 @@ def record(args) -> None:
         turn += 1
 
     cfg = PenaltyConfig(3.0, 3, 280, "worsening", p_limit=args.p_limit, carry=True)
-    r = series(net, G.Net(foe, avoid=True), seeds_for("val", args.skip + args.games)[args.skip:], args.cap, cfg, args.device, watch=watch)
+    dealer = G.Net(foe, avoid=True)
+    if args.share < 1:
+        dealer = Mixed(dealer, args.share, args.device)
+    r = series(net, dealer, seeds_for("val", args.skip + args.games)[args.skip:], args.cap, cfg, args.device, watch=watch)
     torch.save({"picks": picks, "rank": rank, "capped": r["capped"], "pieces": r["pieces"]}, args.out)
     print(json.dumps({"games": args.games, "capped": sum(r["capped"])}))
 
@@ -85,6 +101,16 @@ def report(path: str, device: str) -> None:
     r = torch.cat([q[q >= 0] for q in d["rank"]])
     print("how good the dealt piece was for the Player, best to worst (random 0.143 each):",
           [round(float((r == i).float().mean()), 3) for i in range(7)])
+    from sim.vectorized.chance import Recent, cached
+    t = cached(280, device)
+    under, total = 0, 0
+    for g in full[:, None].to(device):
+        q = Recent(1, device, 280)
+        for i, s in enumerate(g[0]):
+            q = q.after(s.view(1))
+            if i >= 280:
+                under, total = under + int(t.overall(q)[0] < torch.log10(torch.tensor(LIMIT))), total + 1
+    print(f"the rule's own p-value is under 0.5% after {100 * under / max(1, total):.0f}% of the picks (full windows)")
     gen = torch.Generator(device=device).manual_seed(0)
     for n in (10, 14, 20, 30, 50, 100, 280, 999):
         w = [g[i:i + n] for g in games for i in range(0, len(g) - n + 1, max(1, n // 2))]
@@ -112,6 +138,7 @@ def main() -> None:
     a.add_argument("--skip", type=int, default=0)
     a.add_argument("--cap", type=int, default=1000)
     a.add_argument("--p-limit", type=float, default=0.005)
+    a.add_argument("--share", type=float, default=1.0, help="the part of the pieces the Adversary chooses; the rest is random")
     a.add_argument("--out", required=True)
     b = sub.add_parser("report")
     b.add_argument("path")
