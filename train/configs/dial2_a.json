@@ -1,0 +1,47 @@
+{
+ "name": "dial2_a",
+ "players": [
+  "train/adversary/checkpoints/player_w5.pt",
+  "runs/order/p1.pt",
+  "runs/order/p1.pt",
+  "runs/order/p1.pt"
+ ],
+ "envs": 1024,
+ "gamma": 0.99,
+ "n_step": 3,
+ "lr": 3e-05,
+ "batch": 2048,
+ "updates_per_step": 4,
+ "replay_steps": 1500,
+ "warmup_steps": 300,
+ "target_tau": 0.005,
+ "eps_max": 0.03,
+ "eps_power": 3.0,
+ "sz_games": 0,
+ "avoid_games": 0,
+ "caps": [
+  600,
+  3000
+ ],
+ "max_pieces": 5000,
+ "shape_height": 0.3,
+ "shape_holes": 0.3,
+ "init": "runs/order/dial_nohold.pt",
+ "dial": 0.02,
+ "nohold": true,
+ "stages": [
+  {
+   "steps": 1000000,
+   "penalty": {
+    "window": 280,
+    "penalty_picks": 3,
+    "p_limit": 1e-09,
+    "carry": true
+   }
+  }
+ ],
+ "val_every": 2500,
+ "val_games": 64,
+ "val_cap": 3000,
+ "seed": 10
+}
