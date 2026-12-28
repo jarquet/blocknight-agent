@@ -102,23 +102,21 @@ class ApiClient(private val context: Context, private val log: AppLog) : GameApi
         try { m.send(msg) } catch (e: Exception) { log.warn("game API send failed: $e") }
     }
 
-    override fun pick(position: Int, shape: String) {
+    override fun pick(position: Int, odds: DoubleArray) {
         val m = service ?: return
         val msg = Message.obtain(null, MSG_PICK)
-        msg.data = Bundle().apply { putInt("position", position); putString("shape", shape) }
+        msg.data = Bundle().apply { putInt("position", position); putDoubleArray("odds", odds) }
         try { m.send(msg) } catch (e: Exception) { log.warn("game API pick failed: $e") }
     }
 
     private fun parseMatch(b: Bundle): Match.Info? {
         val picks = b.getIntArray("picks") ?: return null
         return Match.Info(
-            history = Match.History(picks.toList(), b.getIntArray("since")!!.toList(), b.getInt("run"), b.getInt("penaltyLeft")),
-            wouldTrigger = b.getBooleanArray("wouldTrigger")!!,
+            history = Match.History(picks.toList(), b.getIntArray("since")!!.toList(), b.getInt("run")),
             cap = b.getInt("cap"),
             openPick = b.getInt("openPick", -1),
-            filler = b.getString("filler")?.let { PieceType.valueOf(it) },
-            limit = b.getDouble("limit"),
-            penalties = b.getInt("penalties"),
+            dial = b.getDouble("dial"),
+            evidence = b.getDouble("evidence"),
             fallbacks = b.getInt("fallbacks"),
         )
     }

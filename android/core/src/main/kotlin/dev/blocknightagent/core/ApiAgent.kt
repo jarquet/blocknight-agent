@@ -36,8 +36,8 @@ interface GameApi {
     val connected: Boolean
     fun await(afterSeq: Long, timeoutMs: Long): ApiState?
     fun send(seq: Long, commands: List<String>)
-    /** Player vs Adversary: deal [shape] into queue position [position]. */
-    fun pick(position: Int, shape: String) {}
+    /** Player vs Adversary: the odds of the seven shapes for queue position [position]; the game draws one. */
+    fun pick(position: Int, odds: DoubleArray) {}
 }
 
 /**

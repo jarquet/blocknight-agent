@@ -26,8 +26,8 @@ class MatchTest {
     private fun JSONObject.rows(key: String) = getJSONArray(key).let { a -> List(a.length()) { a.getString(it) } }
     private fun JSONObject.piece(key: String) = if (isNull(key)) null else PieceType.valueOf(getString(key))
 
-    private fun history(t: JSONObject) = Match.History(t.getString("picks").map { it - '0' },
-        t.getJSONArray("since").let { a -> List(a.length()) { a.getInt(it) } }, t.getInt("run"), t.getInt("left"))
+    private fun history(t: JSONObject, picks: String, since: String, run: String) = Match.History(t.getString(picks).map { it - '0' },
+        t.getJSONArray(since).let { a -> List(a.length()) { a.getInt(it) } }, t.getInt(run))
 
     @Test
     fun turnsMatchTheSimulator() {
@@ -36,95 +36,78 @@ class MatchTest {
         val turns = data.getJSONArray("turns")
         var worst = 0.0
         var samePlace = 0
+        var worstOdds = 0.0
         var picks = 0
         for (i in 0 until turns.length()) {
             val t = turns.getJSONObject(i)
             val b = board(t.rows("rows"))
             val active = t.piece("active")!!
-            val hold = t.piece("hold")
-            val filler = t.piece("filler")
-            val before = history(t)
-            val would = BooleanArray(7) { t.getInt("would") shr it and 1 == 1 }
-            val info = Match.Info(before, would, t.getInt("cap"), 2, filler)
+            val before = history(t, "picks", "since", "run")
+            val dial = t.getDouble("dial")
+            val info = Match.Info(before, t.getInt("cap"), 2, dial)
             val pieces = t.getInt("pieces")
-            val pick = t.piece("pick")!!
-            var after = before
             if (!t.getBoolean("first")) {
-                val q = adversary.values(b, active, hold, info, pieces)
-                val pv = player.penaltyValues({ Match.spawned(b, active, hold, it, filler) }, before, info.cap, pieces)
+                val q = adversary.values(b, active, info, pieces)
+                val p = adversary.odds(q, dial)
                 for (s in 0 until 7) {
                     worst = maxOf(worst, abs(q[s] - t.getJSONArray("q").getDouble(s)))
-                    val want = t.getJSONArray("penalty_values").getDouble(s)
-                    if (abs(want) < 1e5) worst = maxOf(worst, abs(pv[s] - want)) else assertEquals(want, pv[s].toDouble(), "turn $i shape $s")
+                    worstOdds = maxOf(worstOdds, abs(p[s] - t.getJSONArray("odds").getDouble(s)))
                 }
-                val chosen = if (before.penaltyLeft > 0) pv.indices.maxBy { pv[it] } else adversary.pick(q, would)
-                assertEquals(pick, PieceType.entries[chosen], "turn $i: the pick")
-                after = before.after(chosen, would[chosen])
+                assertTrue(abs(p.sum() - 1) < 1e-9)
                 picks++
             }
-            val c = player.choose(Match.spawned(b, active, hold, pick, filler), after, info.cap, pieces)!!
+            val next = t.piece("next")!!
+            val c = player.choose(Match.spawned(b, active, next), history(t, "picks_after", "since_after", "run_after"), info.cap, pieces)!!
+            assertTrue(!c.afterstate.placement.hold)
             assertEquals(t.getInt("candidates"), c.candidates, "turn $i candidates")
             worst = maxOf(worst, abs(c.logit - t.getDouble("logit")))
             val got = (0 until 22).map { y -> String(CharArray(10) { x -> if (c.afterstate.state.board[y * 10 + x] != 0) '#' else '.' }) }
             if (got == t.rows("after")) samePlace++ else assertTrue(t.getDouble("margin") < 2 * tol, "turn $i: another placement, margin ${t.getDouble("margin")}")
         }
-        println("match turns: ${turns.length()}, $picks picks, $samePlace identical placements, max abs error $worst")
+        println("match turns: ${turns.length()}, $picks picks, $samePlace identical placements, max abs error $worst, in the odds $worstOdds")
         assertTrue(worst < tol, "max abs error $worst")
+        assertTrue(worstOdds < 0.005, "max abs error in the odds $worstOdds")
     }
 
-    /** The app's copy of the history follows the game's rule vectors. */
-    @Test
-    fun historyFollowsTheRule() {
-        val cases = JSONObject(File(ROOT, "testdata/vectors/match_rule.json").readText()).getJSONArray("cases")
-        for (i in 0 until cases.length()) {
-            val c = cases.getJSONObject(i)
-            var h = Match.History(emptyList(), List(7) { 0 }, 0, 0)
-            c.getString("picks").forEachIndexed { k, ch ->
-                val s = ch - '0'
-                h = h.after(s, c.getJSONArray("would").getInt(k) shr s and 1 == 1)
-                assertEquals(c.getString("left")[k] - '0', h.penaltyLeft, "case $i pick $k")
-            }
-            assertTrue(h.n <= Match.WINDOW)
-        }
-    }
-
-    /** A pretend game: after a lock it opens a pick, and a move answers the plan made with it. */
+    /** A pretend game: after a lock it asks for odds, shows the drawn piece, and spawns the next. */
     private class FakeGame : GameApi {
         override val connected = true
         val states = ArrayDeque<ApiState>()
         val sent = ArrayList<List<String>>()
-        val picks = ArrayList<Pair<Int, String>>()
+        val odds = ArrayList<Pair<Int, DoubleArray>>()
         override fun await(afterSeq: Long, timeoutMs: Long) = states.removeFirstOrNull()
         override fun send(seq: Long, commands: List<String>) { sent += commands }
-        override fun pick(position: Int, shape: String) { picks += position to shape }
+        override fun pick(position: Int, odds: DoubleArray) { this.odds += position to odds }
     }
 
     @Test
-    fun theAgentPicksOnceAndPlaysThePlan() {
+    fun theAgentSendsOddsOnceAndPlaysThePlan() {
         val game = FakeGame()
         val stats = Stats()
         val quiet = object : AgentLog { override fun info(msg: String) {}; override fun warn(msg: String) {} }
         val agent = MatchAgent(game, quiet, stats, adversary, player)
-        val h = Match.History(emptyList(), List(7) { 0 }, 0, 0)
-        val none = BooleanArray(7)
-        fun s(seq: Long, active: Rules.Piece?, next: List<PieceType>, h: Match.History, open: Int, phase: String = "PLAYING") = ApiState(seq, phase,
-            "ADVERSARY", 1, Rules.emptyBoard(), active, null, false, next, 5, 0, match = Match.Info(h, none, 1000, open, PieceType.J))
-        game.states += s(1, null, listOf(PieceType.T), h, 7)
-        game.states += s(2, null, listOf(PieceType.T), h, 7)  // the same open pick again
+        val h = Match.History(emptyList(), List(7) { 0 }, 0)
+        fun s(seq: Long, active: Rules.Piece?, next: List<PieceType>, open: Int, phase: String = "PLAYING") = ApiState(seq, phase,
+            "ADVERSARY", 1, Rules.emptyBoard(), active, null, false, next, 5, 0, match = Match.Info(h, 4800, open, 0.03))
+        game.states += s(1, null, listOf(PieceType.T), 7)
+        game.states += s(2, null, listOf(PieceType.T), 7)  // the same open position again
         repeat(2) { assertTrue(agent.step()) }
-        assertEquals(1, game.picks.size)
-        assertEquals(7, game.picks[0].first)
-        val pick = PieceType.valueOf(game.picks[0].second)
-        game.states += s(3, Rules.Piece(PieceType.T, 0, 3, 18), listOf(pick), h.after(pick.code - 1, false), -1)
+        assertEquals(1, game.odds.size)
+        assertEquals(7, game.odds[0].first)
+        assertTrue(abs(game.odds[0].second.sum() - 1) < 1e-9)
+        game.states += s(3, null, listOf(PieceType.T, PieceType.L), -1)  // the game drew an L
+        assertTrue(agent.step())
+        assertEquals(0, game.sent.size)
+        game.states += s(4, Rules.Piece(PieceType.T, 0, 3, 18), listOf(PieceType.L), -1)
         assertTrue(agent.step())
         assertEquals(1, game.sent.size)
         assertEquals("HARD_DROP", game.sent[0].last())
         assertEquals(1, stats.plannedAhead)
-        game.states += s(4, null, emptyList(), h, -1, phase = "RESULT")
+        game.states += s(5, null, emptyList(), -1, phase = "RESULT")
         assertEquals(false, agent.step())
-        // The game was killed and resumed from before the pick: its numbering starts again, and the pick is sent again.
-        game.states += s(2, null, listOf(PieceType.T), h, 7)
+        // The game was killed and resumed from before the odds: its numbering starts again, and they are sent again.
+        game.states += s(2, null, listOf(PieceType.T), 7)
         assertTrue(agent.step())
-        assertEquals(2, game.picks.size)
+        assertEquals(2, game.odds.size)
     }
 }

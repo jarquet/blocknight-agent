@@ -5,6 +5,6 @@
  "context": 54,
  "reward": "win",
  "gamma": 1.0,
- "checkpoint": "train/adversary/checkpoints/adversary_e7s1.pt",
- "sha256": "7f03daeed32bba95718d236f24a8448dcbbdbbbb4735d34072cae3f2fff5e5b8"
+ "checkpoint": "train/adversary/checkpoints/adversary_dial_nohold.pt",
+ "sha256": "dc099cb8e99b4e25b78568f2de61014b4cfdafe2c11613dcdc88eabc93ac0dc8"
 }
