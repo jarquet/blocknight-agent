@@ -20,7 +20,7 @@ It plays in two ways:
 Turn the phone on its side to read it, and the message scrolls by as the game removes the bottom rows. This is
 7 minutes on the Galaxy S22, sped up to 20 seconds.*
 
-> **This is the `adversary-training` branch.** It adds a second network, the Adversary, that chooses the
+> **This is the `adversary-training` branch.** It adds a second network, the Adversary, that sets the odds of the
 > pieces and tries to make the Player top out. The two play match after match on the phone, in a new mode of our
 > Block Night fork. See [Player vs Adversary](#player-vs-adversary). Everything else here is the same as on `main`.
 
@@ -88,37 +88,35 @@ All of these are in `export/` and are bundled into the app, which can switch bet
 
 ## Player vs Adversary
 
-The Player places the pieces and the Adversary picks which piece comes next. The Player wins a match by
-placing a set number of pieces (the piece cap) without topping out; the Adversary wins if the Player tops
-out first. The goal is a match-up that each side wins about half the time over days of play on the phone.
+The Player places the pieces, without Hold, and the Adversary influences which piece comes next. The Player wins a
+match by placing 4,800 pieces without topping out; the Adversary wins if the Player tops out first. The goal is a match-up
+that each side wins about half the time over days of play on the phone.
 
-**Keeping the Adversary honest.** Free to pick anything, it wins easily, so a rule limits it: if its recent
-picks stray too far from what a random dealer would give, the Player chooses the next three pieces. There
-are two versions:
+**The Adversary sets odds, not pieces.** After every piece it looks at the board and gives each of the seven shapes a
+chance of coming next. The game then draws the piece at random from those odds and shows it as Next.
 
-- **Chance rule**, the current one: a single threshold for how unlikely the last 280 pieces are from a random
-  dealer, covering counts, S and Z, repeats, runs and long waits.
-- **Count rule**, the first version: it only limits how far one shape's count in the last 70 picks may stray.
-  Order escapes it, so an Adversary could deal long repeats.
+**One dial sets the balance.** It limits how far the odds may move from 1 in 7; there are no other rules. Near-random
+odds let the Player win nearly every match, and strong ones let the Adversary win. In simulated matches of 4,800 pieces
+(validation games):
 
-**One number sets the balance.** A match is 1,000 pieces, and only the threshold is tuned. In the simulator the
-Player wins this share of matches (300 per threshold, validation games):
+| Dial (larger is closer to random) | 0.025 | 0.03 | 0.0325 | **0.0335** | 0.0345 | 0.035 |
+|---|---|---|---|---|---|---|
+| Player wins | 22% | 38% | 48% | **52%** | 55% | 56% |
+| Matches | 300 | 300 | 400 | 800 | 400 | 300 |
 
-| Threshold | 0.2% | 0.3% | **0.5%** | 1% |
-|---|---|---|---|---|
-| Player wins | 40% | 42% | **49%** | 63% |
+**How random are the pieces?** Close, but not perfectly random. In simulated matches at 0.03, each shape is between 13.8% and
+14.9% of the pieces (random: 14.3%), and a chi-square test that sees only the pieces flags 13% of matches at the 1% level.
+A likelihood ratio, which knows the odds the Adversary gave, exposes nearly every match. With Hold the Player is so strong that the
+Adversary has to lean visibly to win, which is why matches are played without it.
 
-At 0.5%, on 600 held-out matches, the Player won 287 (48%). In the first night on the phone it won 101 of 198.
+**On the phone.** Free play has a "Player vs Adversary" card in the fork's `adversary-mode` branch. The game draws the
+pieces and keeps the queue and the tally of wins; the agent app runs both networks. The Galaxy S22 plays about 14 pieces
+a second, so a full match takes about 5.4 minutes, and the next one starts by itself. `python -m export.export_match` writes
+the networks and the test vectors that the agent app is checked against, and `python -m scripts.phone_pieces` records the
+pieces dealt on the phone.
 
-**The pieces do not look random yet.** The rule checks how many of each shape came in the last 280 picks, repeats and
-long waits, but not the order. The Adversary deals long stretches from two or three shapes (`I T I I T I T`): 45% of its picks
-equal the one two before (random: 14%). We are testing another design in the simulator: the Adversary only tilts the odds of
-the next shape, and the game draws the piece at random from them.
-
-**On the phone.** Free play has a "Player vs Adversary" card in the fork's `adversary-mode` branch. The game keeps
-the queue, the rule and the tally of wins; the agent app runs both networks. A 1,000-piece match takes about 3.5 minutes on
-the Galaxy S22, and the next one starts by itself. `python -m export.export_match` writes the networks and the
-test vectors that both ports are checked against.
+An earlier version let the Adversary pick every piece and penalized picks that strayed too far from random. It balanced
+the wins, but the pieces were visibly not random; the decision record has the details.
 
 - [Decision record](docs/decisions/0013-adversary.md): rules, networks and training
 - [Results and working log](docs/results/adversary-overnight.md), with the commands to reproduce them; the
@@ -126,7 +124,8 @@ test vectors that both ports are checked against.
 
 ## Status
 
-On this branch, Player vs Adversary runs on the phone. Next: measuring the split there over many matches.
+On this branch, Player vs Adversary runs on the phone with the odds dial since December 28. Next: measuring the split
+and the dealt pieces there over many matches.
 
 Phases 0 to 5 of the brief are done. Phase 6, long unattended runs on the phone and measuring how play there
 differs from the simulator, is in progress. The project has also grown past the brief, which planned only for

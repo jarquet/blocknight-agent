@@ -47,6 +47,11 @@ SyscallBrain/block-night; take a new Block Night release by merging its tag into
   `board` (10×40 ints, bottom-up), `active` + `activePos` (rot, x, y), `hold`, `holdUsed`, `next`,
   `pieces`, `lines`, `zenClears`, `ticks`, `outcome`, and the board's `width`, `height` and `visible` rows.
 
+The `adversary-mode` branch adds **Player vs Adversary** (Free play; ADR 0013). After each lock `openPick` names the queue position to
+fill. The agent answers with `MSG_PICK` (4): that `position` and `odds`, seven chances in the order I O T S Z J L. The game draws the
+piece from them and publishes the state again. A match's state also has `cap`, `dial`, `evidence`, `fallbacks` and the last 280 drawn
+pieces (`picks`, `since`, `run`). Each finished match adds a line to `files/matches_dial.csv` in the game's data.
+
 The branch also adds a game style, **Marquee Board** (Free play, below Zen; ADR 0011): a 20×80 board with
 40 visible rows, the seven tetrominoes plus five small pieces (`MONO`, `DOMINO`, `TRI_I`, `TRI_V` and
 `SPLIT`, board codes 11..15) dealt from a 12-piece bag, and Zen's rule that topping out removes bottom

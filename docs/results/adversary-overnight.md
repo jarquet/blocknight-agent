@@ -1,5 +1,11 @@
 # Adversary overnight run, 2026-12-25 to 12-26
 
+## Update, December 28: the rule below is replaced by one dial on the odds
+
+The Adversary now only sets the odds of the next shape and the game draws the piece. Matches are 4,800 pieces, without Hold, at dial 0.0335, and run on the S22. See "One dial: the Adversary
+sets the odds" at the end, and ADR 0013. The penalty rule's last tally on the phone was Player 354, Adversary 357. The sections on that rule are kept as a record; where they say
+its pieces look random, that was wrong ("Do the pieces look random? No").
+
 ## Update, December 26, night: on the phone at 1,000 pieces and 0.5%
 
 The match is fixed at 1,000 pieces and only the threshold is tuned. **At 0.5% the Player won 287 of 600 held-out matches (48%).** The mode now runs on the S22, match after match; the
