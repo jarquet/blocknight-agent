@@ -29,6 +29,7 @@ import argparse
 import copy
 import dataclasses
 import json
+import math
 import time
 from pathlib import Path
 
@@ -53,6 +54,8 @@ DEFAULTS = dict(
     channels=32, hidden=256, init=None, conv_from="train/value_rl/checkpoints/v1.pt",
     masked=False,  # chance rule: never take an avoidable penalty, in play, exploration, targets and validation
     caps=None,  # [low, high]: each match has its own piece cap, and reaching it ends the game with no reward
+    dial=None,  # t of a "tilt" dial (dial.py): the network sets odds, the picks are drawn from them, and leaning costs t per nat
+    nohold=False,  # the Players may not use Hold
     stages=[{"steps": 20000, "penalty": None}], max_minutes=None,
     val_every=2000, val_players=3, val_games=64, val_cap=600, log_every=250, save_every=2000, seed=0, device="cuda",
 )
@@ -180,6 +183,8 @@ def train(cfg: dict, run_dir: Path) -> None:
     n = cfg["envs"]
     paths, weights = weighted(cfg["players"])
     players = [load_player(p, device).to(memory_format=torch.channels_last) for p in paths]
+    for p in players:
+        p.nohold = cfg["nohold"]
     blocks = slices(n, weights)
     player_of = torch.cat([torch.full((hi - lo,), i, device=device) for i, (lo, hi) in enumerate(blocks)])
     value_fn = pooled_values(players, blocks)
@@ -249,6 +254,11 @@ def train(cfg: dict, run_dir: Path) -> None:
         tick, tick_step = time.perf_counter(), state["step"]
 
         def explore(turn: G.Turn, shape: torch.Tensor) -> torch.Tensor:
+            if cfg["dial"]:
+                p = torch.softmax(arena.dealers[0][1].q(turn).double() / cfg["dial"], 1)
+                shape = torch.multinomial(p, 1, generator=gen).squeeze(1)
+                rnd = torch.randint(0, SHAPES, (n,), generator=gen, device=device)
+                return torch.where(torch.rand(n, generator=gen, device=device) < eps, rnd, shape)
             if cfg["masked"]:
                 shape = G.avoiding(arena.dealers[0][1].q(turn), turn.would)
                 rnd = torch.rand(turn.would.shape, generator=gen, device=device).masked_fill(turn.would & (~turn.would).any(1, keepdim=True), -1).argmax(1)
@@ -305,11 +315,15 @@ def train(cfg: dict, run_dir: Path) -> None:
             if replay.filled >= cfg["warmup_steps"]:
                 for _ in range(cfg["updates_per_step"]):
                     (xb, xc), a, ret, disc, ok, (nb, nc), na, forced = replay.sample(cfg["batch"], cfg["n_step"], cfg["gamma"], gen)
-                    with torch.no_grad():
-                        qn = forward(net, nb, nc)
-                        greedy = G.avoiding(qn, nc[:, WOULD] > 0.5) if cfg["masked"] else qn.argmax(1)
-                        a2 = torch.where(forced, na, greedy)
-                        y = ret + disc * forward(target, nb, nc).gather(1, a2.unsqueeze(1)).squeeze(1)
+                    if cfg["dial"]:  # the best odds' value: the gain minus t times their distance from uniform
+                        with torch.no_grad():
+                            y = ret + disc * cfg["dial"] * (torch.logsumexp(forward(target, nb, nc) / cfg["dial"], 1) - math.log(SHAPES))
+                    else:
+                        with torch.no_grad():
+                            qn = forward(net, nb, nc)
+                            greedy = G.avoiding(qn, nc[:, WOULD] > 0.5) if cfg["masked"] else qn.argmax(1)
+                            a2 = torch.where(forced, na, greedy)
+                            y = ret + disc * forward(target, nb, nc).gather(1, a2.unsqueeze(1)).squeeze(1)
                     pred = forward(net, xb, xc).gather(1, a.unsqueeze(1)).squeeze(1)
                     loss = (Fn.smooth_l1_loss(pred, y, reduction="none", beta=0.1) * ok).sum() / ok.sum().clamp(min=1)
                     opt.zero_grad(set_to_none=True)
@@ -339,6 +353,17 @@ def train(cfg: dict, run_dir: Path) -> None:
             out_of_time = cfg["max_minutes"] is not None and state["minutes"] >= cfg["max_minutes"]
             if step % cfg["val_every"] == 0 or last or out_of_time:
                 net.eval()
+                if cfg["dial"]:
+                    from . import dial as D
+                    score = lambda b, pen, cap: G.values(net, *encode(b, pen, net.context, cap))  # noqa: E731
+                    emit({"step": step, "val": D.play(players[-1], score, [("tilt", cfg["dial"] * f) for f in (0.7, 1.0, 1.4)], cfg["val_games"], cfg["val_cap"], device)})
+                    save(run_dir / f"step{step}.pt")
+                    net.train()
+                    if last or out_of_time or step % cfg["save_every"] == 0:
+                        save(run_dir / "latest.pt", target=target.state_dict(), opt=opt.state_dict())
+                    if out_of_time:
+                        break
+                    continue
                 rows = [M.summarize(M.series(p, G.Net(net, avoid=cfg["masked"]), val_seeds, cfg["val_cap"], rule, device), cfg["val_cap"])
                         for p in players[-cfg["val_players"]:]]
                 avoid = rows if cfg["masked"] else [M.summarize(M.series(p, G.Net(net, avoid=True), val_seeds, cfg["val_cap"], rule, device), cfg["val_cap"])
