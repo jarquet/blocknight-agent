@@ -118,3 +118,15 @@ shares over the last 1,000 picks. Both networks then need new training, and the 
 
 Built the same day as `sim/vectorized/order.py` (in the simulator only). It works for the looks, but the Player then always wins, at any match length tried. Without Hold the threshold balances the matches
 again, near 40% with the current networks. Whether to play without Hold is Jonathan's choice.
+
+## One dial on the odds instead of a rule (2026-12-27, evening; proposed)
+
+Jonathan's intent: the dealer influences the distribution of the pieces, not the pieces; random should let the Player win, full control the Adversary; one dial and no chain of rules. Built in the simulator as
+`train/adversary/dial.py`:
+
+- **Odds ∝ exp(q / t).** Among all odds with the same average distance from random, these gain the Adversary the most, so the influence goes where it matters. A plain mix ("its favourite with chance d") needed about twice the influence.
+- **The Adversary is trained with that price in the objective** (soft Q-learning), and there is no p-value, penalty or pattern check.
+- **Hold goes, Next stays.** With Hold the lean needed is visible in every match. Jonathan is not attached to Hold or to 1,000 pieces.
+- **Longer matches buy randomness.** The dial and the piece limit trade off against each other, so one is chosen and the other follows from 50/50.
+
+Open: which pair to use, and the phone version.

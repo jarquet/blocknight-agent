@@ -515,3 +515,30 @@ Past the limit, only the picks that lead back fastest are free. Validation seeds
 
 At 40%, 15% of the picks equal the one 2 before (random: 14%; on the phone now: 45%), I pieces are 17%, and 0.3% of the 14-pick stretches pass a random dealer's 1-in-200 point on any test.
 What remains is a slight lean over a whole match, and a dependence on the pick about 100 before (20%), which no test covers. Both networks were trained with Hold; training them without it will move the balance.
+
+## One dial: the Adversary sets the odds (December 27, evening)
+
+**Without Hold, the Adversary can win half the matches with pieces that look random. With Hold it cannot.** The Adversary gives odds for the next shape and the game draws the piece from them. One dial `t` sets how far it may
+lean: odds ∝ exp(q / t), so a larger `t` is closer to random. No penalties, checks or other rules. Next stays visible.
+
+Held-out seeds (first and only use for these networks), 100 matches per row, up to 8,000 pieces. "50/50 limit" is the median number of pieces the Player survives, so the figure is uncertain by roughly 15 to 25%.
+S22 time is the full length at 4.9 pieces per second; half of the matches end earlier.
+
+| Hold | Dial `t` | 50/50 limit | S22 time | ≤4 shapes in 14 pieces (random 1.3%) | Matches flagged by chi-square at 1% (random 1%) | Pieces to 100:1 by likelihood ratio | Likelihood ratio at the end |
+|---|---|---|---|---|---|---|---|
+| no | 0.01 | 438 | 1.5 min | 7.1% | 71% | 83 | 10^15.5 |
+| no | 0.015 | 952 | 3.2 min | 3.3% | 47% | 172 | 10^13.1 |
+| no | 0.02 | 1,495 | 5.1 min | 2.4% | 28% | 553 | 10^9.4 |
+| no | **0.03** | **4,838** | 16 min | 1.7% | 13% | 1,749 | 10^10.1 |
+| no | 0.04 | 7,346 | 25 min | 1.5% | 14% | 2,363 | 10^7.8 |
+| yes | 0.02 | 264 | 0.9 min | 24% | 98% | 62 | 10^27.5 |
+| yes | 0.03 | 632 | 2.1 min | 11% | 100% | 124 | 10^36.4 |
+| yes | 0.035 | 1,617 | 5.5 min | 7.4% | 100% | 191 | 10^55 |
+| yes | 0.04 | 5,683 | 19 min | 5.2% | 100% | 192 | 10^149 |
+
+- **Networks.** No Hold: `player_nohold1.pt` against `adversary_dial_nohold.pt`. Hold: `player_w5.pt` against `adversary_dial_round1.pt`. `adversary_dial_hold.pt`, trained for Hold, was no less visible at any useful length (100% flagged from 393 pieces on).
+- **The likelihood ratio** knows the odds of every piece, so no test does better on average. The chi-square test sees only the pieces (counts, neighbours, one apart) and is calibrated on random matches of the same length (`train/adversary/evidence.py`).
+- **At t = 0.03** the most common shape is 14.9% of the pieces and the rarest 13.8% (random 14.3%), and a piece repeats 14.7% of the time.
+- **Choice of networks** was on validation seeds only: five Adversaries against `player_nohold1` at equal influence.
+- **What did not work:** training for Hold from an Adversary that never wins at that dial (nothing to learn from), and at a small dial its influence faded to zero.
+- **Not covered:** the Player had one round of training without Hold, and `w5` none against the dial. More training on either side moves the limits. Nothing of this is on the phone.
