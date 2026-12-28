@@ -45,6 +45,8 @@ def placements(net, b: V.Batch, pen: PenaltyRules, cap):
         ctx[:, 16:] = 0
     logit = G.values(net, board, ctx)
     logit = torch.where(G.topped_out(aft.after), -SURE, torch.where(left <= 0, SURE, logit))
+    if getattr(net, "nohold", False):  # this Player may not use Hold
+        logit = torch.where(s.hold[aft.game, aft.slot].bool(), -1.5 * SURE, logit)
     return s, aft, logit, board, ctx
 
 

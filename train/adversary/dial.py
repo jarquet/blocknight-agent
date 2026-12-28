@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import statistics
 from pathlib import Path
 
@@ -45,6 +46,15 @@ def odds(q: torch.Tensor, kind: torch.Tensor, x: torch.Tensor) -> torch.Tensor:
 
 def bits(p: torch.Tensor) -> torch.Tensor:
     return (p * torch.log2((p * SHAPES).clamp(min=1e-12))).sum(1)
+
+
+def even_at(pieces: torch.Tensor, won: torch.Tensor) -> int | None:
+    """The piece limit at which the Player would win half the matches. Read off directly if half were lost, and otherwise
+    estimated from the losses per piece, which settle to a constant rate after the opening."""
+    if int((~won).sum()) * 2 > len(won):
+        return int(pieces.float().quantile(0.5))
+    lost = int((~won).sum())
+    return round(math.log(2) * int(pieces.sum()) / lost) if lost >= 5 else None
 
 
 def judge(net, b: V.Batch, pen, cap) -> torch.Tensor:
@@ -88,6 +98,7 @@ def play(net, score, dials: list[tuple[str, float]], games: int, cap: int, devic
     for i, (k, v) in enumerate(dials):
         at = slice(i * games, (i + 1) * games)
         out.append({"dial": k, "at": v, "player_won": round(float(won[at].float().mean()), 3),
+                    "even_at": even_at(pieces[at], won[at]),
                     "median_pieces": statistics.median(pieces[at].tolist()), "bits": round(float(lean[at].sum() / pieces[at].sum()), 3)})
         if save:
             torch.save({"picks": picks[at].cpu(), "rank": torch.full((games, 1), -1), "capped": won[at].tolist()}, f"{save}.{k}{v}.pt")
@@ -111,17 +122,19 @@ def main() -> None:
     ap.add_argument("--games", type=int, default=64)
     ap.add_argument("--cap", type=int, default=1000)
     ap.add_argument("--seeds", choices=("val", "eval"), default="val")
+    ap.add_argument("--nohold", action="store_true", help="the Player may not use Hold")
     ap.add_argument("--save", help="folder for the picks, for `looks report`")
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     a = ap.parse_args()
     net = load_player(a.player, a.device)
+    net.nohold = a.nohold
     dials = [("mix", v) for v in a.mix] + [("tilt", v) for v in a.tilt]
     if a.save:
         Path(a.save).mkdir(parents=True, exist_ok=True)
     for spec in a.source:
         name, score = source(spec, net, a.device)
         for r in play(net, score, dials, a.games, a.cap, a.device, a.seeds, a.save and f"{a.save}/{name}"):
-            print(json.dumps({"source": name} | r), flush=True)
+            print(json.dumps({"source": name, "hold": not a.nohold} | r), flush=True)
 
 
 if __name__ == "__main__":
