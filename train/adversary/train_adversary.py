@@ -184,7 +184,7 @@ def train(cfg: dict, run_dir: Path) -> None:
     paths, weights = weighted(cfg["players"])
     players = [load_player(p, device).to(memory_format=torch.channels_last) for p in paths]
     for p in players:
-        p.nohold = cfg["nohold"]
+        p.nohold = cfg["nohold"] or p.nohold
     blocks = slices(n, weights)
     player_of = torch.cat([torch.full((hi - lo,), i, device=device) for i, (lo, hi) in enumerate(blocks)])
     value_fn = pooled_values(players, blocks)

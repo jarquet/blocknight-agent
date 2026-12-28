@@ -37,7 +37,7 @@ DEFAULTS = dict(
     name="player_win", init="train/adversary/checkpoints/player_a3.pt", init_mid=15.0, init_scale=4.0,
     lr=1e-4, batch=2048, updates_per_step=2, buffer=500_000, warmup=60_000, target_tau=0.005,
     lam=0.95, segment=32, eps=0.01, deal_noise=0.02, caps=[100, 400], penalty={}, steps=1_000_000, max_minutes=None,
-    groups=[], val_dealers=[], val_cap=220, val_games=100, val_every=2000, log_every=256, blind=False, seed=0, device="cuda",
+    groups=[], val_dealers=[], val_cap=220, val_games=100, val_every=2000, log_every=256, blind=False, nohold=False, seed=0, device="cuda",
 )
 
 
@@ -70,7 +70,7 @@ def start_net(cfg: dict, device) -> tuple[ValueNet, dict]:
         with torch.no_grad():
             net.head[2].weight /= cfg["init_scale"]
             net.head[2].bias.sub_(cfg["init_mid"]).div_(cfg["init_scale"])
-    net.wins, net.blind = True, cfg["blind"]
+    net.wins, net.blind, net.nohold = True, cfg["blind"], cfg["nohold"]
     return net, arch
 
 
@@ -94,7 +94,7 @@ def train(cfg: dict, run_dir: Path) -> None:
         state = ck["state"]
         gen.manual_seed(cfg["seed"] + 1000 + state["step"])
         print(f"resumed at {state}", flush=True)
-    saved_cfg = {**arch, "objective": "win", "blind": cfg["blind"], "mode": "zen", "adversary_run": cfg}
+    saved_cfg = {**arch, "objective": "win", "blind": cfg["blind"], "nohold": cfg["nohold"], "mode": "zen", "adversary_run": cfg}
     log = (run_dir / "log.jsonl").open("a")
 
     def emit(entry: dict) -> None:
@@ -151,7 +151,7 @@ def train(cfg: dict, run_dir: Path) -> None:
         s, aft, logit, bd, cx = W.placements(target, arena.b, arena.pen, cap)
         p = torch.sigmoid(logit)
         best = G.chosen_row(logit, s, aft, n)
-        rnd = torch.rand(s.valid.shape, generator=gen, device=device).masked_fill(~s.valid, -1).argmax(1)
+        rnd = torch.rand(s.valid.shape, generator=gen, device=device).masked_fill(~s.valid | (s.hold.bool() if cfg["nohold"] else ~s.valid), -1).argmax(1)
         explore = torch.rand(n, generator=gen, device=device) < cfg["eps"]
         k = torch.where(explore, G.row_of(rnd, s, aft), best)
         after = aft.after.take(k)

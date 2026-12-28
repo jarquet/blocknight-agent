@@ -192,6 +192,19 @@ class Net:
         return avoiding(q, t.would) if self.avoid else q.argmax(1)
 
 
+class Tilt(Net):
+    """An Adversary that only sets the odds: the pick is drawn from softmax(q / t) (see dial.py)."""
+
+    def __init__(self, net, t: float, seed: int = 0):
+        super().__init__(net)
+        self.t, self.seed, self.gen = t, seed, None
+
+    def __call__(self, t: Turn) -> torch.Tensor:
+        if self.gen is None:
+            self.gen = torch.Generator(device=t.b.device).manual_seed(self.seed)
+        return torch.multinomial(torch.softmax(self.q(t).double() / self.t, 1), 1, generator=self.gen).squeeze(1)
+
+
 class FairThenAttack(Net):
     """Deals the fair 7-bag for the first `fair` pieces, then attacks like the "avoid" dealer."""
 

@@ -1,0 +1,52 @@
+{
+ "name": "player_nohold1",
+ "init": "train/adversary/checkpoints/player_w5.pt",
+ "lr": 5e-05,
+ "batch": 4096,
+ "updates_per_step": 2,
+ "buffer": 2000000,
+ "warmup": 300000,
+ "target_tau": 0.002,
+ "lam": 0.9,
+ "segment": 32,
+ "eps": 0.01,
+ "deal_noise": 0.0,
+ "caps": [
+  100,
+  1000
+ ],
+ "penalty": {
+  "window": 280,
+  "penalty_picks": 3,
+  "p_limit": 1e-09,
+  "carry": true
+ },
+ "steps": 1000000,
+ "nohold": true,
+ "groups": [
+  {
+   "dealer": "tilt0.014:n=runs/order/dial_nohold.pt",
+   "envs": 256
+  },
+  {
+   "dealer": "tilt0.02:n=runs/order/dial_nohold.pt",
+   "envs": 320
+  },
+  {
+   "dealer": "tilt0.03:n=runs/order/dial_nohold.pt",
+   "envs": 256
+  },
+  {
+   "dealer": "tilt0.03:a0=train/adversary/checkpoints/adversary_a0.pt",
+   "envs": 192
+  }
+ ],
+ "val_dealers": [
+  "tilt0.02:n=runs/order/dial_nohold.pt"
+ ],
+ "val_cap": 500,
+ "val_games": 128,
+ "val_every": 2500,
+ "log_every": 512,
+ "seed": 5
+}

@@ -127,14 +127,14 @@ def main() -> None:
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     a = ap.parse_args()
     net = load_player(a.player, a.device)
-    net.nohold = a.nohold
+    net.nohold = a.nohold or net.nohold
     dials = [("mix", v) for v in a.mix] + [("tilt", v) for v in a.tilt]
     if a.save:
         Path(a.save).mkdir(parents=True, exist_ok=True)
     for spec in a.source:
         name, score = source(spec, net, a.device)
         for r in play(net, score, dials, a.games, a.cap, a.device, a.seeds, a.save and f"{a.save}/{name}"):
-            print(json.dumps({"source": name, "hold": not a.nohold} | r), flush=True)
+            print(json.dumps({"source": name, "hold": not net.nohold} | r), flush=True)
 
 
 if __name__ == "__main__":
