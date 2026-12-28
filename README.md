@@ -111,8 +111,9 @@ Player wins this share of matches (300 per threshold, validation games):
 At 0.5%, on 600 held-out matches, the Player won 287 (48%). In the first night on the phone it won 101 of 198.
 
 **The pieces do not look random yet.** The rule checks how many of each shape came in the last 280 picks, repeats and
-long waits, but not the order. The Adversary deals long stretches from two or three shapes (`I T I I T I T`): 45% of its picks equal the
-one two before (random: 14%). `python -m train.adversary.looks` measures this. Next: tests of the order in the same rule.
+long waits, but not the order. The Adversary deals long stretches from two or three shapes (`I T I I T I T`): 45% of its picks
+equal the one two before (random: 14%). We are testing another design in the simulator: the Adversary only tilts the odds of
+the next shape, and the game draws the piece at random from them.
 
 **On the phone.** Free play has a "Player vs Adversary" card in the fork's `adversary-mode` branch. The game keeps
 the queue, the rule and the tally of wins; the agent app runs both networks. A 1,000-piece match takes about 3.5 minutes on
