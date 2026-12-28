@@ -73,15 +73,21 @@ def play(net, score, dials: list[tuple[str, float]], games: int, cap: int, devic
     pieces, won = torch.zeros(n, dtype=torch.int64, device=device), torch.zeros(n, dtype=torch.bool, device=device)
     lean = torch.zeros(n, dtype=torch.float64, device=device)
     picks = torch.full((n, cap), -1, dtype=torch.int8, device=device)
+    ratio = torch.zeros(n, cap, device=device)  # log(the odds given to the shape that came / (1/7))
+    now = None
 
     def deal(turn: G.Turn, _) -> torch.Tensor:
+        nonlocal now
         p = odds(score(turn.b, turn.pen, turn.cap), how[row], x[row])
         lean[row] += bits(p) * (turn.b.pieces > 0)
-        return torch.multinomial(p, 1, generator=gen).squeeze(1)
+        s = torch.multinomial(p, 1, generator=gen).squeeze(1)
+        now = torch.log(p.gather(1, s.unsqueeze(1)).squeeze(1) * SHAPES)
+        return s
 
     for t in range(cap):
         d = arena.deal(None, deal)
         picks[row, t] = torch.where(d.first, -1, d.shape).to(torch.int8)
+        ratio[row, t] = torch.where(d.first, 0, now).float()
         s, aft, q, _, _ = W.placements(net, arena.b, arena.pen, cap)
         after = aft.after.take(G.chosen_row(q, s, aft, arena.b.n))
         lost = G.topped_out(after)
@@ -101,7 +107,7 @@ def play(net, score, dials: list[tuple[str, float]], games: int, cap: int, devic
                     "even_at": even_at(pieces[at], won[at]),
                     "median_pieces": statistics.median(pieces[at].tolist()), "bits": round(float(lean[at].sum() / pieces[at].sum()), 3)})
         if save:
-            torch.save({"picks": picks[at].cpu(), "rank": torch.full((games, 1), -1), "capped": won[at].tolist()}, f"{save}.{k}{v}.pt")
+            torch.save({"picks": picks[at].cpu(), "ratio": ratio[at].cpu(), "even_at": out[-1]["even_at"], "rank": torch.full((games, 1), -1), "capped": won[at].tolist()}, f"{save}.{k}{v}.pt")
     return out
 
 
