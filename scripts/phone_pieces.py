@@ -27,14 +27,18 @@ def main() -> None:
         except (ValueError, KeyError, TypeError, OSError, subprocess.TimeoutExpired):
             time.sleep(3)  # between matches there is no file, and one may be read while it is written
             continue
-        picks = m["history"]["picks"]
+        picks = m["history"].get("picks", "")  # left out while empty
         if d["sessionId"] != session:
             session, last, tail = d["sessionId"], n, ""
             new, joined = picks, n <= len(picks) + 1  # False: we came in after the start
         elif n > last:
-            k = n - last
-            old = len(picks) - k
-            joined = 0 <= old <= len(tail) and tail[len(tail) - old:] == picks[:old]
+            # a save during a pause may already hold the next draw, so the count can be one off either way
+            joined = False
+            for k in (n - last, n - last + 1, n - last - 1):
+                old = len(picks) - k
+                if k >= 0 and 0 < old <= len(tail) and tail[len(tail) - old:] == picks[:old]:
+                    joined = True
+                    break
             new, last = (picks[old:] if joined else picks), n
         else:
             time.sleep(5)

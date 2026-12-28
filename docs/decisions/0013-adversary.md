@@ -141,3 +141,6 @@ Open: which pair to use, and the phone version.
   Measured: 69 ms a piece instead of 202, and 5.4 minutes for a full match.
 - **A match is saved every 50 pieces**, not after each one, to spare the storage at 14 pieces a second.
 - **Last tally of the penalty rule** (0.5%, 1,000 pieces): Player 354, Adversary 357.
+- **Checks after a bad start** (the Player won 2 of the first 12 matches, about a 1% chance at 52%): a match recorded from the phone and replayed in the simulator gave the same board after 1,500 pieces and the same
+  evidence to 2e-6, and 800 simulated matches with the game's own draw (SplitMix64 of the seed and the position, random 64-bit seeds) gave the Player 51%. So no fault was found in the phone version.
+- **Turning the phone** made Android rebuild the screen, and the game then started a new match and dropped the old one (once, at 10:38). Now the same match goes on after the countdown.
