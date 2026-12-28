@@ -186,7 +186,7 @@ class MatchAgent(private val api: GameApi, private val log: AgentLog, val stats:
             moves = 0; planned = 0; mismatches = 0; pickMs = 0.0; maxPickMs = 0.0; moveMs = 0.0
             planMs = 0.0; maxPlanMs = 0.0; answers = 0; answerTicks = 0; maxAnswerTicks = 0; maxFallen = 0
         }
-        s.timing?.takeIf { it.answeredAt != timed }?.let { t ->
+        s.timing?.takeIf { it.answeredAt != timed && s.pieces > 1 }?.let { t ->
             timed = t.answeredAt
             answers++
             answerTicks += t.answerTicks

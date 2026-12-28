@@ -130,3 +130,14 @@ Jonathan's intent: the dealer influences the distribution of the pieces, not the
 - **Longer matches buy randomness.** The dial and the piece limit trade off against each other, so one is chosen and the other follows from 50/50.
 
 Open: which pair to use, and the phone version.
+
+## The dial on the phone (2026-12-28; accepted by Jonathan)
+
+- **4,800 pieces, no Hold, dial 0.0335.** Matches that end at exactly 4,800 pieces are harder for the Player than the 50/50 limit from longer ones suggested: it won 38% of 300 simulated matches at 0.03,
+  48% of 400 at 0.0325, 52% of 800 at 0.0335, 55% of 400 at 0.0345 and 56% of 300 at 0.035 (validation seeds, `dial.py --cap 4800`).
+- **The game draws.** After a lock the agent sends seven odds, the game draws from its own seeded generator and publishes the state again, so the Player plans with the real Next. The game also adds up the evidence
+  (log10 of the likelihood ratio) and writes it per match to `matches_dial.csv`. The tally is kept per dial, from zero; `match.json` and `matches.csv` of the penalty rule stay as they were.
+- **Shorter pauses, in matches only:** 3 ticks (50 ms) after every lock, line clear or not (before: 6, plus 15 for a line clear). Odds take 2 ms and the plan about 9 ms (at most 25), so both fit.
+  Measured: 69 ms a piece instead of 202, and 5.4 minutes for a full match.
+- **A match is saved every 50 pieces**, not after each one, to spare the storage at 14 pieces a second.
+- **Last tally of the penalty rule** (0.5%, 1,000 pieces): Player 354, Adversary 357.
