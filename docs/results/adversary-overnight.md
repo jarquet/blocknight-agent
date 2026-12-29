@@ -1,5 +1,26 @@
 # Adversary overnight run, 2026-12-25 to 12-26
 
+## Update, December 28, evening: ten hours on the phone
+
+**Player 80, Adversary 70 at dial 0.0335** (53% for the Player, 95% range 45 to 61%; the simulator says 51 to 52%). No reason to move the dial.
+
+Pieces dealt in 75 complete matches since 2:48 PM (256,955 pieces), next to a random dealer. The PC replayed each match from its seed and all 75 agree with the phone
+(pieces, lines, evidence, recorded pieces). Three more parted from the phone at a near tie and are left out.
+
+| | All | Adversary won (34), last 100 pieces | Adversary won, before that | Player won (41) | Random |
+|---|---|---|---|---|---|
+| I | 13.8% | 8.1% | 13.8% | 13.9% | 14.3% |
+| S and Z together | 29.3% | 44.0% | 29.3% | 29.0% | 28.6% |
+| Same as the piece before | 14.7% | 25.0% | 14.7% | 14.5% | 14.3% |
+| 14 pieces with 4 shapes or fewer | 1.6% | 13.6% | 1.6% | 1.4% | 1.3% |
+
+- Chi-square at the 1% level flags 14 of the 74 matches long enough to test (random dealer: 0.7): 9 of 33 the Adversary won, 5 of 41 the Player won. Pooled, p = 0.0005, the smallest 2,000 simulations can give.
+- The pieces are close to random until the board is in trouble, then lean hard. The last pieces before a loss would look worse than average with a random dealer too, but such losses are not
+  seen with one.
+- The 75 matches before 2:48 PM lack up to their last 100 pieces and have no seed, so they look more random than they were (4 of 64 flagged).
+
+Commands: `python -m scripts.phone_pieces`, `scripts.phone_replay`, `scripts.phone_pieces_report`.
+
 ## Update, December 28: the rule below is replaced by one dial on the odds
 
 The Adversary now only sets the odds of the next shape and the game draws the piece. Matches are 4,800 pieces, without Hold, at dial 0.0335, and run on the S22. See "One dial: the Adversary
